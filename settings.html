@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f7f7">
+<meta name="referrer" content="no-referrer">
+<title>Weekend Teams Settings · Host Team</title>
+<style>
+/* Matches my.life.church (My Schedule): light gray page, heavy black titles, white fields with a thin gray border,
+   solid blue pill buttons for main actions, white outlined pills for the rest. */
+:root{
+  --bg:#f7f7f7;--card:#fff;--ink:#111;--text:#2b2b2b;--muted:#77777c;--line:#dcdce0;--line-2:#e8e8eb;
+  --blue:#04a0cf;--blue-2:#038cb5;--ok:#0b6e5a;--okbg:#e2f5f0;--bad:#a1221a;--badbg:#fde8e6;
+  --gut:max(20px,calc((100% - 960px) / 2));
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+header{padding:36px var(--gut) 10px;padding-top:calc(36px + env(safe-area-inset-top,0px))}
+header .kicker{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--muted)}
+header h1{margin:0;font-size:40px;line-height:1.05;font-weight:900;letter-spacing:-.02em;color:#000}
+header .who{margin:10px 0 0;font-size:15px;color:var(--muted)}
+nav{position:sticky;top:0;z-index:5;background:rgba(247,247,247,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-2);padding:12px var(--gut);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip small{font-weight:500;color:var(--muted);margin-left:4px}
+.chip[aria-pressed="true"] small{color:#dff4fb}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f0a500;margin-left:6px;vertical-align:1px}
+main{padding:22px var(--gut) 130px}
+h2{margin:4px 0 6px;font-size:28px;line-height:1.15;font-weight:800;color:#000}
+h3{font-weight:800;color:#000}
+.lead{margin:0 0 16px;color:var(--muted);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:16px;margin:0 0 12px}
+.card.off{opacity:.6}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span{font-size:15px;font-weight:600;color:#333}
+.grow{flex:1 1 220px}.w-s{width:110px}.w-m{width:150px}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:11px 14px;min-height:48px;width:100%}
+input::placeholder,textarea::placeholder{color:#a5a5aa}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus,.chip:focus-visible,button:focus-visible{outline:3px solid rgba(4,160,207,.45);outline-offset:1px;border-color:var(--blue)}
+label.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;cursor:pointer}
+label.check input{width:20px;height:20px;accent-color:var(--blue)}
+.btn{font:inherit;font-size:16px;font-weight:600;min-height:46px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.btn.main:hover{background:var(--blue-2);border-color:var(--blue-2)}
+.btn.small{min-height:40px;padding:6px 16px;font-size:15px}
+.btn.icon{min-width:44px;padding:6px 0}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.link{background:none;border:none;color:var(--muted);padding:6px 4px;text-decoration:underline}
+.tools{display:flex;gap:6px;margin-left:auto}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ececef;color:#48484a;vertical-align:2px}
+.pill.mf{background:#fde4e2;color:#b3261e}.pill.imp{background:#fff1cc;color:#7a5600}.pill.nth{background:#ececef;color:#48484a}
+.pill.xmas{background:#e1f4fa;color:#03729a}
+.pill.peak{background:#000;color:#fff}
+.ptitle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.ptitle b{font-size:19px;font-weight:800;color:#000}
+.note{font-size:15px;color:var(--muted);margin:8px 0 0}
+.teamsum{margin:-6px 0 14px;font-size:16px;color:var(--muted)}
+.grid-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line-2);border-radius:14px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+th{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
+.needed td input{width:72px;min-height:42px;text-align:center;padding:8px}
+.needed th:first-child,.needed td:first-child{position:sticky;left:0;background:var(--card);min-width:150px}
+.needed .tot{font-weight:700;text-align:center}
+.order{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.order ol{margin:0;padding:0;list-style:none}
+.order li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.order li span.n{width:22px;color:var(--muted);font-weight:700}
+.order li span.t{flex:1}
+.log td{font-size:14px}
+.log .when{white-space:nowrap;color:var(--muted)}
+.msg{border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:15px}
+.msg.ok{background:var(--okbg);color:var(--ok);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msg.ok .btn{min-height:36px;padding:4px 14px}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.bad .btn{margin-top:8px}
+.newlink{background:#fff;border:2px solid var(--blue);border-radius:14px;padding:16px;margin:0 0 14px}
+.newlink code{display:block;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0 12px;font-size:13px;color:#333}
+.center{padding:56px 16px;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.05);padding:12px var(--gut);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.savebar p{margin:0;flex:1 1 100%;font-size:15px}
+.savebar .right{margin-left:auto}
+@media (min-width:700px){.savebar p{flex:1 1 auto}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+  <p class="kicker" id="kicker">Host Team</p>
+  <h1>Weekend Teams Settings</h1>
+  <p class="who" id="who"></p>
+</header>
+<nav id="nav" aria-label="Settings sections" hidden></nav>
+<main id="main"><div class="center"><div class="spin"></div>Loading your settings…</div></main>
+<div class="savebar" id="savebar" hidden></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
+const API = window.WT_API || SCRIPT_URL;
+const PAGE_VERSION = "0.1.0";
+
+const qs = new URLSearchParams(location.search);
+const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
+const TOKEN = qs.get("k") || "";
+
+const TABS = [
+  ["positions", "Positions and Priorities"], ["needed", "Volunteers Needed"], ["services", "Services"], ["teams", "Teams"],
+  ["teamOrder", "Team Order"], ["staff", "Staff"], ["campus", "Campus"], ["log", "Change History"]
+];
+const SAVE_SECTIONS = ["positions", "needed", "services", "teams", "teamOrder", "staff", "campus"];
+const DAYS = ["Saturday", "Sunday", "Friday", "Monday", "Tuesday", "Wednesday", "Thursday"];
+const PRIORITIES = ["Must Fill", "Important", "Nice to Have"];
+const PCLASS = { "Must Fill": "mf", "Important": "imp", "Nice to Have": "nth" };
+
+const S = {
+  me: null, campus: CAMPUS, version: 0, orig: null, draft: null,
+  tab: (location.hash || "").slice(1) || "positions", team: null,
+  saving: false, ok: null, bad: null, undo: null, newLink: null, log: null, logErr: null
+};
+if (!TABS.some(t => t[0] === S.tab)) S.tab = "positions";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];   // no serial comma
+const tabName = k => (TABS.find(t => t[0] === k) || [k, k])[1];
+const svcLabel = s => (s.day || "").slice(0, 3) + " " + (s.time || "");
+const teamName = id => ((S.draft && S.draft.teams.find(t => t.id === id)) || { name: id }).name;
+const say = t => { $("live").textContent = t; };
+
+// ---------- talking to the script ----------
+
+async function call(method, params, body) {
+  const url = API + (method === "GET" ? "?" + new URLSearchParams(params).toString() : "");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const res = await fetch(url, method === "GET" ? { signal: ctl.signal } :
+        { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+      clearTimeout(timer);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(timer);
+      if (attempt === 1 || method !== "GET") return { ok: false, code: "network", message: "Couldn’t reach the server. Check your connection and try again." };
+    }
+  }
+}
+
+function took(r) {
+  S.me = r.me; S.version = r.version; S.campus = r.campus;
+  S.orig = clone(r.settings);
+}
+
+async function start() {
+  if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
+  const r = await call("GET", { route: "settings", campus: CAMPUS, k: TOKEN });
+  if (!r.ok) return fatal(r.message || "The settings couldn’t be loaded.", r.code === "network");
+  took(r);
+  S.draft = clone(S.orig);
+  $("nav").hidden = false;
+  render();
+}
+
+function fatal(text, retry) {
+  $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
+}
+
+// ---------- what's changed ----------
+
+function sectionDirty(k) { return S.orig && JSON.stringify(S.orig[k]) !== JSON.stringify(S.draft[k]); }
+function dirtySections() { return SAVE_SECTIONS.filter(sectionDirty); }
+
+function renderSaveBar() {
+  const d = dirtySections(), bar = $("savebar");
+  document.querySelectorAll("nav .chip").forEach(b => { const dot = b.querySelector(".dot"); if (dot) dot.hidden = !sectionDirty(b.dataset.tab); });
+  if (!d.length) { bar.hidden = true; bar.innerHTML = ""; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<p>Unsaved changes in ${esc(list(d.map(tabName)))}.</p>
+    <button class="btn" data-act="discard"${S.saving ? " disabled" : ""}>Discard</button>
+    <button class="btn main right" data-act="save"${S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Save Changes"}</button>`;
+}
+
+// ---------- rendering ----------
+
+function render() {
+  $("kicker").textContent = (S.orig.campus.name || S.campus + " Host Team");
+  $("who").textContent = S.me.name + "’s link";
+  $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${SAVE_SECTIONS.includes(k) ? `<span class="dot" hidden title="Unsaved changes"></span>` : ""}</button>`).join("");
+  const body = { positions: viewPositions, needed: viewNeeded, services: viewServices, teams: viewTeams, teamOrder: viewOrder, staff: viewStaff, campus: viewCampus, log: viewLog }[S.tab]();
+  $("main").innerHTML = messages() + body;
+  renderSaveBar();
+  if (S.tab === "log" && !S.log && !S.logErr) loadLog();
+}
+
+function messages() {
+  let h = "";
+  if (S.bad) h += `<div class="msg bad" role="alert">${esc(S.bad.text)}${S.bad.reload ? `<br><button class="btn" data-act="reload">Reload</button>` : ""}</div>`;
+  if (S.ok) h += `<div class="msg ok" role="status"><span>${esc(S.ok)}</span>${S.undo ? `<button class="btn small" data-act="undo"${S.saving ? " disabled" : ""}>Undo</button>` : ""}</div>`;
+  return h;
+}
+
+const fld = (label, inner, cls = "") => `<label class="field ${cls}"><span>${esc(label)}</span>${inner}</label>`;
+const txt = (sec, i, f, v, ph = "", extra = "") => `<input type="text" data-sec="${sec}" data-i="${i}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}" ${extra}>`;
+const numIn = (sec, i, f, v, label) => `<input type="number" inputmode="numeric" min="0" max="200" step="1" data-sec="${sec}" data-i="${i}" data-f="${f}" value="${esc(v)}" aria-label="${esc(label)}">`;
+const chk = (sec, i, f, v, label) => `<label class="check"><input type="checkbox" data-sec="${sec}" data-i="${i}" data-f="${f}"${v ? " checked" : ""}>${esc(label)}</label>`;
+const sel = (sec, i, f, v, opts, label) => `<select data-sec="${sec}" data-i="${i}" data-f="${f}" aria-label="${esc(label)}">${v ? "" : `<option value="">Pick one</option>`}${opts.map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+const moveBtns = (sec, i, first, last, what) => `<span class="tools"><button class="btn small icon" data-act="up" data-sec="${sec}" data-i="${i}"${first ? " disabled" : ""} aria-label="Move ${esc(what)} up">↑</button><button class="btn small icon" data-act="down" data-sec="${sec}" data-i="${i}"${last ? " disabled" : ""} aria-label="Move ${esc(what)} down">↓</button></span>`;
+
+function viewPositions() {
+  const teams = S.draft.teams.filter(t => t.on || S.draft.positions.some(p => p.team === t.id));
+  if (!S.team || !teams.some(t => t.id === S.team)) S.team = (teams.find(t => S.draft.positions.some(p => p.team === t.id)) || teams[0] || {}).id;
+  const chips = teams.map(t => {
+    const n = S.draft.positions.filter(p => p.team === t.id && p.on).length;
+    return `<button class="chip" data-team="${esc(t.id)}" aria-pressed="${S.team === t.id}">${esc(t.name)}<small>${n}</small></button>`;
+  }).join("");
+  const idx = S.draft.positions.map((p, i) => [p, i]).filter(([p]) => p.team === S.team);
+  const drafted = S.draft.positions.filter(p => p.source).length;
+  const sum = (f) => idx.filter(([p]) => p.on).reduce((a, [p]) => a + (Number(p[f]) || 0), 0);
+  let h = `<h2>Positions and Priorities</h2>
+    <p class="lead">Must Fill positions are filled first, then Important, then Nice to Have. Within a priority, positions fill in the order listed.</p>
+    ${drafted ? `<p class="note"><span class="pill xmas">From Christmas</span> ${drafted} positions came from the Christmas 2026 plan. Change one or choose Looks Right for Weekends to clear the mark.</p>` : ""}
+    <div class="row" style="margin:12px 0 14px;gap:8px">${chips}</div>`;
+  if (!S.team) return h + `<p class="lead">Add a team on Teams first.</p>`;
+  h += `<p class="teamsum">${esc(teamName(S.team))}: at least ${sum("peak")} at peak and ${sum("nonpeak")} at non-peak services.</p>`;
+  idx.forEach(([p, i], j) => {
+    h += `<div class="card${p.on ? "" : " off"}">
+      <div class="ptitle"><b>${esc(p.name || "New Position")}</b><span class="pill ${PCLASS[p.priority] || ""}">${esc(p.priority || "No priority")}</span>${p.source ? `<span class="pill xmas">From Christmas</span>` : ""}${p.on ? "" : `<span class="pill">Off</span>`}${moveBtns("positions", i, j === 0, j === idx.length - 1, p.name)}</div>
+      <div class="row">
+        ${fld("Name", txt("positions", i, "name", p.name, "North Door"), "grow")}
+        ${fld("Priority", sel("positions", i, "priority", p.priority, PRIORITIES, "Priority for " + p.name), "w-m")}
+        ${fld("At least (peak)", numIn("positions", i, "peak", p.peak, "At least at peak for " + p.name), "w-s")}
+        ${fld("At least (non-peak)", numIn("positions", i, "nonpeak", p.nonpeak, "At least at non-peak for " + p.name), "w-s")}
+      </div>
+      <div class="row" style="margin-top:10px">
+        ${fld("Description", txt("positions", i, "description", p.description, "What this position does, in a few words"), "grow")}
+      </div>
+      <div class="row" style="margin-top:10px">
+        ${fld("Notes for placing", `<textarea data-sec="positions" data-i="${i}" data-f="notes" placeholder="Who should go here, and anything to check first">${esc(p.notes)}</textarea>`, "grow")}
+      </div>
+      <div class="row" style="margin-top:4px">
+        ${chk("positions", i, "students", p.students, "Students OK")}
+        ${chk("positions", i, "on", p.on, "On")}
+        ${p.source ? `<button class="btn small" data-act="checked" data-i="${i}" style="margin-left:auto">Looks Right for Weekends</button>` : ""}
+      </div>
+    </div>`;
+  });
+  return h + `<button class="btn" data-act="addPosition">Add Position</button>`;
+}
+
+function viewNeeded() {
+  const teams = S.draft.teams.filter(t => t.on), svcs = S.draft.services.filter(s => s.on);
+  if (!teams.length || !svcs.length) return `<h2>Volunteers Needed</h2><p class="lead">Add services and teams first.</p>`;
+  const val = (t, s) => { const n = S.draft.needed.find(x => x.team === t && x.service === s); return n ? n.needed : ""; };
+  let h = `<h2>Volunteers Needed</h2><p class="lead">How many volunteers each team needs at each service. Leaders count; students don’t. Leave a box blank if it isn’t set yet.</p>
+    <div class="grid-wrap"><table class="needed"><thead><tr><th>Team</th>${svcs.map(s => `<th>${esc(svcLabel(s))}${s.peak ? ` <span class="pill peak">Peak</span>` : ""}</th>`).join("")}<th>All</th></tr></thead><tbody>`;
+  teams.forEach(t => {
+    h += `<tr><td>${esc(t.name)}</td>${svcs.map(s => `<td><input type="number" inputmode="numeric" min="0" max="200" step="1" data-need="${esc(t.id)}|${esc(s.id)}" value="${esc(val(t.id, s.id))}" aria-label="${esc(t.name + ", " + svcLabel(s))}"></td>`).join("")}<td class="tot" data-tot-row="${esc(t.id)}"></td></tr>`;
+  });
+  h += `<tr><td><b>Total</b></td>${svcs.map(s => `<td class="tot" data-tot-col="${esc(s.id)}"></td>`).join("")}<td class="tot" data-tot-all></td></tr></tbody></table></div>`;
+  setTimeout(totals, 0);
+  return h;
+}
+
+function totals() {
+  const n = S.draft.needed, on = S.draft.teams.filter(t => t.on).map(t => t.id), svc = S.draft.services.filter(s => s.on).map(s => s.id);
+  const live = n.filter(x => on.includes(x.team) && svc.includes(x.service));
+  const sum = a => a.reduce((x, y) => x + (Number(y.needed) || 0), 0);
+  document.querySelectorAll("[data-tot-row]").forEach(td => { td.textContent = sum(live.filter(x => x.team === td.dataset.totRow)); });
+  document.querySelectorAll("[data-tot-col]").forEach(td => { td.textContent = sum(live.filter(x => x.service === td.dataset.totCol)); });
+  const all = document.querySelector("[data-tot-all]"); if (all) all.textContent = sum(live);
+}
+
+function viewServices() {
+  const L = S.draft.services;
+  let h = `<h2>Services</h2><p class="lead">Your campus’s weekend services, in the order they happen. Peak services use the “at least (peak)” counts. Turn a service off to pause it, for example in summer.</p>`;
+  L.forEach((s, i) => {
+    h += `<div class="card${s.on ? "" : " off"}"><div class="row">
+      ${fld("Day", sel("services", i, "day", s.day, DAYS, "Day"), "w-m")}
+      ${fld("Time", txt("services", i, "time", s.time, "4:00 PM", `aria-label="Service time"`), "w-m")}
+      ${fld("Huddle", txt("services", i, "huddle", s.huddle, "3:30 PM", `aria-label="Huddle time"`), "w-m")}
+      ${chk("services", i, "peak", s.peak, "Peak")}
+      ${chk("services", i, "on", s.on, "On")}
+      ${moveBtns("services", i, i === 0, i === L.length - 1, svcLabel(s))}
+    </div></div>`;
+  });
+  return h + `<button class="btn" data-act="addService">Add Service</button>`;
+}
+
+function viewTeams() {
+  const L = S.draft.teams;
+  let h = `<h2>Teams</h2><p class="lead">Teams appear on coaches’ pages in this order. The Rock group IDs connect each team to Rock’s exports.</p>`;
+  L.forEach((t, i) => {
+    h += `<div class="card${t.on ? "" : " off"}"><div class="row">
+      ${fld("Team name", txt("teams", i, "name", t.name, "Greeter"), "grow")}
+      ${fld("Rock group ID", txt("teams", i, "group", t.group, "1938733", `inputmode="numeric"`), "w-m")}
+      ${fld("Leader group ID", txt("teams", i, "leaderGroup", t.leaderGroup, "None", `inputmode="numeric"`), "w-m")}
+      ${chk("teams", i, "students", t.students, "Students serve")}
+      ${chk("teams", i, "on", t.on, "On")}
+      ${moveBtns("teams", i, i === 0, i === L.length - 1, t.name)}
+    </div></div>`;
+  });
+  return h + `<button class="btn" data-act="addTeam">Add Team</button>`;
+}
+
+function viewOrder() {
+  const col = (k, title) => {
+    const ids = S.draft.teamOrder[k], spare = S.draft.teams.filter(t => t.on && !ids.includes(t.id));
+    return `<div class="card"><h3 style="margin:0 0 8px;font-size:17px">${title}</h3><ol>${ids.map((id, i) => `<li><span class="n">${i + 1}</span><span class="t">${esc(teamName(id))}</span>
+      <button class="btn small icon" data-act="oup" data-k="${k}" data-i="${i}"${i === 0 ? " disabled" : ""} aria-label="Move ${esc(teamName(id))} up">↑</button>
+      <button class="btn small icon" data-act="odown" data-k="${k}" data-i="${i}"${i === ids.length - 1 ? " disabled" : ""} aria-label="Move ${esc(teamName(id))} down">↓</button>
+      <button class="btn small" data-act="oremove" data-k="${k}" data-i="${i}">Remove</button></li>`).join("")}</ol>
+      ${spare.length ? `<div class="row" style="margin-top:10px"><select data-oadd="${k}" aria-label="Team to add">${spare.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select><button class="btn small" data-act="oadd" data-k="${k}">Add to List</button></div>` : ""}</div>`;
+  };
+  return `<h2>Team Order</h2><p class="lead">When a volunteer can serve on any team, they go to the first team on the list that still needs people.</p>
+    <div class="order">${col("peak", "Peak Services")}${col("nonpeak", "Non-Peak Services")}</div>`;
+}
+
+function viewStaff() {
+  const L = S.draft.staff;
+  let h = `<h2>Staff</h2><p class="lead">Each person gets their own link. A Staff link opens Settings and the staff pages; an Admin link opens Rock Requests and background check renewals. Links aren’t stored, so a lost link is replaced, not looked up.</p>`;
+  if (S.newLink) h += `<div class="newlink" role="status"><b>Link for ${esc(S.newLink.name)}</b><p style="margin:4px 0 0">Copy it now and send it to them. It won’t be shown again.</p><code>${esc(S.newLink.link)}</code><button class="btn main small" data-act="copyLink">Copy Link</button> <button class="btn small" data-act="hideLink">Done</button></div>`;
+  L.forEach((p, i) => {
+    const mine = p.id === S.me.id;
+    h += `<div class="card${p.on ? "" : " off"}"><div class="row">
+      ${fld("Name", txt("staff", i, "name", p.name), "grow")}
+      ${fld("Role", sel("staff", i, "role", p.role, ["Staff", "Admin"], "Role for " + p.name).replace("<select", mine ? "<select disabled" : "<select"), "w-m")}
+      ${mine ? `<span class="note" style="margin:0 0 12px">This is your link.</span>` : chk("staff", i, "on", p.on, "Link on")}
+      <button class="btn small" data-act="replaceLink" data-id="${esc(p.id)}" style="margin-left:auto">Replace Link</button>
+    </div></div>`;
+  });
+  h += `<div class="card"><h3 style="margin:0 0 8px;font-size:17px">Add a Person</h3><div class="row">
+      ${fld("Name", `<input type="text" id="newName" placeholder="First and last name">`, "grow")}
+      ${fld("Role", `<select id="newRole"><option>Admin</option><option>Staff</option></select>`, "w-m")}
+      <button class="btn main" data-act="addPerson">Add Person</button></div></div>`;
+  return h;
+}
+
+function viewCampus() {
+  const c = S.draft.campus;
+  return `<h2>Campus</h2><p class="lead">Campus code ${esc(c.code || S.campus)}. The name shows at the top of every Weekend Teams page.</p>
+    <div class="card"><div class="row">${fld("Name shown on pages", `<input type="text" data-sec="campus" data-f="name" value="${esc(c.name)}">`, "grow")}</div>
+    <div class="row" style="margin-top:10px">${fld("Rock schedule roster link", `<input type="text" data-sec="campus" data-f="rosterLink" value="${esc(c.rosterLink)}" placeholder="https://rms.life.church/groupscheduling/…">`, "grow")}</div>
+    <div class="row" style="margin-top:10px">${fld("Rock serving rosters link", `<input type="text" data-sec="campus" data-f="servingRosterLink" value="${esc(c.servingRosterLink)}" placeholder="https://rms.life.church/ServingRosters…">`, "grow")}</div></div>`;
+}
+
+function viewLog() {
+  let h = `<h2>Change History</h2><p class="lead">Every settings change, newest first: who made it and what it was before.</p>`;
+  if (S.logErr) return h + `<div class="msg bad">${esc(S.logErr)}<br><button class="btn" data-act="loadLog">Try Again</button></div>`;
+  if (!S.log) return h + `<div class="center"><div class="spin"></div>Loading the history…</div>`;
+  if (!S.log.length) return h + `<p class="lead">No changes yet.</p>`;
+  return h + `<div class="grid-wrap"><table class="log"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.log.map(l => `<tr><td class="when">${esc(l.when)}</td><td>${esc(l.who)}</td><td><b>${esc(l.section)}</b> · ${esc(l.item)}: ${esc(l.what)}${l.before || l.after ? ` (${esc(l.before || "blank")} → ${esc(l.after || "blank")})` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+async function loadLog() {
+  const r = await call("GET", { route: "log", campus: S.campus, k: TOKEN });
+  if (r.ok) { S.log = r.log; S.logErr = null; } else S.logErr = r.message;
+  if (S.tab === "log") render();
+}
+
+// ---------- editing ----------
+
+function setField(el) {
+  const sec = el.dataset.sec, f = el.dataset.f;
+  let v = el.type === "checkbox" ? el.checked : el.value;
+  if (el.type === "number") v = el.value === "" ? "" : Number(el.value);
+  if (sec === "campus") S.draft.campus[f] = v;
+  else S.draft[sec][Number(el.dataset.i)][f] = v;
+  S.ok = null; S.undo = null;
+}
+
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.need) {
+    const [team, service] = el.dataset.need.split("|"), v = el.value === "" ? "" : Number(el.value);
+    const n = S.draft.needed.filter(x => !(x.team === team && x.service === service));
+    if (v !== "") n.push({ team, service, needed: v });
+    // Keep the original order so an unchanged grid compares equal.
+    S.draft.needed = S.orig.needed.map(o => n.find(x => x.team === o.team && x.service === o.service)).filter(Boolean)
+      .concat(n.filter(x => !S.orig.needed.some(o => o.team === x.team && o.service === x.service)));
+    totals(); renderSaveBar(); return;
+  }
+  if (el.dataset.sec) { setField(el); renderSaveBar(); }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.sec && (el.type === "checkbox" || el.tagName === "SELECT")) { setField(el); render(); }
+});
+
+function move(arr, i, j) { const [x] = arr.splice(i, 1); arr.splice(j, 0, x); }
+function moveWithinTeam(i, dir) {
+  const P = S.draft.positions, team = P[i].team;
+  let j = i + dir;
+  while (j >= 0 && j < P.length && P[j].team !== team) j += dir;
+  if (j < 0 || j >= P.length) return;
+  const t = P[i]; P[i] = P[j]; P[j] = t;
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; history.replaceState(null, "", "#" + S.tab); S.bad = S.bad && S.bad.reload ? S.bad : null; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.team) { S.team = b.dataset.team; render(); return; }
+  const a = b.dataset.act, i = Number(b.dataset.i);
+  if (!a) return;
+  if (a === "retry") { $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading your settings…</div>`; return start(); }
+  if (a === "reload") { location.reload(); return; }
+  if (a === "up" || a === "down") {
+    const d = a === "up" ? -1 : 1;
+    if (b.dataset.sec === "positions") moveWithinTeam(i, d); else move(S.draft[b.dataset.sec], i, i + d);
+    S.ok = null; S.undo = null; render(); return;
+  }
+  if (a === "checked") { S.draft.positions[i].checked = true; S.draft.positions[i].source = ""; S.ok = null; S.undo = null; render(); return; }
+  if (a === "addPosition") {
+    S.draft.positions.push({ team: S.team, name: "", description: "", priority: "Important", peak: "", nonpeak: "", notes: "", students: teamOk(S.team), on: true, source: "" });
+    render(); focusLast("positions", "name"); return;
+  }
+  if (a === "addService") { S.draft.services.push({ day: "Sunday", time: "", peak: false, huddle: "", on: true }); render(); focusLast("services", "time"); return; }
+  if (a === "addTeam") { S.draft.teams.push({ name: "", group: "", leaderGroup: "", students: false, on: true }); render(); focusLast("teams", "name"); return; }
+  if (a === "oup" || a === "odown") { const L = S.draft.teamOrder[b.dataset.k]; move(L, i, i + (a === "oup" ? -1 : 1)); render(); return; }
+  if (a === "oremove") { S.draft.teamOrder[b.dataset.k].splice(i, 1); render(); return; }
+  if (a === "oadd") { const s = document.querySelector(`[data-oadd="${b.dataset.k}"]`); if (s && s.value) S.draft.teamOrder[b.dataset.k].push(s.value); render(); return; }
+  if (a === "discard") { S.draft = clone(S.orig); S.bad = null; render(); say("Changes discarded."); return; }
+  if (a === "save") return save();
+  if (a === "undo") return undo();
+  if (a === "addPerson") return addPerson();
+  if (a === "replaceLink") return replaceLink(b.dataset.id);
+  if (a === "copyLink") { try { await navigator.clipboard.writeText(S.newLink.link); b.textContent = "Copied"; } catch (x) { b.textContent = "Select and Copy the Link Above"; } return; }
+  if (a === "hideLink") { S.newLink = null; render(); return; }
+  if (a === "loadLog") { S.logErr = null; render(); return; }
+});
+
+function teamOk(id) { const t = S.draft.teams.find(x => x.id === id); return !!(t && t.students); }
+function focusLast(sec, f) { const els = document.querySelectorAll(`[data-sec="${sec}"][data-f="${f}"]`); if (els.length) els[els.length - 1].focus(); }
+
+// ---------- saving ----------
+
+function rebase(r, keepDirty) {
+  const old = S.draft, dirty = keepDirty ? dirtySections() : [];
+  took(r);
+  S.draft = clone(S.orig);
+  dirty.forEach(k => { S.draft[k] = old[k]; });
+}
+
+async function save() {
+  const d = dirtySections();
+  if (!d.length || S.saving) return;
+  const sections = {}, before = {};
+  d.forEach(k => { sections[k] = S.draft[k]; before[k] = S.orig[k]; });
+  S.saving = true; S.bad = null; renderSaveBar();
+  const r = await call("POST", null, { route: "save", campus: S.campus, k: TOKEN, base: S.version, sections });
+  S.saving = false;
+  if (!r.ok) return failed(r);
+  rebase(r, false);
+  S.log = null;
+  S.ok = r.saved ? `Saved ${r.saved} ${r.saved === 1 ? "change" : "changes"} in ${list(d.map(tabName))}.` : "Nothing had changed.";
+  S.undo = r.saved ? { sections: before, names: d } : null;
+  render(); say(S.ok);
+}
+
+async function undo() {
+  if (!S.undo || S.saving) return;
+  if (dirtySections().length) { S.bad = { text: "Save or discard your new changes before using Undo." }; render(); return; }
+  S.saving = true; render();
+  const r = await call("POST", null, { route: "save", campus: S.campus, k: TOKEN, base: S.version, undo: true, sections: S.undo.sections });
+  S.saving = false;
+  if (!r.ok) return failed(r);
+  rebase(r, false);
+  S.log = null; S.undo = null;
+  S.ok = "Undid the last save.";
+  render(); say(S.ok);
+}
+
+function failed(r) {
+  if (r.code === "stale") S.bad = { text: "Someone else saved changes since you opened this page. Note anything you need, then Reload to see their changes. Your changes here won’t be saved.", reload: true };
+  else S.bad = { text: r.message || "That didn’t save. Try again." };
+  render(); say(S.bad.text); window.scrollTo(0, 0);
+}
+
+async function addPerson() {
+  const name = $("newName").value.trim(), role = $("newRole").value;
+  if (!name) { S.bad = { text: "Type the person’s name first." }; render(); return; }
+  if (sectionDirty("staff")) { S.bad = { text: "Save or discard your Staff changes before adding someone." }; render(); return; }
+  S.saving = true;
+  const r = await call("POST", null, { route: "addPerson", campus: S.campus, k: TOKEN, base: S.version, name, role });
+  S.saving = false;
+  if (!r.ok) return failed(r);
+  rebase(r, true);
+  S.newLink = { name: r.linkFor, link: r.link }; S.bad = null; S.ok = null; S.undo = null; S.log = null;
+  render(); say("Link made for " + r.linkFor + ".");
+}
+
+async function replaceLink(id) {
+  if (sectionDirty("staff")) { S.bad = { text: "Save or discard your Staff changes before replacing a link." }; render(); return; }
+  const p = S.draft.staff.find(x => x.id === id);
+  if (!confirm(`Replace ${p.name}’s link? Their old link stops working right away.`)) return;
+  S.saving = true;
+  const r = await call("POST", null, { route: "replaceLink", campus: S.campus, k: TOKEN, base: S.version, id });
+  S.saving = false;
+  if (!r.ok) return failed(r);
+  if (r.replacedOwn) { location.replace(r.link + location.hash); return; }
+  rebase(r, true);
+  S.newLink = { name: r.linkFor, link: r.link }; S.bad = null; S.ok = null; S.undo = null; S.log = null;
+  render(); say("New link made for " + r.linkFor + ".");
+}
+
+window.addEventListener("beforeunload", e => { if (S.orig && dirtySections().length) { e.preventDefault(); e.returnValue = ""; } });
+
+start();
+</script>
+</body>
+</html>
