@@ -115,7 +115,7 @@ th{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.2.1";
+const PAGE_VERSION = "0.3.0";
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -123,7 +123,7 @@ const TOKEN = qs.get("k") || "";
 
 const TABS = [
   ["positions", "Positions and Priorities"], ["needed", "Volunteers Needed"], ["services", "Services"], ["teams", "Teams"],
-  ["teamOrder", "Team Order"], ["staff", "Staff"], ["campus", "Campus"], ["names", "Imports and Names"], ["log", "Change History"]
+  ["teamOrder", "Team Order"], ["staff", "People and Links"], ["campus", "Campus"], ["names", "Imports and Names"], ["log", "Change History"]
 ];
 const SAVE_SECTIONS = ["positions", "needed", "services", "teams", "teamOrder", "staff", "campus"];
 const DAYS = ["Saturday", "Sunday", "Friday", "Monday", "Tuesday", "Wednesday", "Thursday"];
@@ -173,6 +173,8 @@ function took(r) {
 async function start() {
   if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
   const r = await call("GET", { route: "settings", campus: CAMPUS, k: TOKEN });
+  // A coach or leader link belongs on the team pages.
+  if (!r.ok && r.code === "role" && r.page === "teams") { location.replace("teams.html" + location.search); return; }
   if (!r.ok) return fatal(r.message || "The settings couldn’t be loaded.", r.code === "network");
   took(r);
   S.draft = clone(S.orig);
@@ -211,7 +213,7 @@ function renderSaveBar() {
 
 function render() {
   $("kicker").textContent = (S.orig.campus.name || S.campus + " Host Team");
-  $("who").textContent = S.me.name + "’s link";
+  $("who").innerHTML = esc(S.me.name) + "’s link · " + `<a href="teams.html${esc(location.search)}">Open the Team Pages</a>`;
   $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${SAVE_SECTIONS.includes(k) ? `<span class="dot" hidden title="Unsaved changes"></span>` : k === "names" ? `<span class="dot" hidden title="Names chosen, not saved"></span>` : ""}</button>`).join("");
   const body = { positions: viewPositions, needed: viewNeeded, services: viewServices, teams: viewTeams, teamOrder: viewOrder, staff: viewStaff, campus: viewCampus, names: viewNames, log: viewLog }[S.tab]();
   $("main").innerHTML = messages() + body;
@@ -231,6 +233,8 @@ const fld = (label, inner, cls = "") => `<label class="field ${cls}"><span>${esc
 const txt = (sec, i, f, v, ph = "", extra = "") => `<input type="text" data-sec="${sec}" data-i="${i}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}" ${extra}>`;
 const numIn = (sec, i, f, v, label) => `<input type="number" inputmode="numeric" min="0" max="200" step="1" data-sec="${sec}" data-i="${i}" data-f="${f}" value="${esc(v)}" aria-label="${esc(label)}">`;
 const chk = (sec, i, f, v, label) => `<label class="check"><input type="checkbox" data-sec="${sec}" data-i="${i}" data-f="${f}"${v ? " checked" : ""}>${esc(label)}</label>`;
+// Like sel, with [value, label] pairs (a service's ID shown as "Sun 10:00 AM").
+const selv = (sec, i, f, v, opts, label) => `<select data-sec="${sec}" data-i="${i}" data-f="${f}" aria-label="${esc(label)}">${opts.some(o => o[0] === v) ? "" : `<option value="">Pick one</option>`}${opts.map(o => `<option value="${esc(o[0])}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`;
 const sel = (sec, i, f, v, opts, label) => `<select data-sec="${sec}" data-i="${i}" data-f="${f}" aria-label="${esc(label)}">${v ? "" : `<option value="">Pick one</option>`}${opts.map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
 const moveBtns = (sec, i, first, last, what) => `<span class="tools"><button class="btn small icon" data-act="up" data-sec="${sec}" data-i="${i}"${first ? " disabled" : ""} aria-label="Move ${esc(what)} up">↑</button><button class="btn small icon" data-act="down" data-sec="${sec}" data-i="${i}"${last ? " disabled" : ""} aria-label="Move ${esc(what)} down">↓</button></span>`;
 
@@ -343,22 +347,30 @@ function viewOrder() {
     <div class="order">${col("peak", "Peak Services")}${col("nonpeak", "Non-Peak Services")}</div>`;
 }
 
+const ROLES = ["Staff", "Admin", "Coach", "Leader"];
+const svcOpts = () => S.draft.services.filter(s => s.on).map(s => [s.id, svcLabel(s)]);
+const teamOpts = () => S.draft.teams.filter(t => t.on).map(t => [t.id, t.name]);
+
 function viewStaff() {
   const L = S.draft.staff;
-  let h = `<h2>Staff</h2><p class="lead">Each person gets their own link. A Staff link opens Settings and the staff pages; an Admin link opens Rock Requests and background check renewals. Links aren’t stored, so a lost link is replaced, not looked up.</p>`;
+  let h = `<h2>People and Links</h2><p class="lead">Each person gets their own link. A Staff link opens Settings and every team page; an Admin link opens Rock Requests and background check renewals. A Coach link opens the team pages for one service, and a Leader link opens one team at one service. Links aren’t stored, so a lost link is replaced, not looked up.</p>`;
   if (S.newLink) h += `<div class="newlink" role="status"><b>Link for ${esc(S.newLink.name)}</b><p style="margin:4px 0 0">Copy it now and send it to them. It won’t be shown again.</p><code>${esc(S.newLink.link)}</code><button class="btn main small" data-act="copyLink">Copy Link</button> <button class="btn small" data-act="hideLink">Done</button></div>`;
   L.forEach((p, i) => {
     const mine = p.id === S.me.id;
     h += `<div class="card${p.on ? "" : " off"}"><div class="row">
       ${fld("Name", txt("staff", i, "name", p.name), "grow")}
-      ${fld("Role", sel("staff", i, "role", p.role, ["Staff", "Admin"], "Role for " + p.name).replace("<select", mine ? "<select disabled" : "<select"), "w-m")}
+      ${fld("Role", sel("staff", i, "role", p.role, ROLES, "Role for " + p.name).replace("<select", mine ? "<select disabled" : "<select"), "w-m")}
+      ${p.role === "Coach" || p.role === "Leader" ? fld("Service", selv("staff", i, "service", p.service, svcOpts(), "Service for " + p.name), "w-m") : ""}
+      ${p.role === "Leader" ? fld("Team", selv("staff", i, "team", p.team, teamOpts(), "Team for " + p.name), "w-m") : ""}
       ${mine ? `<span class="note" style="margin:0 0 12px">This is your link.</span>` : chk("staff", i, "on", p.on, "Link on")}
       <button class="btn small" data-act="replaceLink" data-id="${esc(p.id)}" style="margin-left:auto">Replace Link</button>
     </div></div>`;
   });
   h += `<div class="card"><h3 style="margin:0 0 8px;font-size:17px">Add a Person</h3><div class="row">
       ${fld("Name", `<input type="text" id="newName" placeholder="First and last name">`, "grow")}
-      ${fld("Role", `<select id="newRole"><option>Admin</option><option>Staff</option></select>`, "w-m")}
+      ${fld("Role", `<select id="newRole">${["Coach", "Leader", "Admin", "Staff"].map(r => `<option>${r}</option>`).join("")}</select>`, "w-m")}
+      ${fld("Service", `<select id="newService"><option value="">Pick one</option>${svcOpts().map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select>`, "w-m")}
+      ${fld("Team", `<select id="newTeam"><option value="">Pick one</option>${teamOpts().map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select>`, "w-m").replace('<label class="field', '<label hidden class="field')}
       <button class="btn main" data-act="addPerson">Add Person</button></div></div>`;
   return h;
 }
@@ -500,6 +512,11 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.id === "newRole") {   // the service and team boxes follow the role, without redrawing the name typed so far
+    $("newService").closest("label").hidden = !["Coach", "Leader"].includes(el.value);
+    $("newTeam").closest("label").hidden = el.value !== "Leader";
+    return;
+  }
   if (el.dataset.pick !== undefined) {
     setPick(el); render();
     if (el.value === "other") { const o = document.querySelector(`[data-other="${el.dataset.pick}"]`); if (o) o.focus(); }
@@ -602,11 +619,11 @@ function failed(r) {
 }
 
 async function addPerson() {
-  const name = $("newName").value.trim(), role = $("newRole").value;
+  const name = $("newName").value.trim(), role = $("newRole").value, service = $("newService").value, team = $("newTeam").value;
   if (!name) { S.bad = { text: "Type the person’s name first." }; render(); return; }
   if (sectionDirty("staff")) { S.bad = { text: "Save or discard your Staff changes before adding someone." }; render(); return; }
   S.saving = true;
-  const r = await call("POST", null, { route: "addPerson", campus: S.campus, k: TOKEN, base: S.version, name, role });
+  const r = await call("POST", null, { route: "addPerson", campus: S.campus, k: TOKEN, base: S.version, name, role, service, team });
   S.saving = false;
   if (!r.ok) return failed(r);
   rebase(r, true);

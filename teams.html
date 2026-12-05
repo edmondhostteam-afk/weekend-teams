@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f7f7">
+<meta name="referrer" content="no-referrer">
+<title>Weekend Teams · Host Team</title>
+<style>
+/* The my.life.church look the Settings page uses: light gray page, heavy black titles, white cards, blue pills.
+   Christmas Teams rules: rows at least 48 px tall, works at 375 px wide, a "Last updated" time. */
+:root{
+  --bg:#f7f7f7;--card:#fff;--ink:#111;--text:#2b2b2b;--muted:#77777c;--line:#dcdce0;--line-2:#e8e8eb;
+  --blue:#04a0cf;--blue-2:#038cb5;--ok:#0b6e5a;--okbg:#e2f5f0;--bad:#a1221a;--badbg:#fde8e6;--warn:#7a5600;--warnbg:#fff1cc;
+  --gut:max(20px,calc((100% - 720px) / 2));
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+header{padding:28px var(--gut) 8px;padding-top:calc(28px + env(safe-area-inset-top,0px))}
+header .kicker{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--muted)}
+header h1{margin:0;font-size:36px;line-height:1.05;font-weight:900;letter-spacing:-.02em;color:#000;overflow-wrap:anywhere}
+header .who{margin:8px 0 0;font-size:15px;color:var(--muted)}
+.back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 6px -4px;padding:0 4px;border:none;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--blue);cursor:pointer}
+nav{position:sticky;top:0;z-index:5;background:rgba(247,247,247,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-2);padding:10px var(--gut);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+main{padding:16px var(--gut) 40px}
+h2{margin:22px 0 8px;font-size:20px;line-height:1.2;font-weight:800;color:#000}
+h2 small{font-size:15px;font-weight:600;color:var(--muted);margin-left:6px}
+.lead{margin:0 0 14px;color:var(--muted);font-size:16px}
+.weeks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;font-size:15px;color:var(--muted)}
+.teams{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line-2);border-radius:14px;overflow:hidden}
+.teams li+li{border-top:1px solid var(--line-2)}
+.teams button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.teams button:active{background:#f1f1f3}
+.teams .t{flex:1;min-width:0}
+.teams .t b{display:block;font-size:18px;font-weight:800;color:#000}
+.teams .t span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.teams .n{flex:none;text-align:right;font-size:15px;font-weight:700;color:var(--ok)}
+.teams .n.short{color:var(--bad)}
+.teams .go{flex:none;font-size:22px;color:#b5b5ba}
+.sum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ececef;color:#48484a;vertical-align:2px;white-space:nowrap}
+.pill.ldr{background:#000;color:#fff}
+.pill.due{background:var(--warnbg);color:var(--warn)}
+.pill.stu{background:#e1f4fa;color:#03729a}
+.pill.big{font-size:14px;padding:6px 12px}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.people{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line-2);border-radius:14px}
+.people li{min-height:48px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
+.people li+li{border-top:1px solid var(--line-2)}
+.people .nm{font-size:17px;font-weight:600;color:#000;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.people .why{font-size:15px;color:var(--muted);margin-top:2px}
+.people .open{color:var(--muted);font-weight:500}
+.note{font-size:14px;color:var(--muted);margin:14px 0 0}
+footer{padding:0 var(--gut) calc(28px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--muted)}
+footer p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
+.btn{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;min-height:46px;padding:10px 22px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:default}
+.chip:focus-visible,button:focus-visible{outline:3px solid rgba(4,160,207,.45);outline-offset:1px}
+.msg{border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:15px;background:var(--badbg);color:var(--bad)}
+.center{padding:56px 16px;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header id="head">
+  <p class="kicker" id="kicker">Host Team</p>
+  <h1 id="title">Weekend Teams</h1>
+  <p class="who" id="who"></p>
+</header>
+<nav id="nav" aria-label="Services" hidden></nav>
+<main id="main"><div class="center"><div class="spin"></div>Loading this weekend…</div></main>
+<footer id="foot" hidden></footer>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+// Read only (part 3). The script decides what each link may see: a coach their service, a leader their team, staff
+// everything. Students' names and reasons are never sent to anyone but staff. Placing people comes in part 4.
+
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
+const API = window.WT_API || SCRIPT_URL;
+const PAGE_VERSION = "0.3.0";
+const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
+
+const first = new URLSearchParams(location.search);
+const CAMPUS = (first.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
+const TOKEN = first.get("k") || "";
+const GROUPS = [["Confirmed", "Confirmed"], ["No Response", "No Response"], ["Declined", "Declined"], ["Scheduled Absence", "Scheduled Absence"], ["Open", "Open Spots"]];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
+const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false, stale: false };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = t => { $("live").textContent = t; };
+const svcLong = s => s.day + " " + s.time;
+const svcShort = s => s.day.slice(0, 3) + " " + s.time;
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+function ymd(s) { const p = String(s).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); }
+function weekendLabel(w) {
+  const sat = ymd(w), sun = new Date(sat.getTime() + 86400000);
+  const a = MONTHS[sat.getUTCMonth()] + " " + sat.getUTCDate();
+  return a + " and " + (sun.getUTCMonth() === sat.getUTCMonth() ? sun.getUTCDate() : MONTHS[sun.getUTCMonth()] + " " + sun.getUTCDate());
+}
+function stamp(s) {   // "2026-12-04 15:42" -> "Dec 4, 3:42 PM"
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/);
+  if (!m) return "";
+  let out = MONTHS[Number(m[2]) - 1] + " " + Number(m[3]);
+  if (m[4]) { const h = Number(m[4]); out += ", " + ((h + 11) % 12 + 1) + ":" + m[5] + " " + (h < 12 ? "AM" : "PM"); }
+  return out;
+}
+const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+// ---------- talking to the script ----------
+
+async function call(params) {
+  const url = API + "?" + new URLSearchParams(params).toString();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const res = await fetch(url, { signal: ctl.signal });
+      clearTimeout(timer);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(timer);
+      if (attempt === 1) return { ok: false, code: "network", message: "Couldn’t reach the server. Check your connection and try again." };
+    }
+  }
+}
+
+async function load(quiet) {
+  if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
+  if (S.busy) return;
+  S.busy = true;
+  if (!quiet) $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading this weekend…</div>`;
+  const params = { route: "weekend", campus: CAMPUS, k: TOKEN };
+  if (S.weekend) params.weekend = S.weekend;
+  const r = await call(params);
+  S.busy = false;
+  if (!r.ok) {
+    // A refresh that fails keeps what's on screen and says how old it is.
+    if (quiet && S.d && r.code === "network") { S.stale = true; renderFoot(); return; }
+    return fatal(r.message || "This weekend couldn’t be loaded.", r.code === "network");
+  }
+  S.d = r; S.at = Date.now(); S.stale = false;
+  pick();
+  render();
+  if (quiet) say("Updated.");
+}
+
+/** Keeps the service and team in the address if this link covers them; otherwise starts from the link's own. */
+function pick() {
+  const d = S.d, me = d.me;
+  if (S.weekend && S.weekend !== d.weekend) S.weekend = "";
+  if (me.role !== "Staff") S.svc = me.service;
+  if (!d.services.some(s => s.id === S.svc)) S.svc = (d.services.find(s => s.teams.some(t => t.people.length)) || d.services[0] || {}).id || "";
+  if (me.role === "Leader") S.team = me.team;
+  const svc = cur();
+  if (S.team && !(svc && svc.teams.some(t => t.id === S.team))) S.team = me.role === "Leader" ? me.team : "";
+  history.replaceState(history.state, "", address());
+}
+
+function cur() { return S.d && S.d.services.find(s => s.id === S.svc); }
+function address() {
+  const q = new URLSearchParams(location.search);
+  [["s", S.svc], ["t", S.team], ["w", S.weekend]].forEach(([k, v]) => { if (v) q.set(k, v); else q.delete(k); });
+  return "?" + q.toString();
+}
+
+function fatal(text, retry) {
+  $("nav").hidden = true; $("foot").hidden = true;
+  $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
+}
+
+// ---------- what's on screen ----------
+
+function render() {
+  const d = S.d, me = d.me, svc = cur(), team = svc && S.team ? svc.teams.find(t => t.id === S.team) : null;
+  const week = d.weekend ? "Weekend of " + weekendLabel(d.weekend) : "No roster yet";
+  $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
+  document.title = (team ? team.name : svc ? svcLong(svc) : "Weekend Teams") + " · Host Team";
+
+  // Staff can switch services; a coach or leader sees only their own.
+  const nav = $("nav");
+  nav.hidden = !(me.role === "Staff" && d.services.length > 1 && !team);
+  if (!nav.hidden) nav.innerHTML = d.services.map(s => `<button class="chip" data-svc="${esc(s.id)}" aria-pressed="${s.id === S.svc}">${esc(svcShort(s))}</button>`).join("");
+
+  if (!svc) { $("title").textContent = "Weekend Teams"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderFoot(); return; }
+  if (team) {
+    $("title").innerHTML = (me.role === "Leader" ? "" : `<button class="back" data-act="back">‹ All Teams</button><br>`) + esc(team.name);
+    $("who").textContent = svcLong(svc) + " · " + week;
+    $("main").innerHTML = weeks() + teamView(team, me);
+  } else {
+    $("title").textContent = svcLong(svc);
+    $("who").textContent = week + (svc.huddle ? " · Huddle at " + svc.huddle : "");
+    $("main").innerHTML = weeks() + listView(svc, d);
+  }
+  renderFoot();
+}
+
+/** When a later weekend's roster is in too, chips to switch between them. */
+function weeks() {
+  const d = S.d;
+  if (d.weekends.length < 2) return "";
+  return `<div class="weeks" role="group" aria-label="Weekend">${d.weekends.map(w => `<button class="chip" data-week="${esc(w)}" aria-pressed="${w === d.weekend}">${esc(weekendLabel(w).replace(/ and \d+$/, ""))}</button>`).join("")}</div>`;
+}
+
+function countLine(c) {
+  return [plural(c.confirmed, "confirmed", "confirmed"), c.pending && c.pending + " no response", c.out && c.out + " out", c.open && plural(c.open, "open spot", "open spots")].filter(Boolean).join(" · ");
+}
+
+function listView(svc, d) {
+  if (!d.weekend) return `<p class="lead">There’s no roster for an upcoming weekend yet. Host Team staff bring it in from Rock each week.</p>`;
+  if (!svc.teams.length) return `<p class="lead">Nobody is scheduled at this service this weekend.</p>`;
+  const all = svc.teams.reduce((a, t) => { a.confirmed += t.counts.confirmed; a.pending += t.counts.pending; a.out += t.counts.out; a.open += t.counts.open; return a; }, { confirmed: 0, pending: 0, out: 0, open: 0 });
+  let h = `<p class="lead">${esc(countLine(all))}</p><ul class="teams">`;
+  svc.teams.forEach(t => {
+    const c = t.counts, need = t.needed === "" ? null : Number(t.needed);
+    const n = need ? `<span class="n${c.confirmed < need ? " short" : ""}">${c.confirmed} of ${need}</span>` : "";
+    h += `<li><button data-team="${esc(t.id)}"><span class="t"><b>${esc(t.name)}</b><span>${esc(countLine(c))}</span></span>${n}<span class="go" aria-hidden="true">›</span></button></li>`;
+  });
+  return h + `</ul>`;
+}
+
+function teamView(t, me) {
+  const c = t.counts, need = t.needed === "" ? null : Number(t.needed);
+  let h = `<div class="sum">`;
+  h += `<span class="pill big ok">${c.confirmed} confirmed${need ? " of " + need + " needed" : ""}</span>`;
+  if (c.pending) h += `<span class="pill big">${c.pending} no response</span>`;
+  if (c.out) h += `<span class="pill big bad">${c.out} out</span>`;
+  if (c.open) h += `<span class="pill big">${plural(c.open, "open spot", "open spots")}</span>`;
+  h += `</div>`;
+  if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>`;
+  GROUPS.forEach(([status, label]) => {
+    const ps = t.people.filter(p => p.status === status);
+    if (!ps.length) return;
+    h += `<h2>${esc(label)}<small>${ps.length}</small></h2><ul class="people">`;
+    ps.forEach(p => {
+      if (status === "Open") { h += `<li><span class="nm open">Open spot</span></li>`; return; }
+      const pills = (p.leader ? `<span class="pill ldr">Leader</span>` : "") + (p.student && p.name !== "Student" ? `<span class="pill stu">Student</span>` : "") + (p.renewal ? `<span class="pill due">Renewal due</span>` : "");
+      h += `<li><span class="nm">${esc(p.name)}${pills}</span>${p.reason ? `<span class="why">${esc(p.reason)}</span>` : ""}</li>`;
+    });
+    h += `</ul>`;
+  });
+  if (t.people.some(p => p.renewal)) h += `<p class="note">Renewal due: their background check needs renewing soon. A friendly reminder in person helps.</p>`;
+  if (me.role !== "Staff" && t.people.some(p => p.student)) h += `<p class="note">Students’ names stay with Host Team staff.</p>`;
+  return h;
+}
+
+function renderFoot() {
+  const d = S.d, f = $("foot");
+  if (!d) { f.hidden = true; return; }
+  const from = d.updated && d.updated.exported ? `Roster from Rock ${esc(stamp(d.updated.exported))}. ` : "";
+  f.hidden = false;
+  f.innerHTML = `<p><span>${from}${S.stale ? `Couldn’t refresh; this is from ${esc(clock(S.at))}.` : `Last updated ${esc(clock(S.at))}.`}</span><button class="btn" data-act="refresh"${S.busy ? " disabled" : ""}>Refresh</button></p>`;
+}
+
+// ---------- taps ----------
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.team) {
+    S.team = b.dataset.team;
+    history.pushState({ team: S.team }, "", address());
+    render(); window.scrollTo(0, 0); say(S.team && cur().teams.find(t => t.id === S.team).name);
+    return;
+  }
+  if (b.dataset.svc) { S.svc = b.dataset.svc; S.team = ""; history.replaceState(null, "", address()); render(); return; }
+  if (b.dataset.week) { S.weekend = b.dataset.week === S.d.weekends[0] ? "" : b.dataset.week; S.team = S.d.me.role === "Leader" ? S.team : ""; load(); return; }
+  const a = b.dataset.act;
+  if (a === "back") {
+    if (history.state && history.state.team) history.back();
+    else { S.team = ""; history.replaceState(null, "", address()); render(); }
+    return;
+  }
+  if (a === "refresh") return load(true);
+  if (a === "retry") return load();
+});
+
+window.addEventListener("popstate", () => {
+  if (!S.d) return;
+  const q = new URLSearchParams(location.search);
+  S.svc = q.get("s") || S.svc; S.team = q.get("t") || "";
+  if (S.d.me.role === "Leader") S.team = S.d.me.team;
+  render();
+});
+
+// Refresh every few minutes while the page is on screen, and when it comes back to the front.
+const maybeRefresh = () => { if (S.d && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
+setInterval(maybeRefresh, 30000);
+document.addEventListener("visibilitychange", maybeRefresh);
+
+load();
+</script>
+</body>
+</html>
