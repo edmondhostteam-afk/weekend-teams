@@ -26,6 +26,10 @@
   /* Amber means waiting: on staff, or a choice still saving. */
   --amber:#7a5600;--amberbg:#fff1cc;
   --green:#1c7c54;--greenbg:#e3f4ea;
+  /* Status dots (0.6.10): brighter than the text colors, so the pair doesn't read as Christmas (Daniel, Dec 5, 2026,
+     option 2 of docs/mockups/status-dot-colors.html). Both reach 3:1 on white (3.4 and 3.9), enough for a mark;
+     text keeps --green and --red. */
+  --dot-ok:#18a058;--dot-no:#e5484d;--dot-wait:#aeaeb2;
   /* Type in rem, so it follows iPhone Text Size (see html below). At the default size these are exactly
      13, 16, 17, 22, 28 and 34px. The two titles stop growing at 40 and 48px so a name still fits at the largest
      accessibility sizes. */
@@ -124,7 +128,19 @@ button.stat:active{background:var(--press)}
 .teams .t b{display:block;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
 .teams .t>span{display:block;font-size:var(--fs-sm);color:var(--muted);margin-top:1px}
 .teams .t span.plan{color:var(--text)}
-.teams .t span.plan .red{display:inline;color:var(--red)}
+.teams .t span.plan strong{font-weight:700;color:var(--ink)}
+/* Status dots (Daniel, Dec 5, 2026, option B of docs/mockups/status-dots.html): each team row shows a dot and a number
+   per status, and the stat card's labels carry the same dots as the key. Green Confirmed, gray No Response, red
+   Declined or Away, an open ring Unfilled. Shape and words back up the color: the card names each dot, and each
+   number is read out with its word. Red here only ever means declined, so "short" on a row is bold, not red. */
+.teams .t>span.cnts{display:flex;flex-wrap:wrap;gap:2px var(--sp-4);margin-top:3px}
+.scnt{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.sd{display:inline-block;flex:none;width:.62em;height:.62em;border-radius:50%;box-sizing:border-box}
+.sd.ok{background:var(--dot-ok)}
+.sd.wait{background:var(--dot-wait)}
+.sd.no{background:var(--dot-no)}
+.sd.open{border:2px solid var(--edge)}
+.stat span .sd{vertical-align:.05em;margin-right:5px}
 .teams .n{flex:none;text-align:right;font-size:var(--fs-sm);font-weight:700;color:var(--text)}
 .go{flex:none;display:flex;color:var(--muted)}
 .go.no{width:18px}   /* a row with nothing to open keeps the arrow's space, so the words before it line up */
@@ -324,7 +340,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.8";
+const PAGE_VERSION = "0.6.10";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -564,9 +580,10 @@ function tally(t) {
 
 /** Coach home's stat card. "Declined or Away" counts both, as its sheet lists both (0.6.6: it said "Declined" and opened
  *  "Declined and Away"); on a phone that label takes two lines. "Out" isn't one of our status words. */
+const DOT = { confirmed: "ok", pending: "wait", declined: "no", open: "open" };
 function stats(c) {
   const one = (n, label, sr, kind) => {
-    const inner = `<b class="${n ? "on" : ""}" aria-hidden="true">${n}</b><span aria-hidden="true">${esc(label)}</span><span class="sr">${esc(sr)}</span>`;
+    const inner = `<b class="${n ? "on" : ""}" aria-hidden="true">${n}</b><span aria-hidden="true"><i class="sd ${DOT[kind]}"></i>${esc(label)}</span><span class="sr">${esc(sr)}</span>`;
     return n ? `<button class="stat" data-tile="${kind}">${inner}</button>` : `<div class="stat">${inner}</div>`;
   };
   return `<div class="stats" role="group" aria-label="Counts">${one(c.confirmed, "Confirmed", c.confirmed + " confirmed", "confirmed")}${one(c.pending, "No Response", c.pending + " no response", "pending")}`
@@ -623,18 +640,21 @@ function weeks() {
   return `<div class="weeks" role="group" aria-label="Weekend">${d.weekends.map(w => `<button class="chip" data-week="${esc(w)}" aria-pressed="${w === d.weekend}">${esc(weekendLabel(w).replace(/ and \d+$/, ""))}</button>`).join("")}</div>`;
 }
 
-/** "3 confirmed · 1 no response · 1 declined" as HTML, each count kept whole so a line never breaks inside one. */
+/** A team row's counts as dots and numbers (0.6.10), the stat card's order and colors. Confirmed always shows, the
+ *  rest only when there are some. Each number is read out with its word ("3 confirmed"). */
 function countLine(c) {
-  return [c.confirmed + " confirmed", c.pending && c.pending + " no response", c.declined && c.declined + " declined", c.away && c.away + " away", c.open && c.open + " unfilled"]
-    .filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(" · ");
+  const out = c.declined + c.away;
+  return [[c.confirmed, "ok", "confirmed", true], [c.pending, "wait", "no response"], [out, "no", c.away && !c.declined ? "away" : c.away ? "declined or away" : "declined"], [c.open, "open", "unfilled"]]
+    .filter(x => x[0] || x[3]).map(([n, dot, word]) => `<span class="scnt"><i class="sd ${dot}" aria-hidden="true"></i>${n}<span class="sr"> ${esc(word)}</span></span>`).join("");
 }
 
-/** "4 to place · 4 short": the real picture for a team. Red only for the short part, and only when it's really short. */
+/** "4 to place · 4 short": the real picture for a team. On the team page the short part is red; on a team row (long
+ *  false) it's bold, because the row's red dot already means declined (0.6.10). */
 function planLine(svc, t, long) {
   if (!S.d.weekend || !t.positions.length) return "";
   const pl = planOf(svc, t), parts = [];
   if (pl.unplaced.length) parts.push(long ? `<button class="lnk" data-act="toplace">${esc(pl.unplaced.length + " to place")}</button>` : esc(pl.unplaced.length + " to place"));
-  if (pl.shortTotal) parts.push(`<span class="red">${esc(pl.shortTotal + (long ? " Must Fill short" : " short"))}</span>`);
+  if (pl.shortTotal) parts.push(long ? `<span class="red">${esc(pl.shortTotal + " Must Fill short")}</span>` : `<strong>${esc(pl.shortTotal + " short")}</strong>`);
   if (!parts.length && t.people.some(placeable)) parts.push("Everyone has a spot");
   return parts.join(" · ");
 }
@@ -649,7 +669,7 @@ function listView(svc, d) {
   svc.teams.forEach(t => {
     const c = tally(t), need = t.needed === "" ? null : Number(t.needed), plan = planLine(svc, t, false);
     const n = need ? `<span class="n" aria-label="${c.confirmed} confirmed of ${need} needed">${c.confirmed} of ${need}</span>` : "";
-    h += `<li><button data-team="${esc(t.id)}"><span class="ic">${ico(TEAM_ICON[t.id] || "users", 22)}</span><span class="t"><b>${esc(t.name)}</b><span>${countLine(c)}</span>`
+    h += `<li><button data-team="${esc(t.id)}"><span class="ic">${ico(TEAM_ICON[t.id] || "users", 22)}</span><span class="t"><b>${esc(t.name)}</b><span class="cnts">${countLine(c)}</span>`
       + `${plan ? `<span class="plan">${plan}</span>` : ""}</span>${n}${CHEV}</button></li>`;
   });
   return h + `</ul>`;
