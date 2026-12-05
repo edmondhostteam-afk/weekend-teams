@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f7f7">
+<meta name="referrer" content="no-referrer">
+<title>Rock Requests · Host Team</title>
+<style>
+/* Staff pages follow Life.Church's RMS (Rock) admin look, from Daniel's screenshots of rms.life.church (Dec 4, 2026):
+   a dark rounded icon rail on the left, a white top bar with a heavy title, blue breadcrumbs and a campus pill, white
+   panels with a plain bold heading, near-black primary buttons, tabs with a gray active background, a dark underline
+   and round count badges, rounded status pills, and the "Whoever Finds God Finds Life!" footer card.
+   Coach and leader pages (teams.html) keep the my.life.church look.
+   Copied from settings.html so each page stays one plain file; change both together. */
+:root{
+  --dark:#2b2b2b;--dark-2:#444;--rail:#2d2d2d;--rail-on:#4a4a4a;--bg:#f8f8fa;--card:#fff;--ink:#1f1f23;--text:#2f2f35;--muted:#6b6b73;
+  --line:#e3e3e8;--line-2:#ececf0;--field:#d9d9df;--label:#45454d;--link:#1a73d9;--soft:#f3f3f6;--tabon:#e6e6e9;
+  --ok:#15803d;--okbg:#dcf5e3;--bad:#c81e1e;--badbg:#fdecec;--badline:#f3b0b0;--warn:#c76a06;--warnbg:#fbe5cc;--warnline:#efa64a;--red:#e5484d;
+  --shadow:0 1px 3px rgba(0,0,0,.06);--gut:16px;--railw:0px;
+}
+@media (min-width:992px){:root{--gut:24px;--railw:88px}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+/* Left rail (desktop only; phones get the top bar alone) */
+.rail{display:none}
+@media (min-width:992px){
+  .rail{display:flex;flex-direction:column;align-items:center;gap:10px;position:fixed;left:8px;top:8px;bottom:8px;width:72px;z-index:20;background:var(--rail);border-radius:12px;padding:16px 0}
+  .rail .mark{color:#fff;font-weight:900;font-size:20px;letter-spacing:-.04em;margin:2px 0 22px}
+  .rail a{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:10px;color:#fff;font-size:22px;text-decoration:none}
+  .rail a:hover{background:#3b3b3b}
+  .rail a[aria-current="page"]{background:var(--rail-on)}
+  .page{margin-left:var(--railw)}
+}
+/* Top bar */
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#fff;border-bottom:1px solid var(--line);padding:12px var(--gut);padding-top:calc(12px + env(safe-area-inset-top,0px));min-height:72px}
+.topbar .tt{flex:1 1 260px;min-width:0}
+.topbar h1{margin:0;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.breadcrumb{display:flex;flex-wrap:wrap;list-style:none;margin:4px 0 0;padding:0;font-size:13px;color:var(--text)}
+.breadcrumb li+li::before{content:"›";padding:0 8px;color:var(--muted)}
+.breadcrumb li:first-child,.breadcrumb a{color:var(--link)}
+.topbar .me{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.campus,.who{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:16px;color:var(--ink);white-space:nowrap}
+.who{background:var(--soft);border-color:var(--soft)}
+.campus .fa,.who .fa{font-size:18px}
+/* Page tabs: gray background and a dark underline on the active one */
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:0 var(--gut);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;border-radius:0}
+.chip:hover{color:var(--ink)}
+nav .chip{padding:10px 12px}
+@media (min-width:1300px){nav .chip{padding:10px 16px}}
+.chip[aria-pressed="true"]{background:var(--tabon);color:var(--ink);font-weight:600;border-bottom-color:var(--dark)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f0a500}
+.chip small{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--line-2);color:var(--muted);font-size:12px;font-weight:700}
+.chip[aria-pressed="true"] small{background:var(--dark);color:#fff}
+main{padding:20px var(--gut) 8px}
+/* Panels: white, a plain bold heading over a thin line */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);margin:0 0 16px}
+.panel-heading{padding:16px 20px;border-bottom:1px solid var(--line)}
+.panel-title{margin:0;font-size:19px;line-height:1.3;font-weight:600;color:var(--ink)}
+.panel-body{padding:20px}
+@media (max-width:480px){.panel-heading{padding:14px}.panel-body{padding:14px}}
+h3{margin:24px 0 12px;font-size:18px;font-weight:600;color:var(--ink)}
+.card>h3:first-child{margin-top:0}
+.lead{margin:0 0 16px;color:var(--muted);font-size:15px;font-style:italic}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px;margin:0 0 12px}
+.card.off{background:var(--soft);opacity:.75}
+@media (max-width:480px){.card{padding:12px}}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+/* Forms */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span{font-size:15px;font-weight:600;color:var(--label)}
+.grow{flex:1 1 220px}.w-s{width:120px}.w-m{width:170px}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--field);border-radius:4px;padding:8px 12px;min-height:44px;width:100%}
+input::placeholder,textarea::placeholder{color:#a9a9b2}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--dark);box-shadow:0 0 0 3px rgba(43,43,43,.12)}
+.chip:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(26,115,217,.6);outline-offset:1px}
+label.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:600;color:var(--label);cursor:pointer}
+label.check input{width:20px;height:20px;accent-color:var(--dark)}
+/* Buttons: near-black primary, white secondary, plain text links */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:16px;line-height:1.4;min-height:44px;padding:8px 18px;border-radius:4px;border:1px solid var(--field);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.main{background:var(--dark);border-color:var(--dark);color:#fff;font-weight:600}
+.btn.main:hover{background:var(--dark-2);border-color:var(--dark-2)}
+.btn.small{min-height:36px;padding:5px 12px;font-size:15px}
+.btn.icon{min-width:36px;padding:5px 0;color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.link{background:none;border:none;color:var(--ink);padding:6px 4px}
+.tools{display:flex;gap:4px;margin-left:auto}
+/* Team picker on Positions: the same tabs, with count badges */
+.toggles{display:flex;flex-wrap:wrap;gap:2px 4px;margin:14px 0 18px;border-bottom:1px solid var(--line)}
+/* Pills (rounded, soft colors) */
+.pill{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:3px 12px;border-radius:999px;background:var(--line-2);color:var(--label);vertical-align:1px;white-space:nowrap}
+.pill.mf{background:var(--badbg);color:#b42318}.pill.imp{background:#fff1cc;color:#8a5a00}.pill.nth{background:var(--line-2);color:var(--label)}
+.pill.xmas{background:#e4ecfe;color:#3b4ba8}
+.pill.peak{background:var(--okbg);color:var(--ok)}
+.ptitle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.ptitle b{font-size:18px;font-weight:600;color:var(--ink)}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+.teamsum{margin:-4px 0 14px;font-size:15px;color:var(--muted)}
+/* Tables */
+.grid-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:12px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{border-top:0;background:#fff;font-size:14px;color:var(--ink);font-weight:600;white-space:nowrap;padding:14px 12px;border-bottom:2px solid var(--line)}
+tbody tr:hover td{background:#fafafc}
+.needed td input{width:72px;min-height:40px;text-align:center;padding:6px}
+.needed th:first-child,.needed td:first-child{position:sticky;left:0;background:#fff;min-width:150px}
+.needed .tot{font-weight:600;text-align:center}
+.order{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.order ol{margin:0;padding:0;list-style:none}
+.order li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.order li:first-child{border-top:0}
+.order li span.n{width:22px;color:var(--muted);font-weight:600}
+.order li span.t{flex:1}
+.log td{font-size:14px}
+.log .when{white-space:nowrap;color:var(--muted)}
+/* Alerts */
+.msg{border-radius:6px;padding:14px 18px;margin:0 0 16px;font-size:16px;border:1px solid}
+.msg.ok{background:var(--okbg);color:var(--ok);border-color:#9fdfb3;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msg.bad{background:var(--warnbg);color:var(--warn);border-color:var(--warnline)}
+.msg.bad .btn{margin-top:8px}
+.newlink{background:#fff;border:2px solid var(--dark);border-radius:6px;padding:16px;margin:0 0 16px}
+.newlink code{display:block;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:10px;margin:8px 0 12px;font:13px SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}
+.center{padding:48px 16px;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--dark);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+/* Footer card, as on every RMS page; room below it for the save bar */
+.foot{margin:8px var(--gut) 0;padding:18px 20px;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:16px}
+.page{padding-bottom:110px}
+.savebar{position:fixed;left:var(--railw);right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(0,0,0,.05);padding:12px var(--gut);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.savebar p{margin:0;flex:1 1 100%;font-size:15px}
+.savebar .right{margin-left:auto}
+@media (min-width:700px){.savebar p{flex:1 1 auto}}
+.match .who2{font-size:18px;font-weight:600;color:var(--ink)}
+.match .where{font-size:14px;color:var(--muted);margin:2px 0 12px}
+.imports{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:6px}
+.imports li{padding:12px 14px;border-top:1px solid var(--line)}
+.imports li:first-child{border-top:0}
+.imports b{color:var(--ink);font-weight:600}
+.imports .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Rock Requests page */
+.req .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.req .top b{font-size:18px;font-weight:600;color:var(--ink)}
+.req .where{margin:4px 0 0;font-size:15px;color:var(--text)}
+.req .asked{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.req blockquote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--line);background:var(--soft);font-size:15px;color:var(--text)}
+.req .links{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:15px}
+.req .acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.req.picked{border-color:var(--dark);box-shadow:0 0 0 1px var(--dark)}
+.btn[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);color:#fff}
+.pill.add{background:var(--okbg);color:var(--ok)}.pill.move{background:#e4ecfe;color:#3b4ba8}.pill.remove{background:var(--badbg);color:#b42318}
+.pill.open{background:#fff1cc;color:#8a5a00}.pill.done{background:var(--okbg);color:var(--ok)}.pill.cant{background:var(--badbg);color:#b42318}.pill.serving{background:#e4ecfe;color:#3b4ba8}
+.grid-wrap td.n{text-align:center;font-variant-numeric:tabular-nums}
+.grid-wrap td.n.bad{color:var(--bad);font-weight:700}
+.grid-wrap th.n{text-align:center}
+.rem td{vertical-align:top}
+.rem .nm{font-weight:600;color:var(--ink)}
+.rem .sub{font-size:14px;color:var(--muted)}
+.rem label.check{min-height:36px}
+/* On a phone each person stacks: name and due date, then the Rock link, Copy Text and Reminded on one wrapping line. */
+@media (max-width:640px){
+  .rem table,.rem tbody,.rem tr{display:block}
+  .rem tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px}
+  .rem tr+tr{border-top:1px solid var(--line)}
+  .rem td{display:block;padding:0;border:none}
+  .rem td:first-child{flex:1 1 100%}
+}
+.empty{color:var(--muted);font-style:italic;margin:0}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
+</head>
+<body>
+<aside class="rail" aria-label="Weekend Teams pages">
+  <span class="mark" aria-hidden="true">WT</span>
+  <a id="railSettings" href="settings.html" title="Settings" hidden><i class="fa-solid fa-gear" aria-hidden="true"></i><span class="sr">Settings</span></a>
+  <a id="railTeams" href="teams.html" title="Team Pages" hidden><i class="fa-solid fa-people-group" aria-hidden="true"></i><span class="sr">Team Pages</span></a>
+  <a href="#" aria-current="page" title="Rock Requests"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span class="sr">Rock Requests</span></a>
+</aside>
+<div class="page">
+<header class="topbar">
+  <div class="tt"><h1>Rock Requests</h1>
+    <ol class="breadcrumb"><li id="kicker">Host Team</li><li>Rock Requests</li></ol></div>
+  <div class="me"><span class="campus"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span id="campus">EDM</span></span><span class="who" id="who"></span></div>
+</header>
+<nav id="nav" aria-label="Rock Requests sections" hidden></nav>
+<main id="main"><div class="center"><div class="spin"></div>Loading requests…</div></main>
+<footer class="foot">Whoever Finds God Finds Life!</footer>
+</div>
+<div class="savebar" id="savebar" hidden></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+// Rock Requests (part 5), for staff and admin volunteer links. Coaches and leaders ask on their team page for someone
+// to be added, moved or taken off in Rock; here staff make the change in Rock and mark it Done, or Can't Do with a
+// reason the coach sees. Also background check renewals (Reminded checkoffs, a reminder text to copy) and this
+// weekend's checklist. Choices wait until Save, with one Undo after each save (the Workbench rule). Admin links see a
+// student only as "A student" and leave those requests to staff; the script checks that too.
+
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
+const API = window.WT_API || SCRIPT_URL;
+const PAGE_VERSION = "0.5.0";
+const REFRESH_MS = 5 * 60 * 1000;
+
+const qs = new URLSearchParams(location.search);
+const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
+const TOKEN = qs.get("k") || "";
+const TABS = [["requests", "Rock Requests"], ["renewals", "Background Checks"], ["weekend", "This Weekend"]];
+const GROUPS = ["Overdue", "Under 1 Week", "Under 30 Days", "Under 60 Days", "Over 60 Days"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const CANT = "Can’t Do";
+const KIND = { Add: ["add", "Add"], Move: ["move", "Move"], Remove: ["remove", "Take Off"] };
+const head = title => `<div class="panel-heading"><h2 class="panel-title">${esc(title)}</h2></div><div class="panel-body">`;
+
+// req: request ID -> { to, reason }; rem: Rock person ID -> "Reminded" | "Not Yet". Nothing saves until Save.
+const S = { d: null, me: null, tab: (location.hash || "").slice(1), req: {}, rem: {}, saving: false, ok: null, bad: null, undo: null, at: 0, busy: false };
+if (!TABS.some(t => t[0] === S.tab)) S.tab = "requests";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = t => { $("live").textContent = t; };
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+function ymd(s) { const p = String(s).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); }
+function day(s) { const d = ymd(s); return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate(); }
+function weekendLabel(w) {
+  const sat = ymd(w), sun = new Date(sat.getTime() + 86400000);
+  return MONTHS[sat.getUTCMonth()] + " " + sat.getUTCDate() + " and " + (sun.getUTCMonth() === sat.getUTCMonth() ? sun.getUTCDate() : MONTHS[sun.getUTCMonth()] + " " + sun.getUTCDate());
+}
+function stamp(s) {   // "2026-12-04 15:42" -> "Dec 4, 3:42 PM"
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/);
+  if (!m) return "";
+  let out = MONTHS[Number(m[2]) - 1] + " " + Number(m[3]);
+  if (m[4]) { const h = Number(m[4]); out += ", " + ((h + 11) % 12 + 1) + ":" + m[5] + " " + (h < 12 ? "AM" : "PM"); }
+  return out;
+}
+
+// ---------- talking to the script ----------
+
+async function call(method, params, body) {
+  const url = API + (method === "GET" ? "?" + new URLSearchParams(params).toString() : "");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const res = await fetch(url, method === "GET" ? { signal: ctl.signal } :
+        { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+      clearTimeout(timer);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(timer);
+      // Saves aren't retried: one that landed would come back refused as someone else's change.
+      if (attempt === 1 || method !== "GET") return { ok: false, code: "network", message: "Couldn’t reach the server. Check your connection and try again." };
+    }
+  }
+}
+
+async function load(quiet) {
+  if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
+  if (S.busy) return;
+  S.busy = true;
+  const r = await call("GET", { route: "desk", campus: CAMPUS, k: TOKEN });
+  S.busy = false;
+  // A coach or leader link belongs on the team pages.
+  if (!r.ok && r.code === "role" && r.page === "teams") { location.replace("teams.html" + location.search); return; }
+  if (!r.ok) { if (quiet && S.d) return; return fatal(r.message || "Rock Requests couldn’t be loaded.", r.code === "network"); }
+  took(r);
+  $("nav").hidden = false;
+  render();
+}
+
+function took(r) {
+  S.d = r; S.me = r.me; S.at = Date.now();
+  // Drop choices that no longer fit what's there now.
+  Object.keys(S.req).forEach(id => { const x = r.requests.find(q => q.id === id); if (!x || !x.canHandle || x.status === "Cancelled") delete S.req[id]; });
+  Object.keys(S.rem).forEach(pid => { if (!r.renewals.some(x => x.pid === pid)) delete S.rem[pid]; });
+}
+
+function fatal(text, retry) {
+  $("nav").hidden = true;
+  $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
+}
+
+// ---------- what's on screen ----------
+
+function changes() {
+  const reqs = Object.keys(S.req).map(id => {
+    const x = S.d.requests.find(q => q.id === id), c = S.req[id];
+    return { id, from: x.status, to: c.to, reason: c.to === CANT ? c.reason || "" : "", oldReason: x.reason || "" };
+  }).filter(c => c.to !== c.from || (c.to === CANT && c.reason !== c.oldReason));
+  const rems = Object.keys(S.rem).map(pid => ({ pid, from: S.d.renewals.find(x => x.pid === pid).reminder, to: S.rem[pid] })).filter(c => c.to !== c.from);
+  return { requests: reqs, reminders: rems };
+}
+
+function render() {
+  const d = S.d, me = S.me, staff = me.role === "Staff";
+  $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
+  $("who").innerHTML = `<i class="fa-solid fa-circle-user" aria-hidden="true"></i>${esc(me.name)}`;
+  $("campus").textContent = CAMPUS;
+  // Staff also get Settings and the team pages; an admin link opens this page only.
+  $("railSettings").hidden = $("railTeams").hidden = !staff;
+  $("railSettings").href = "settings.html" + location.search;
+  $("railTeams").href = "teams.html" + location.search;
+  const open = d.requests.filter(r => r.status === "Open").length, notYet = d.renewals.filter(r => r.reminder !== "Reminded").length;
+  const badge = { requests: open, renewals: notYet };
+  $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${badge[k] !== undefined ? `<small>${badge[k]}</small>` : ""}</button>`).join("");
+  const body = { requests: viewRequests, renewals: viewRenewals, weekend: viewWeekend }[S.tab]();
+  $("main").innerHTML = messages() + `<section class="panel">${body}</div></section>`;
+  renderBar();
+}
+
+function messages() {
+  let h = "";
+  if (S.bad) h += `<div class="msg bad" role="alert">${esc(S.bad.text)}${S.bad.reload ? `<br><button class="btn" data-act="reload">Reload</button>` : ""}</div>`;
+  if (S.ok) h += `<div class="msg ok" role="status"><span>${esc(S.ok)}</span>${S.undo ? `<button class="btn small" data-act="undo"${S.saving ? " disabled" : ""}>Undo</button>` : ""}</div>`;
+  return h;
+}
+
+function renderBar() {
+  const c = changes(), n = c.requests.length + c.reminders.length, bar = $("savebar");
+  if (!n) { bar.hidden = true; bar.innerHTML = ""; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<p>${esc(plural(n, "change", "changes"))} not saved yet.</p>
+    <button class="btn" data-act="discard"${S.saving ? " disabled" : ""}>Discard</button>
+    <button class="btn main right" data-act="save"${S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Save Changes"}</button>`;
+}
+
+function what(r) {
+  return r.kind === "Add" ? "Add to " + r.team + " at " + r.service : r.kind === "Move" ? "Move from " + r.service + " to " + r.to + " (" + r.team + ")" : "Take off " + r.team + " at " + r.service;
+}
+const kindPill = k => `<span class="pill ${KIND[k][0]}">${esc(KIND[k][1])}</span>`;
+function statusPill(s) { return s === "Open" ? `<span class="pill open">Waiting</span>` : s === "Done" ? `<span class="pill done">Done</span>` : s === CANT ? `<span class="pill cant">${CANT}</span>` : `<span class="pill">Taken back</span>`; }
+
+function viewRequests() {
+  const d = S.d, open = d.requests.filter(r => r.status === "Open"), done = d.requests.filter(r => r.status !== "Open");
+  let h = `${head("Rock Requests")}<p class="lead">Coaches and leaders ask here for changes in Rock. Make the change in Rock, then choose Done. Can’t Do needs a short reason; the coach sees it.</p>`;
+  if (!open.length) h += `<p class="empty">No open requests. Nice work.</p>`;
+  open.forEach(r => {
+    const c = S.req[r.id];
+    h += `<div class="card req${c ? " picked" : ""}"><div class="top">${kindPill(r.kind)}<b>${esc(r.name)}</b>${r.student && r.canHandle ? `<span class="pill">Student</span>` : ""}</div>
+      <p class="where">${esc(what(r))} · Weekend of ${esc(weekendLabel(r.weekend))}</p>
+      <p class="asked">Asked by ${esc(r.askedBy)}, ${esc(stamp(r.askedAt))}</p>
+      ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ""}
+      <div class="links">${r.rock ? `<a href="${esc(r.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}${r.roster ? `<a href="${esc(r.roster)}" target="_blank" rel="noopener">Schedule Roster</a>` : ""}</div>`;
+    if (!r.canHandle) h += `<p class="note">Requests about students are for Host Team staff.</p>`;
+    else {
+      h += `<div class="acts"><button class="btn" data-req="${esc(r.id)}" data-to="Done" aria-pressed="${!!c && c.to === "Done"}">Done</button>
+        <button class="btn" data-req="${esc(r.id)}" data-to="${CANT}" aria-pressed="${!!c && c.to === CANT}">${CANT}</button>
+        ${c ? `<button class="btn link" data-req="${esc(r.id)}" data-to="Open">Clear</button>` : ""}</div>`;
+      if (c && c.to === CANT) h += `<label class="field" style="margin-top:10px"><span>Why? The coach sees this.</span><input type="text" maxlength="200" data-reason="${esc(r.id)}" value="${esc(c.reason || "")}" placeholder="Gale is out of town that weekend"></label>`;
+    }
+    h += `</div>`;
+  });
+  if (done.length) {
+    h += `<h3>Handled in the Last Two Weeks</h3><div class="grid-wrap"><table><thead><tr><th>Request</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>`;
+    done.forEach(r => {
+      const c = S.req[r.id];
+      h += `<tr><td><b>${esc(r.name)}</b><div class="note" style="margin:2px 0 0">${esc(KIND[r.kind][1])}: ${esc(what(r))}</div>${r.reason ? `<div class="note" style="margin:2px 0 0">${esc(r.reason)}</div>` : ""}</td>
+        <td>${statusPill(c ? c.to : r.status)}</td><td>${esc(r.handledBy)}<div class="note" style="margin:0">${esc(stamp(r.handledAt))}</div></td>
+        <td>${r.canHandle && r.status !== "Cancelled" ? `<button class="btn small" data-req="${esc(r.id)}" data-to="${c ? r.status : "Open"}">${c ? "Keep" : "Reopen"}</button>` : ""}</td></tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+  return h;
+}
+
+function dueText(r) { return r.days < 0 ? "Expired " + day(r.expires) + " (" + plural(-r.days, "day", "days") + " ago)" : r.days === 0 ? "Expires today" : "Expires " + day(r.expires) + " (in " + plural(r.days, "day", "days") + ")"; }
+
+/** The reminder text from the expiring background checks workflow, signed with this person's first name. */
+function reminderText(r) {
+  const d = ymd(r.expires), when = LONG[d.getUTCMonth()] + " " + d.getUTCDate();
+  return `Hey ${r.first}, this is ${S.me.name.split(" ")[0]} with the ${S.d.textName}. Your background check ${r.days < 0 ? "expired" : "is set to expire"} on ${when}. You should have an email in your inbox with a link to renew it. Please let me know if you have any questions or need help getting it renewed!`;
+}
+
+function viewRenewals() {
+  const d = S.d;
+  let h = `${head("Background Check Renewals")}<p class="lead">From the latest expiring background checks list. Send each person a reminder, then check Reminded. People drop off once a newer list shows them renewed.</p>`;
+  if (!d.renewals.length) return h + `<p class="empty">Nobody is on the list right now.</p>`;
+  GROUPS.forEach(g => {
+    const rs = d.renewals.filter(r => r.group === g);
+    if (!rs.length) return;
+    h += `<h3>${esc(g)} <span class="pill">${rs.length}</span></h3><div class="grid-wrap rem"><table><tbody>`;
+    rs.forEach(r => {
+      const now = S.rem[r.pid] || r.reminder, on = now === "Reminded";
+      h += `<tr><td><span class="nm">${esc(r.name)}</span> ${r.serving ? `<span class="pill serving">Serving this weekend</span>` : ""}<div class="sub">${esc(dueText(r))}</div></td>
+        <td><a href="${esc(r.rock)}" target="_blank" rel="noopener">Requirements in Rock</a></td>
+        <td><button class="btn small" data-copy="${esc(r.pid)}"><i class="fa-regular fa-copy" aria-hidden="true"></i>Copy Text</button></td>
+        <td><label class="check"><input type="checkbox" data-rem="${esc(r.pid)}"${on ? " checked" : ""}>Reminded</label>${r.reminder === "Reminded" && on ? `<div class="sub">${esc(r.remindedBy)}, ${esc(stamp(r.remindedAt))}</div>` : ""}</td></tr>`;
+    });
+    h += `</tbody></table></div>`;
+  });
+  return h + `<p class="note">Phone numbers aren’t kept here. Open their profile in Rock to text them, or send from your own phone.</p>`;
+}
+
+function viewWeekend() {
+  const d = S.d;
+  let h = head("This Weekend");
+  if (!d.weekend) return h + `<p class="empty">There’s no roster for an upcoming weekend yet.</p>`;
+  h += `<p class="lead">Weekend of ${esc(weekendLabel(d.weekend))}: open spots, no responses and Must Fill spots still to place, team by team.${d.roster ? ` <a href="${esc(d.roster)}" target="_blank" rel="noopener">Open the Schedule Roster in Rock</a>.` : ""}</p>`;
+  d.summary.forEach(s => {
+    const n = (v, bad) => `<td class="n${bad && v ? " bad" : ""}">${v}</td>`;
+    h += `<h3>${esc(s.label)} ${s.peak ? `<span class="pill peak">Peak</span>` : ""} ${s.requests ? `<span class="pill open">${esc(plural(s.requests, "open request", "open requests"))}</span>` : ""}</h3>`;
+    if (!s.teams.length) { h += `<p class="empty">Nobody scheduled.</p>`; return; }
+    h += `<div class="grid-wrap"><table><thead><tr><th>Team</th><th class="n">Confirmed</th><th class="n">No Response</th><th class="n">Out</th><th class="n">Open Spots</th><th class="n">Must Fill to Place</th></tr></thead><tbody>`;
+    s.teams.forEach(t => {
+      h += `<tr><td>${esc(t.name)}${t.needed !== "" ? `<div class="note" style="margin:0">${esc(t.counts.confirmed + " of " + t.needed + " needed")}</div>` : ""}</td>${n(t.counts.confirmed)}${n(t.counts.pending, true)}${n(t.counts.out)}${n(t.counts.open, true)}${n(t.toPlace, true)}</tr>`;
+    });
+    h += `</tbody></table></div>`;
+  });
+  return h;
+}
+
+// ---------- saving ----------
+
+async function save(undo) {
+  if (S.saving) return;
+  const c = undo ? S.undo : changes();
+  if (!c.requests.length && !c.reminders.length) return;
+  const blank = c.requests.find(x => x.to === CANT && !String(x.reason).trim());
+  if (blank && !undo) { S.bad = { text: "Say why each Can’t Do can’t be done. The coach sees it." }; S.ok = null; render(); return; }
+  S.saving = true; renderBar();
+  const r = await call("POST", null, { route: "desk", campus: CAMPUS, k: TOKEN, requests: c.requests, reminders: c.reminders, undo: !!undo });
+  S.saving = false;
+  if (!r.ok) { S.bad = { text: r.message || "That didn’t save.", reload: r.code === "stale" }; S.ok = null; render(); say(S.bad.text); return; }
+  S.bad = null;
+  if (undo) { S.undo = null; S.ok = "Undone."; }
+  else {
+    S.req = {}; S.rem = {};
+    S.undo = { requests: c.requests.map(x => ({ id: x.id, from: x.to, to: x.from, reason: x.oldReason })), reminders: c.reminders.map(x => ({ pid: x.pid, from: x.to, to: x.from })) };
+    S.ok = "Saved " + plural(r.saved, "change", "changes") + ".";
+  }
+  took(r); render(); say(S.ok);
+}
+
+// ---------- taps ----------
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; history.replaceState(null, "", "#" + S.tab); render(); return; }
+  if (b.dataset.req) {
+    const id = b.dataset.req, x = S.d.requests.find(q => q.id === id), to = b.dataset.to;
+    if (to === x.status) delete S.req[id]; else S.req[id] = { to, reason: (S.req[id] && S.req[id].reason) || "" };
+    S.ok = null; S.undo = null; S.bad = null; render(); return;
+  }
+  if (b.dataset.copy) {
+    const r = S.d.renewals.find(x => x.pid === b.dataset.copy), text = reminderText(r);
+    try { await navigator.clipboard.writeText(text); say("Copied the reminder for " + r.first + "."); b.innerHTML = `<i class="fa-solid fa-check" aria-hidden="true"></i>Copied`; }
+    catch (x) { window.prompt("Copy this reminder:", text); }
+    return;
+  }
+  const a = b.dataset.act;
+  if (a === "save") return save(false);
+  if (a === "undo") return save(true);
+  if (a === "discard") { S.req = {}; S.rem = {}; S.bad = null; render(); say("Changes discarded."); return; }
+  if (a === "reload") { S.bad = null; return load(true); }
+  if (a === "retry") return load();
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.rem) {
+    const r = S.d.renewals.find(x => x.pid === t.dataset.rem), to = t.checked ? "Reminded" : "Not Yet";
+    if (to === r.reminder) delete S.rem[r.pid]; else S.rem[r.pid] = to;
+    S.ok = null; S.undo = null; S.bad = null; render();
+  }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.reason && S.req[t.dataset.reason]) { S.req[t.dataset.reason].reason = t.value; renderBar(); }
+});
+window.addEventListener("beforeunload", e => { const c = changes(); if (c.requests.length || c.reminders.length) { e.preventDefault(); e.returnValue = ""; } });
+// Refresh every few minutes while the page is on screen, unless choices are waiting to be saved.
+const maybeRefresh = () => { const c = S.d && changes(); if (S.d && !S.saving && !c.requests.length && !c.reminders.length && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
+setInterval(maybeRefresh, 30000);
+document.addEventListener("visibilitychange", maybeRefresh);
+
+load();
+</script>
+</body>
+</html>
