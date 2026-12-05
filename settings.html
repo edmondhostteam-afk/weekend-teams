@@ -143,6 +143,20 @@ tbody tr:hover td{background:#fafafc}
 .imports li:first-child{border-top:0}
 .imports b{color:var(--ink);font-weight:600}
 .imports .sub{font-size:13px;color:var(--muted);margin-top:2px}
+/* Import from Rock: a dashed drop area, then one card per file */
+.drop{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border:2px dashed var(--field);border-radius:6px;padding:22px 16px;background:var(--soft);color:var(--muted);font-size:15px;margin:0 0 14px}
+.drop.over{border-color:var(--dark);background:#fff}
+.drop .fa-file-arrow-up{font-size:28px;color:var(--label)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.upfile .ptitle{margin:0 0 4px}
+.upfile .ptitle .fname{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.upfile .what{margin:0;font-size:15px;color:var(--text)}
+.upfile .sub{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.upfile .row{margin-top:10px}
+.upfile input[type=date]{font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--field);border-radius:4px;padding:8px 12px;min-height:44px;background:#fff}
+.upfile .res{margin:10px 0 0;font-size:15px;font-weight:600}
+.upfile .res.ok{color:var(--ok)}.upfile .res.bad{color:var(--warn)}
+.pill.okp{background:var(--okbg);color:var(--ok)}.pill.badp{background:var(--warnbg);color:var(--warn)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
@@ -166,12 +180,13 @@ tbody tr:hover td{background:#fafafc}
 </div>
 <div class="savebar" id="savebar" hidden></div>
 <div class="sr" aria-live="polite" id="live"></div>
+<script src="rock-readers.js"></script>
 <script>
 "use strict";
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.5.0";
+const PAGE_VERSION = "0.6.0";
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -192,7 +207,8 @@ const S = {
   me: null, campus: CAMPUS, version: 0, orig: null, draft: null,
   tab: (location.hash || "").slice(1) || "positions", team: null,
   saving: false, ok: null, bad: null, undo: null, newLink: null, log: null, logErr: null,
-  names: null, namesErr: null, picks: {}   // picks: name waiting to be matched -> { v: "k:<key>" | "other" | "none", key, other }
+  names: null, namesErr: null, picks: {},  // picks: name waiting to be matched -> { v: "k:<key>" | "other" | "none", key, other }
+  up: { files: [], busy: false, seq: 0 }   // Import from Rock: the files chosen, what was read from each, what the import said
 };
 if (!TABS.some(t => t[0] === S.tab)) S.tab = "positions";
 
@@ -207,10 +223,10 @@ const say = t => { $("live").textContent = t; };
 
 // ---------- talking to the script ----------
 
-async function call(method, params, body) {
+async function call(method, params, body, wait = 25000) {
   const url = API + (method === "GET" ? "?" + new URLSearchParams(params).toString() : "");
   for (let attempt = 0; attempt < 2; attempt++) {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), wait);
     try {
       const res = await fetch(url, method === "GET" ? { signal: ctl.signal } :
         { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
@@ -469,11 +485,11 @@ const pickCount = () => Object.values(S.picks).filter(p => p.v === "none" || p.k
 const personLabel = p => p.name + (p.teams ? " · " + p.teams : "");
 
 function viewNames() {
-  let h = `${head("Imports and Names")}<p class="lead">Rock exports are brought in from Claude Code for now. When a name doesn’t match anyone on the serving roster, it waits here until you choose who it is. Each choice is remembered for next time.</p>`;
+  let h = `${head("Imports and Names")}` + viewImport();
+  h += `<h3>Names to Match${S.names ? ` <span class="pill">${S.names.matches.length}</span>` : ""}</h3><p class="lead">When a name doesn’t match anyone on the serving roster, it waits here until you choose who it is. Each choice is remembered for next time.</p>`;
   if (S.namesErr) return h + `<div class="msg bad">${esc(S.namesErr)}<br><button class="btn" data-act="loadNames">Try Again</button></div>`;
   if (!S.names) return h + `<div class="center"><div class="spin"></div>Loading names and imports…</div>`;
   const M = S.names.matches;
-  h += `<h3>Names to Match <span class="pill">${M.length}</span></h3>`;
   if (!M.length) h += `<p class="lead">Every name is matched.</p>`;
   M.forEach((m, i) => {
     const p = S.picks[m.name] || { v: "" };
@@ -497,9 +513,168 @@ function viewNames() {
   if (!I.length) return h + `<p class="lead">Nothing imported yet.</p>`;
   return h + `<ul class="imports">${I.map(x => `<li>
     <div><b>${esc(x.kind)}</b>${x.weekend ? (String(x.weekend).includes(" to ") ? `, ${esc(x.weekend)}` : `, weekend of ${esc(x.weekend)}`) : ""}</div>
-    <div>${esc(x.rows)} rows, ${esc(x.matched)} matched${Number(x.toMatch) ? `, ${esc(x.toMatch)} to match` : ""}</div>
+    <div>${esc(many(x.rows, "row", "rows"))}, ${esc(x.matched)} matched${Number(x.toMatch) ? `, ${esc(x.toMatch)} to match` : ""}</div>
     <div class="sub">${esc(String(x.when).slice(0, 16))} by ${esc(x.who)} · ${esc(x.file)}${x.exported ? ` · exported ${esc(x.exported)}` : ""}</div>
     ${x.notes ? `<div class="sub">${esc(x.notes)}</div>` : ""}</li>`).join("")}</ul>`;
+}
+
+// ---------- import from Rock ----------
+// The same import as `npm run import` (tools/wt_import.py), in the browser: rock-readers.js reads each file on this
+// computer and only the fields the script needs are sent, to the same import route, serving roster first.
+
+// Mozilla's pdf.js reads the roster PDF. It loads only when a PDF is chosen, from cdnjs, and the browser refuses it
+// unless it matches these hashes (the same files as the pdfjs-dist version in package.json, which the tests use).
+const PDFJS = {
+  lib: ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.5.438/pdf.min.mjs", "sha384-6MTG6VynDVMfHzijur0VKc9BdrA6HaXHZd+pK6iGWh2acDj3CibR0CRwHizMoy1N"],
+  worker: ["https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.5.438/pdf.worker.min.mjs", "sha384-/+r9qqXFj/8aZJ0d2yiuf6sqAR9T1UyN6NdZoI8cMvzccicdUNx62wDS8JsPedce"]
+};
+let pdfjsReady = null;
+function loadPdfjs() {
+  const add = ([src, sri]) => new Promise((ok, no) => {
+    const el = document.createElement("script");
+    el.type = "module"; el.src = src; el.integrity = sri; el.crossOrigin = "anonymous";
+    el.onload = ok; el.onerror = () => no(new Error("The PDF reader couldn’t load. Check your connection and try again."));
+    document.head.appendChild(el);
+  });
+  // The worker part loads first and runs on the page itself (a roster is a few dozen pages), so nothing is fetched
+  // that the hashes above don't cover.
+  pdfjsReady = pdfjsReady || add(PDFJS.worker).then(() => add(PDFJS.lib)).then(() => {
+    globalThis.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS.worker[0];
+    return globalThis.pdfjsLib;
+  }).catch(e => { pdfjsReady = null; throw e; });
+  return pdfjsReady;
+}
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ymdDate = v => { const p = String(v).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); };
+const shortDay = v => { const d = ymdDate(v); return MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear(); };
+function weekendWords(v) { const sat = ymdDate(v), sun = new Date(sat.getTime() + 86400000); return MON[sat.getUTCMonth()] + " " + sat.getUTCDate() + " and " + (sun.getUTCMonth() === sat.getUTCMonth() ? sun.getUTCDate() : MON[sun.getUTCMonth()] + " " + sun.getUTCDate()); }
+function stampWords(v) {   // "2026-12-04 15:42" -> "Dec 4, 3:42 PM"
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  if (!m) return "";
+  const h = Number(m[4]);
+  return MON[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + ((h + 11) % 12 + 1) + ":" + m[5] + " " + (h < 12 ? "AM" : "PM");
+}
+const num = n => Number(n).toLocaleString("en-US");
+const many = (n, one, more) => num(n) + " " + (Number(n) === 1 ? one : more);
+const isSaturday = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && ymdDate(v).getUTCDay() === 6;
+function lastSaturday() {   // attendance comes in on Monday for the weekend just past
+  const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+/** What was read from a file, in a line staff can check before importing. Counts only. */
+function upSummary(f) {
+  const g = f.got, x = g.facts;
+  if (g.kind === "roster") {
+    const st = x.statuses, part = (n, w) => n ? num(n) + " " + w : "";
+    return "Weekend of " + weekendWords(g.weekend) + ": " + many(x.rows, "line", "lines") + " on " + many(Object.keys(x.services).length, "service", "services") + " ("
+      + [part(st.confirmed, "confirmed"), part(st.pending, "no response"), part(st.declined, "declined"), part(st.absent, "scheduled absence"), part(st.open, "open")].filter(Boolean).join(", ") + ")";
+  }
+  if (g.kind === "members") return many(x.people, "person", "people") + " on " + many(x.rows, "team spot", "team spots") + (String(x["keyed by"]).startsWith("name") ? ", matched by name" : "");
+  if (g.kind === "attendance") return many(x.people, "person", "people") + " checked in" + (f.long ? " over the report’s dates. It rebuilds Serving History." : "");
+  if (g.kind === "bgc") return many(x.rows, "person", "people") + " on the list, " + num(x.overdue) + " overdue";
+  return many(x.people, "person", "people") + ", " + many(x["check-ins"], "check-in", "check-ins") + " from " + shortDay(g.range.from) + " to " + shortDay(g.range.to) + ". It rebuilds Serving History.";
+}
+
+function upProblem(f) {
+  if (f.need === "weekend" && !isSaturday(f.weekend)) return "Choose the Saturday of the weekend this attendance is for.";
+  if (f.need === "range" && !(/^\d{4}-\d{2}-\d{2}$/.test(f.from) && /^\d{4}-\d{2}-\d{2}$/.test(f.to) && f.from <= f.to)) return "Choose the first and last day this report covers.";
+  return "";
+}
+
+function viewImport() {
+  const U = S.up, ready = U.files.filter(f => f.got && !f.result);
+  let h = `<h3 style="margin-top:0">Import from Rock</h3><p class="lead">Choose this week’s exports from Rock: the Schedule Roster PDF, the serving roster, an attendance export, the expiring background check list or Tableau’s weekly check-ins. They’re read on this computer and only names, teams, services, dates and decline reasons are sent. Nothing is imported until you choose Import.</p>`;
+  h += `<label class="drop" id="drop"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i><span>Drag files here, or</span><span class="btn">Choose Files</span><input type="file" id="upFiles" multiple accept=".pdf,.xlsx,.xlsm"${U.busy ? " disabled" : ""}></label>`;
+  U.files.forEach(f => {
+    const label = f.got ? RockReaders.LABEL[f.got.kind] : f.err ? "Can’t read this file" : "Reading…";
+    h += `<div class="card upfile"><div class="ptitle"><b>${esc(label)}</b><span class="fname">${esc(f.name)}</span>`
+      + (f.result ? `<span class="pill okp">Imported</span>` : f.sendErr ? `<span class="pill badp">Not imported</span>` : "")
+      + `<span class="tools">${!U.busy && !f.result ? `<button class="btn icon" data-act="upRemove" data-id="${f.id}" aria-label="Remove ${esc(f.name)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>` : ""}</span></div>`;
+    if (f.reading) h += `<p class="sub">Reading the file…</p>`;
+    if (f.err) h += `<p class="res bad">${esc(f.err)}</p>`;
+    if (f.got) {
+      h += `<p class="what">${esc(upSummary(f))}</p><p class="sub">Exported from Rock ${esc(stampWords(f.got.exported))}</p>`;
+      if (f.need === "weekend") h += `<div class="row"><label class="field"><span>Weekend it’s for (the Saturday)</span><input type="date" data-upw="${f.id}" value="${esc(f.weekend)}"${f.result || U.busy ? " disabled" : ""}></label></div>`;
+      if (f.need === "range") h += `<div class="row"><label class="field"><span>First day it covers</span><input type="date" data-upf="${f.id}" value="${esc(f.from)}"${f.result || U.busy ? " disabled" : ""}></label>`
+        + `<label class="field"><span>Last day</span><input type="date" data-upt="${f.id}" value="${esc(f.to)}"${f.result || U.busy ? " disabled" : ""}></label></div>`;
+      if (!f.result && upProblem(f)) h += `<p class="note">${esc(upProblem(f))}</p>`;
+    }
+    if (f.sending) h += `<p class="sub">Importing…</p>`;
+    if (f.sendErr) h += `<p class="res bad">${esc(f.sendErr)}</p>`;
+    if (f.result) {
+      const r = f.result, w = r.weekend ? (String(r.weekend).includes(" to ") ? " for " + r.weekend : " for the weekend of " + weekendWords(r.weekend)) : "";
+      h += `<p class="res ok">Imported ${many(r.rows, "row", "rows")}${esc(w)}. ${num(r.matched)} matched${r.toMatch.length ? `; ${r.toMatch.length} to match below` : ""}.</p>`;
+      (r.notes || []).forEach(n => { h += `<p class="sub">${esc(n)}</p>`; });
+    }
+    h += `</div>`;
+  });
+  if (U.files.length) {
+    const n = ready.length, blocked = ready.some(upProblem) || U.files.some(f => f.reading);
+    h += `<div class="row" style="align-items:center">${n ? `<button class="btn main" data-act="upImport"${U.busy || blocked ? " disabled" : ""}>${U.busy ? "Importing…" : n === 1 ? "Import 1 File" : "Import " + n + " Files"}</button>` : ""}`
+      + `<button class="btn" data-act="upClear"${U.busy ? " disabled" : ""}>${n ? "Clear" : "Done"}</button></div>`;
+  }
+  return h;
+}
+
+async function upAdd(list) {
+  const U = S.up;
+  for (const file of Array.from(list)) {
+    const f = { id: ++U.seq, name: file.name, reading: true };
+    U.files.push(f);
+    render();
+    try {
+      if (file.size > 30 * 1024 * 1024) throw new Error("This file is bigger than any Rock export should be.");
+      const src = { name: file.name, bytes: await file.arrayBuffer(), modified: file.lastModified };
+      const kind = await RockReaders.detect(src);
+      f.got = await RockReaders.read(src, { kind, pdfjs: kind === "roster" ? await loadPdfjs() : null });
+      if (!f.got.rows.length) throw new Error("This file has no rows to import.");
+      if (kind === "roster" && !f.got.weekend) throw new Error("Couldn’t find the weekend on this roster PDF. Print it from Rock’s Schedule Roster page again.");
+      if (kind === "attendance") {
+        // A one-weekend export needs its Saturday; a longer report (anyone checked in more than twice) needs its dates.
+        f.long = f.got.facts["most days one person checked in"] > 2;
+        if (f.long) { const r = RockReaders.attendanceRange(file.name, f.got.exported) || {}; f.need = "range"; f.from = r.from || ""; f.to = r.to || ""; }
+        else { f.need = "weekend"; f.weekend = lastSaturday(); }
+      }
+    } catch (e) {
+      f.err = e.message || "This file couldn’t be read.";
+      f.got = null;
+    }
+    f.reading = false;
+    U.files.sort((a, b) => (a.got ? RockReaders.ORDER[a.got.kind] : 9) - (b.got ? RockReaders.ORDER[b.got.kind] : 9) || a.id - b.id);
+    render();
+  }
+  say(U.files.filter(f => f.got && !f.result).length + " files ready to import.");
+}
+
+async function upImport() {
+  const U = S.up, todo = U.files.filter(f => f.got && !f.result);
+  if (U.busy || !todo.length || todo.some(upProblem)) return;
+  U.busy = true;
+  let done = 0, failed = 0;
+  for (const f of todo) {
+    f.sending = true; f.sendErr = ""; render();
+    const g = f.got, body = { route: "import", campus: S.campus, k: TOKEN, kind: g.kind, file: f.name, exported: g.exported,
+      weekend: g.kind === "attendance" ? (f.need === "weekend" ? f.weekend : null) : g.weekend, source: g.source, rows: g.rows };
+    if (f.need === "range") body.range = { from: f.from, to: f.to };
+    else if (g.range) body.range = g.range;
+    const r = await call("POST", null, body, 300000);
+    f.sending = false;
+    if (r.ok) { f.result = r.result; done++; } else { f.sendErr = r.message || "That import didn’t go through."; failed++; }
+  }
+  U.busy = false;
+  // Fresh Names to Match and Recent Imports.
+  S.names = null; S.namesErr = null; S.picks = {};
+  render();
+  say(done + " imported" + (failed ? ", " + failed + " not imported." : "."));
+}
+
+function upSet(el) {
+  const f = S.up.files.find(x => String(x.id) === (el.dataset.upw || el.dataset.upf || el.dataset.upt));
+  if (!f) return;
+  if (el.dataset.upw) f.weekend = el.value; else if (el.dataset.upf) f.from = el.value; else f.to = el.value;
+  render();
 }
 
 async function loadNames() {
@@ -587,6 +762,8 @@ document.addEventListener("change", e => {
     return;
   }
   if (el.dataset.sec && (el.type === "checkbox" || el.tagName === "SELECT")) { setField(el); render(); }
+  if (el.id === "upFiles") { const files = Array.from(el.files); el.value = ""; upAdd(files); return; }
+  if (el.dataset.upw || el.dataset.upf || el.dataset.upt) upSet(el);
 });
 
 function move(arr, i, j) { const [x] = arr.splice(i, 1); arr.splice(j, 0, x); }
@@ -633,7 +810,14 @@ document.addEventListener("click", async e => {
   if (a === "loadNames") { S.namesErr = null; render(); return; }
   if (a === "clearPicks") { S.picks = {}; render(); say("Choices discarded."); return; }
   if (a === "saveMatches") return saveMatches();
+  if (a === "upRemove") { S.up.files = S.up.files.filter(f => String(f.id) !== b.dataset.id); render(); return; }
+  if (a === "upClear") { S.up.files = []; render(); return; }
+  if (a === "upImport") return upImport();
 });
+// Files dropped anywhere on the import area.
+document.addEventListener("dragover", e => { const d = e.target.closest && e.target.closest("#drop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
+document.addEventListener("dragleave", e => { const d = e.target.closest && e.target.closest("#drop"); if (d) d.classList.remove("over"); });
+document.addEventListener("drop", e => { const d = e.target.closest && e.target.closest("#drop"); if (d) { e.preventDefault(); if (!S.up.busy) upAdd(e.dataTransfer.files); } });
 
 function teamOk(id) { const t = S.draft.teams.find(x => x.id === id); return !!(t && t.students); }
 function focusLast(sec, f) { const els = document.querySelectorAll(`[data-sec="${sec}"][data-f="${f}"]`); if (els.length) els[els.length - 1].focus(); }
@@ -709,7 +893,7 @@ async function replaceLink(id) {
   render(); say("New link made for " + r.linkFor + ".");
 }
 
-window.addEventListener("beforeunload", e => { if (S.orig && (dirtySections().length || pickCount())) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (S.orig && (dirtySections().length || pickCount() || S.up.busy || S.up.files.some(f => f.got && !f.result))) { e.preventDefault(); e.returnValue = ""; } });
 
 start();
 </script>
