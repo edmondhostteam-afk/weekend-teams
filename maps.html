@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="referrer" content="no-referrer">
+<title>Assignment Maps · Host Team</title>
+<style>
+/* The volunteer Maps page (v0.6.9). Daniel asked (Dec 5, 2026) for every volunteer to see the assignment maps, not
+   only coaches and leaders, so this page needs no personal link: maps.html?c=EDM shows each team's map, and &t=usher
+   opens one. It shows team names and pictures only, never a person.
+   Same look and tokens as the coach pages (pages/teams.html, the Life.Church app's light mode); the rules are in
+   docs/Design_Rules.md. Only the tokens this page uses are here. */
+:root{
+  --bg:#f2f2f7;--card:#fff;--ink:#000;--text:#1c1c1e;--press:#ebebf0;--line:#e5e5ea;
+  --muted:#636366;--edge:#8a8a8e;
+  --amber:#7a5600;--amberbg:#fff1cc;
+  --fs-sm:calc(16rem / 17);--fs-md:1rem;--fs-xxl:min(2rem,48px);
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-7:32px;
+  --r-box:14px;--r-card:18px;--r-pill:999px;
+  --tap:44px;--row:56px;
+  --gut:max(20px,calc((100% - 720px) / 2));
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:default){html{font:-apple-system-body}}
+html,body{margin:0;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{font:var(--fs-md)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header{padding:calc(var(--sp-6) + env(safe-area-inset-top,0px)) var(--gut) 0}
+header h1{margin:0;font-size:var(--fs-xxl);line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+header .sub{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--muted)}
+.banner{margin:var(--sp-3) var(--gut) 0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-box);background:var(--amberbg);color:var(--amber);font-size:var(--fs-sm);font-weight:600}
+main{padding:var(--sp-4) var(--gut) calc(var(--sp-7) + env(safe-area-inset-bottom,0px))}
+/* One card per map: a row that opens and closes it, the picture under it when open. Pinch to zoom works as on any page. */
+.mapc{background:var(--card);border-radius:var(--r-card);overflow:hidden;margin:0 0 var(--sp-3)}
+.row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--row);padding:var(--sp-3) 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.row:active{background:var(--press)}
+.row .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.nm{font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.at{font-size:var(--fs-sm);color:var(--muted);margin-top:1px}
+.ic{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink)}
+.go{flex:none;display:flex;color:var(--muted)}
+.go svg{transition:transform .15s}
+.row[aria-expanded="true"] .go svg{transform:rotate(90deg)}
+.pic{padding:0 6px var(--sp-2)}
+.pic img{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+.pic .why{margin:0;padding:var(--sp-1) 12px var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
+.note{font-size:var(--fs-sm);color:var(--muted);margin:var(--sp-2) var(--sp-1) 0}
+.lnk{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:var(--tap);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:48px;padding:10px 24px;border-radius:var(--r-pill);border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.center{padding:56px 16px;text-align:center;color:var(--muted)}
+.center p{margin:0 0 var(--sp-4)}
+.pic .center{padding:var(--sp-4)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Assignment Maps</h1>
+  <p class="sub" id="kicker">Host Team</p>
+</header>
+<div class="banner" id="banner" role="status" hidden></div>
+<main id="main"><div class="center"><div class="spin"></div>Loading the maps…</div></main>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+// Talks to the same Apps Script web app as the other pages, through its two public routes: maps (which teams have a
+// map) and map (one picture). Neither needs a link token. The list and each picture are kept on the phone, so the
+// page still opens with no signal; a picture is kept by its map ID, so a new upload never shows an old copy.
+
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
+const API = window.WT_API || SCRIPT_URL;
+const PAGE_VERSION = "0.6.9";
+const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
+const RETRY_MS = window.WT_RETRY_MS || 1500;
+
+const first = new URLSearchParams(location.search);
+const CAMPUS = (first.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
+// Its own storage names, not the team page's wt-map:, which that page tidies to the maps its link can see.
+const LIST_KEY = "wt-vmaps:" + CAMPUS, PIC_KEY = id => "wt-vmap:" + CAMPUS + ":" + id;
+const S = { maps: null, campusName: "", open: first.get("t") || "", pics: {}, err: {}, offline: false };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = t => { $("live").textContent = t; };
+const svg = (d, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const MAP_ICON = svg('<path d="M2 6v15l7-4 6 4 7-4V2l-7 4-6-4z"/><path d="M9 2v15M15 6v15"/>', 22);
+const CHEV = `<span class="go">${svg('<path d="M9 5l7 7-7 7"/>', 18)}</span>`;
+
+async function call(params, tries = 3) {
+  const url = API + "?" + new URLSearchParams(params).toString();
+  for (let n = 1; n <= tries; n++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT_MS);
+    try { const res = await fetch(url, { signal: ctl.signal }); clearTimeout(timer); return await res.json(); }
+    catch (e) { clearTimeout(timer); }
+    if (n < tries) await new Promise(r => setTimeout(r, RETRY_MS));
+  }
+  return { ok: false, code: "network", message: "Couldn’t reach the server." };
+}
+
+function store(key, value) {
+  try { localStorage.setItem(key, value); } catch (e) { /* private browsing or storage full: it still shows until the page closes */ }
+}
+function stored(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+
+function pic(m) { return S.pics[m.id] || (S.pics[m.id] = stored(PIC_KEY(m.id))); }
+
+/** Keeps the list, and only the pictures still on it. */
+function keepList() {
+  store(LIST_KEY, JSON.stringify({ campusName: S.campusName, maps: S.maps }));
+  try {
+    const live = new Set(S.maps.map(m => PIC_KEY(m.id)));
+    Object.keys(localStorage).filter(k => k.startsWith("wt-vmap:" + CAMPUS + ":") && !live.has(k)).forEach(k => localStorage.removeItem(k));
+  } catch (e) { /* no storage */ }
+}
+
+/** The open map's team goes in the address, so a link copied from here opens it. */
+function setOpen(team) {
+  S.open = team;
+  const q = new URLSearchParams(location.search);
+  if (team) q.set("t", team); else q.delete("t");
+  history.replaceState(null, "", "?" + q.toString());
+}
+
+function render() {
+  $("kicker").textContent = S.campusName || CAMPUS + " Host Team";
+  $("banner").hidden = !S.offline;
+  $("banner").textContent = S.offline ? "No signal. These are the maps from your last visit." : "";
+  if (!S.maps.length) { $("main").innerHTML = `<div class="center"><p>There are no maps here yet.</p></div>`; return; }
+  $("main").innerHTML = S.maps.map(m => {
+    const open = S.open === m.team, p = open ? pic(m) : "";
+    let h = `<div class="mapc"><button class="row" data-team="${esc(m.team)}" aria-expanded="${open}" aria-controls="pic-${esc(m.team)}">`
+      + `<span class="ic">${MAP_ICON}</span><span class="tx"><span class="nm">${esc(m.name)} Map</span><span class="at">Where each spot is</span></span>${CHEV}</button>`;
+    if (open) {
+      h += `<div class="pic" id="pic-${esc(m.team)}">`;
+      if (p) h += `<img src="${esc(p)}" alt="${esc(m.name)} map">`;
+      else if (S.err[m.id]) h += `<p class="why">${esc(S.err[m.id])} <button class="lnk" data-retry="${esc(m.team)}">Try Again</button></p>`;
+      else h += `<div class="center"><div class="spin"></div>Loading the map…</div>`;
+      h += `</div>`;
+    }
+    return h + `</div>`;
+  }).join("") + `<p class="note">Pinch to zoom in on a map.</p>`;
+}
+
+async function loadPic(m) {
+  if (pic(m)) return;
+  delete S.err[m.id];
+  const r = await call({ route: "map", campus: CAMPUS, team: m.team });
+  if (r.ok && r.map && r.map.id === m.id) { S.pics[m.id] = r.map.data; store(PIC_KEY(m.id), r.map.data); }
+  else if (r.ok) { load(); return; }   // replaced or taken down since the list came: get the list again
+  else S.err[m.id] = r.code === "network" ? "The map didn’t load. Check your signal." : (r.message || "The map didn’t load.");
+  render();
+  if (S.open === m.team) say(S.err[m.id] || m.name + " map loaded.");
+}
+
+function fatal(text, retry) {
+  $("banner").hidden = true;
+  $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn" data-act="retry">Try Again</button>` : ""}</div>`;
+}
+
+async function load() {
+  if (!CAMPUS) return fatal("This link is missing its campus. Ask Host Team staff for the maps link.");
+  const r = await call({ route: "maps", campus: CAMPUS });
+  if (r.ok) {
+    S.maps = r.maps || []; S.campusName = r.campusName || ""; S.offline = false;
+    keepList();
+  } else {
+    let kept = null;
+    try { kept = JSON.parse(stored(LIST_KEY) || "null"); } catch (e) { kept = null; }
+    if (r.code !== "network" || !kept) return fatal(r.code === "network" ? "The maps didn’t load. Check your signal." : (r.message || "The maps didn’t load."), r.code === "network");
+    S.maps = kept.maps || []; S.campusName = kept.campusName || ""; S.offline = true;
+  }
+  if (!S.maps.some(m => m.team === S.open)) setOpen(S.maps.length === 1 ? S.maps[0].team : "");
+  if (S.maps.length && S.open) {
+    // A link to one team's map shows that map first.
+    S.maps.sort((a, b) => (b.team === S.open) - (a.team === S.open));
+  }
+  render();
+  const m = S.maps.find(x => x.team === S.open);
+  if (m) loadPic(m);
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-team],[data-retry],[data-act]");
+  if (!b) return;
+  if (b.dataset.act === "retry") { $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading the maps…</div>`; load(); return; }
+  const team = b.dataset.team || b.dataset.retry, m = S.maps.find(x => x.team === team);
+  if (!m) return;
+  setOpen(b.dataset.team && S.open === team ? "" : team);
+  render();
+  if (S.open) loadPic(m);
+  const row = document.querySelector(`.row[data-team="${CSS.escape(team)}"]`);
+  if (row) row.focus();
+});
+
+load();
+</script>
+</body>
+</html>
