@@ -45,6 +45,18 @@ col.c-link{width:230px}col.c-copy{width:160px}col.c-rem{width:270px}
 .copyrow textarea{margin-top:var(--s1)}
 .copyrow .btn{margin-top:var(--s2)}
 
+/* After the Weekend: a weekend picker, four tiles, then tables */
+.pick{max-width:280px;margin:0 0 var(--s4)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s3);margin:0 0 var(--s5)}
+.tile{border:1px solid var(--line);border-radius:var(--r-p);padding:var(--s3) var(--s4);background:var(--card)}
+.tile b{display:block;font-size:var(--fs-xl);line-height:1.2;color:var(--ink)}
+.tile span{display:block;font-size:var(--fs-s);color:var(--muted)}
+.tile .lbl{font-weight:600;color:var(--label)}
+tr.grp .hint{flex:1 1 100%;font-size:var(--fs-s);font-weight:400;color:var(--muted)}
+col.c-svc{width:200px}col.c-team{width:180px}col.c-rock{width:150px}col.c-when{width:170px}
+tr.now td{font-weight:700}
+.ph{display:none}   /* a column's name, shown only on a phone where the header row is hidden */
+
 /* Save bar: a failed save says so where the Save button is */
 .savebar p.bad{color:var(--bad);font-weight:600}
 .savebar.done p i{margin-right:var(--s2)}
@@ -63,6 +75,7 @@ col.c-link{width:230px}col.c-copy{width:160px}col.c-rem{width:270px}
   .flow td.n{text-align:left;padding:var(--s1) 0}
   .flow td.n::after{content:" " attr(data-l);color:var(--muted);font-size:var(--fs-s);font-weight:400}
   .flow .short .w{display:none}
+  .flow .ph{display:inline;color:var(--muted);font-weight:400}
   .flow tbody tr:hover td{background:none}   /* a tap leaves hover on; patchy gray cells look like a bug */
 }
 </style>
@@ -99,14 +112,14 @@ col.c-link{width:230px}col.c-copy{width:160px}col.c-rem{width:270px}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.3";
+const PAGE_VERSION = "0.6.4";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const TOKEN = qs.get("k") || "";
 // The page is already called Rock Requests (title and breadcrumb), so the first tab says what's in it.
-const TABS = [["requests", "Open Requests"], ["renewals", "Background Checks"], ["weekend", "This Weekend"]];
+const TABS = [["requests", "Open Requests"], ["renewals", "Background Checks"], ["weekend", "This Weekend"], ["after", "After the Weekend"]];
 const GROUPS = ["Overdue", "Under 1 Week", "Under 30 Days", "Under 60 Days", "Over 60 Days"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -120,6 +133,8 @@ const srHead = title => `<h2 class="sr">${esc(title)}</h2>`;
 // req: request ID -> { to, reason }; rem: Rock person ID -> "Reminded" | "Not Yet". Nothing saves until Save.
 // copy: the Rock person ID whose reminder text shows in a box because the clipboard refused it.
 const S = { d: null, me: null, tab: (location.hash || "").slice(1), req: {}, rem: {}, saving: false, ok: null, bad: null, undo: null, at: 0, busy: false, copy: null };
+// After the Weekend loads on its own (route=after) the first time its tab opens: d, loading, err, at, planned (shown).
+const AFTER = { d: null, loading: false, err: "", at: 0, planned: false, want: "" };
 if (!TABS.some(t => t[0] === S.tab)) S.tab = "requests";
 
 const $ = id => document.getElementById(id);
@@ -211,7 +226,8 @@ function render() {
   const open = d.requests.filter(r => r.status === "Open").length, notYet = d.renewals.filter(r => r.reminder !== "Reminded").length;
   const badge = { requests: open, renewals: notYet };
   $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${badge[k] !== undefined ? `<span class="count">${badge[k]}</span>` : ""}</button>`).join("");
-  const body = { requests: viewRequests, renewals: viewRenewals, weekend: viewWeekend }[S.tab]();
+  if (S.tab === "after" && !AFTER.loading && (!AFTER.d || Date.now() - AFTER.at > REFRESH_MS) && !AFTER.err) loadAfter();
+  const body = { requests: viewRequests, renewals: viewRenewals, weekend: viewWeekend, after: viewAfter }[S.tab]();
   $("main").innerHTML = `<section class="panel"><div class="panel-body">${body}</div></section>`;
   renderBar();
   // The clipboard refused Copy Text, so the reminder sits in a box, selected, ready for Cmd+C.
@@ -366,6 +382,82 @@ function viewWeekend() {
   return h;
 }
 
+// ---------- After the Weekend ----------
+
+/** Sets loading before its first await, so a render right after a call doesn't start a second load. */
+async function loadAfter(weekend) {
+  if (weekend) AFTER.want = weekend;
+  AFTER.loading = true; AFTER.err = "";
+  const q = { route: "after", campus: CAMPUS, k: TOKEN };
+  if (AFTER.want) q.weekend = AFTER.want;
+  const r = await call("GET", q);
+  AFTER.loading = false;
+  if (!r.ok) AFTER.err = r.message || "After the Weekend couldn’t be loaded.";
+  else { AFTER.d = r; AFTER.at = Date.now(); }
+  if (S.tab === "after") render();
+}
+
+const pct = v => v === "" ? "None" : v + "%";
+// Everyone scheduled who served, wherever they checked in.
+const served = c => c.planned + c.moved + c.unconfirmed + c.anyway;
+
+/** The roster as it stood going into a weekend, compared with Monday's check-ins: who to follow up with first, then
+ *  team by team, then week by week. Reasons never show here; admins see students as "A student". */
+function viewAfter() {
+  const d = AFTER.d;
+  let h = srHead("After the Weekend");
+  if (!d) return h + (AFTER.err ? `<div class="center"><p>${esc(AFTER.err)}</p><button class="btn main" data-act="after-retry">Try Again</button></div>` : `<div class="center"><div class="spin"></div>Comparing the roster with check-ins…</div>`);
+  if (!d.weekend) return h + `<p class="empty">Nothing to compare yet. After a weekend, import Monday’s Attendance in Date Range on Settings, Import, and that weekend shows here next to its roster.</p>`;
+  const c = d.counts, last = d.trend.find(t => t.weekend === d.weekend) || {};
+  h += `<label class="field pick"><span>Weekend</span><select data-afterweek>${d.weekends.map(w => `<option value="${esc(w)}"${w === d.weekend ? " selected" : ""}>${esc(weekendLabel(w))}</option>`).join("")}</select></label>`;
+  h += `<p class="help">${last.exported ? "Compared with the roster exported " + esc(stamp(last.exported)) + "." : "Compared with the last roster imported."}${d.roster ? ` <a class="go" href="${esc(d.roster)}" target="_blank" rel="noopener">Open the Schedule Roster in Rock</a>` : ""}</p>`;
+  const tile = (v, label, sub) => `<div class="tile"><span class="lbl">${label}</span><b>${esc(v)}</b><span>${esc(sub)}</span></div>`;
+  h += `<div class="tiles">${tile(pct(c.confirmRate), "Confirmed", c.confirmed + " of " + c.scheduled + " scheduled")}${tile(pct(c.showRate), "Confirmed and Served", c.showed + " of " + c.confirmed + " confirmed")}${tile(String(c.walkup), "Walk-Ups", "Served, not on the roster")}${tile(String(c.unfilled), "Unfilled", "Roster lines nobody had")}</div>`;
+
+  // People, by kind: the ones to act on first. Served as planned folds away (it's most people).
+  h += `<h3>People</h3>`;
+  const kinds = d.kinds.filter(k => d.people.some(p => p.kind === k.id));
+  if (!kinds.length) h += `<p class="empty">Nobody was scheduled or checked in.</p>`;
+  else {
+    h += `<div class="grid-wrap flow after"><table class="fixed"><colgroup><col><col class="c-svc"><col class="c-team"><col class="c-rock"></colgroup><tbody>`;
+    kinds.forEach(k => {
+      const ps = d.people.filter(p => p.kind === k.id), fold = k.id === "planned";
+      h += `<tr class="grp"><th colspan="4" scope="colgroup"><div class="in">${esc(k.label)} <span class="count">${ps.length}</span>${fold ? `<button class="btn link" data-act="planned" aria-expanded="${AFTER.planned}">${AFTER.planned ? "Hide" : "Show"}</button>` : ""}${k.hint ? `<span class="hint">${esc(k.hint)}</span>` : ""}</div></th></tr>`;
+      if (fold && !AFTER.planned) return;
+      ps.forEach(p => {
+        const sub = p.kind === "moved" ? "Checked in " + p.servedAt.join(", ") : "";
+        h += `<tr><td><span class="nm">${esc(p.name)}</span>${p.student && p.name !== "A student" ? ` <span class="pill">Student</span>` : ""}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</td>
+          <td>${esc(p.service)}</td><td>${esc(p.team)}</td><td>${p.rock ? `<a class="go" href="${esc(p.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}</td></tr>`;
+      });
+    });
+    h += `</tbody></table></div>`;
+  }
+
+  // Team by team at each service.
+  const cols = ["Scheduled", "Confirmed", "Served", "No Check-In", "Walk-Ups", "Unfilled"];
+  h += `<h3>By Team</h3><div class="grid-wrap flow week"><table class="fixed"><colgroup><col>${cols.map(() => `<col class="c-num">`).join("")}</colgroup>
+    <thead><tr><th scope="col">Team</th>${cols.map(x => `<th scope="col" class="n">${x}</th>`).join("")}</tr></thead><tbody>`;
+  let svc = "";
+  d.byTeam.forEach(t => {
+    if (t.service !== svc) { svc = t.service; h += `<tr class="grp"><th colspan="7" scope="colgroup"><div class="in">${esc(svc)}</div></th></tr>`; }
+    const n = (v, l) => `<td class="n" data-l="${l}">${v}</td>`;
+    h += `<tr><td>${esc(t.team)}</td>${n(t.scheduled, "Scheduled")}${n(t.confirmed, "Confirmed")}${n(served(t), "Served")}${n(t.missed, "No Check-In")}${n(t.walkup, "Walk-Ups")}${n(t.unfilled, "Unfilled")}</tr>`;
+  });
+  h += `</tbody></table></div><p class="help key">No Check-In counts people who confirmed and didn’t check in anywhere that weekend.</p>`;
+
+  // Week by week, newest first. A weekend's name picks it.
+  const tcols = ["Scheduled", "Confirmed", "Confirmed and Served", "Walk-Ups", "Unfilled"];
+  h += `<h3>Week by Week</h3><div class="grid-wrap flow trend"><table class="fixed"><colgroup><col>${tcols.map(() => `<col class="c-num">`).join("")}<col class="c-when"></colgroup>
+    <thead><tr><th scope="col">Weekend</th>${tcols.map(x => `<th scope="col" class="n">${x}</th>`).join("")}<th scope="col">Roster Exported</th></tr></thead><tbody>`;
+  d.trend.forEach(t => {
+    const n = (v, l) => `<td class="n" data-l="${l}">${v}</td>`, now = t.weekend === d.weekend;
+    h += `<tr${now ? ` class="now"` : ""}><td>${now ? esc(weekendLabel(t.weekend)) : `<button class="btn link" data-afterpick="${esc(t.weekend)}">${esc(weekendLabel(t.weekend))}</button>`}</td>${n(t.scheduled, "Scheduled")}${n(pct(t.confirmRate), "Confirmed")}${n(pct(t.showRate), "Confirmed and Served")}${n(t.walkup, "Walk-Ups")}${n(t.unfilled, "Unfilled")}<td>${t.exported ? `<span class="ph">Roster exported </span>${esc(stamp(t.exported))}` : ""}</td></tr>`;
+  });
+  h += `</tbody></table></div>`;
+  if (d.noRoster.length) h += `<p class="help">Check-ins with no roster to compare: ${esc(d.noRoster.slice(0, 6).map(day).join(", "))}. Import that weekend’s Schedule Roster to add it.</p>`;
+  return h;
+}
+
 // ---------- saving ----------
 
 async function save(undo) {
@@ -424,9 +516,13 @@ document.addEventListener("click", async e => {
   if (a === "reload") { S.bad = null; return load(true); }
   if (a === "retry") return load();
   if (a === "hidecopy") { S.copy = null; render(); }
+  if (a === "planned") { AFTER.planned = !AFTER.planned; render(); }
+  if (a === "after-retry") { AFTER.err = ""; render(); }
+  if (b.dataset.afterpick) { AFTER.d = null; loadAfter(b.dataset.afterpick); render(); window.scrollTo(0, 0); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
+  if (t.dataset.afterweek !== undefined) { AFTER.d = null; loadAfter(t.value); render(); return; }
   if (t.dataset.rem) {
     const r = S.d.renewals.find(x => x.pid === t.dataset.rem), to = t.checked ? "Reminded" : "Not Yet";
     if (to === r.reminder) delete S.rem[r.pid]; else S.rem[r.pid] = to;

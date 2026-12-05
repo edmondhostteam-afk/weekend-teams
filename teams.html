@@ -26,14 +26,25 @@
   /* Amber means waiting: on staff, or a choice still saving. */
   --amber:#7a5600;--amberbg:#fff1cc;
   --green:#1c7c54;--greenbg:#e3f4ea;
-  --fs-xs:13px;--fs-sm:16px;--fs-md:17px;--fs-lg:22px;--fs-xl:28px;--fs-xxl:34px;
+  /* Type in rem, so it follows iPhone Text Size (see html below). At the default size these are exactly
+     13, 16, 17, 22, 28 and 34px. The two titles stop growing at 40 and 48px so a name still fits at the largest
+     accessibility sizes. */
+  --fs-xs:calc(13rem / 17);--fs-sm:calc(16rem / 17);--fs-md:1rem;--fs-lg:calc(22rem / 17);
+  --fs-xl:min(calc(28rem / 17),40px);--fs-xxl:min(2rem,48px);
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;
   --r-box:14px;--r-card:18px;--r-sheet:22px;--r-pill:999px;
   --tap:44px;--row:56px;
   --gut:max(20px,calc((100% - 720px) / 2));
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-md)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+/* The root size is the body size: 17px, or on an iPhone the size set in Settings, Display & Brightness, Text Size
+   (-apple-system-body is 17px at the default). Only on iOS: on a Mac that font is 13px. -webkit-touch-callout is
+   iOS only. Spacing, 44px targets and 56px rows stay in px; rows grow with their text. */
+html{font-size:17px}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:default){html{font:-apple-system-body}}
+html,body{margin:0;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+/* The font goes on body, not html: on html it would reset the root size the rem tokens are measured from. */
+body{font:var(--fs-md)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 svg{flex:none}
 /* A focus ring you can see on every control: 2px solid dark, offset (Design_Rules 10). */
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -53,6 +64,9 @@ header .sub{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--muted)}
 .banner span{flex:1 1 180px}
 nav{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:var(--sp-3) var(--gut);display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
+/* Staff switch services with these chips; on a phone they run off the right edge, so a fade there says "swipe for more"
+   (the staff pages' tabs do the same). The extra right padding lets the last chip scroll clear of the fade. */
+@media (max-width:899px){nav{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:48px}}
 .chip{flex:none;min-height:var(--tap);padding:var(--sp-2) 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 main{padding:var(--sp-3) var(--gut) calc(var(--sp-7) + env(safe-area-inset-bottom,0px))}
@@ -70,7 +84,7 @@ h3.minor small{font-weight:500;margin-left:var(--sp-2)}
 .red{color:var(--red)}
 /* White pill shortcuts under the summary, like Check In and My Schedule in the app */
 .sc{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-2)}
-.scb{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--tap);padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
+.scb{flex:0 1 auto;max-width:100%;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--tap);padding:var(--sp-1) 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
 .scb.wait{background:var(--amberbg);border-color:var(--amber);color:var(--amber)}
 /* The stat card (coach home) */
 .stats{display:flex;background:var(--card);border-radius:var(--r-card);padding:var(--sp-4) var(--sp-1) 14px;margin:0 0 var(--sp-1)}
@@ -114,7 +128,7 @@ button.pill{font-family:inherit;cursor:pointer;min-height:var(--tap);padding:0 1
 .at.none{color:var(--muted)}
 .plain .line{display:flex;align-items:center;gap:var(--sp-3)}
 .plain .line .nm{flex:1;min-width:0}
-.stw{flex:none;font-size:var(--fs-sm);color:var(--muted)}
+.stw{flex:0 1 auto;min-width:0;font-size:var(--fs-sm);color:var(--muted);text-align:right}   /* wraps at the largest Text Sizes instead of pushing the row wide */
 .people.small .nm{font-weight:500}
 .empty{color:var(--muted);font-weight:500}
 /* What happened to the choice just made: right under the row it changed (Design_Rules 7). */
@@ -148,12 +162,16 @@ dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px
 dialog.sheet[open]{display:flex;flex-direction:column}
 @media (min-width:600px){dialog.sheet{margin:auto;border-radius:var(--r-sheet)}}
 dialog.sheet::backdrop{background:rgba(0,0,0,.3)}
+/* While a sheet is open the page behind holds still: no scrolling, and no Safari pull to refresh when a pull down on the
+   sheet reaches past its top (Daniel, Dec 4: the grabber says "pull down to close", so a pull must close the sheet). */
+html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden;overscroll-behavior:none}
+dialog.sheet{overscroll-behavior:contain}
 .sh-head{flex:none;position:relative;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-6) var(--sp-5) var(--sp-2);touch-action:none;cursor:grab}
 .grab{position:absolute;top:var(--sp-2);left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--edge)}
 .sh-head>div{flex:1;min-width:0}
 .sh-head h3{margin:0;font-size:var(--fs-xl);line-height:1.15;font-weight:800;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
 .sh-head p{margin:2px 0 0;font-size:var(--fs-sm);color:var(--muted)}
-.sh-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:var(--sp-2) var(--sp-5) var(--sp-5)}
+.sh-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:var(--sp-2) var(--sp-5) var(--sp-5)}
 .sh-body:last-child{padding-bottom:calc(var(--sp-6) + env(safe-area-inset-bottom,0px))}
 .sh-top{flex:none;padding:0 var(--sp-5) var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-2)}
 .sh-top .st{padding:0}
@@ -249,7 +267,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.3";
+const PAGE_VERSION = "0.6.4";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -711,7 +729,9 @@ function note(text, bad) {
 
 async function loadFill(sh) {
   const here = sheetTeam();
-  const r = await call({ route: "couldFill", campus: CAMPUS, k: TOKEN, service: here.svc.id, team: here.t.id, weekend: S.d.weekend });
+  const q = { route: "couldFill", campus: CAMPUS, k: TOKEN, service: here.svc.id, team: here.t.id, weekend: S.d.weekend };
+  if (sh.forPos) q.position = sh.forPos;   // opened from a spot: people who usually serve it come first
+  const r = await call(q);
   if (S.sheet !== sh) return;
   sh.loading = false;
   if (!r.ok) sh.err = r.code === "network" ? "Couldn’t load the list. Check your signal and try again." : r.message || "That list couldn’t be loaded.";
@@ -720,14 +740,17 @@ async function loadFill(sh) {
 }
 
 function fillSheet(t) {
-  const sh = S.sheet;
-  let body = `<p class="why">${esc(t.name)} team members not scheduled this weekend, regulars at this service first. Pick one to ask staff to add them.</p>`;
+  const sh = S.sheet, x = sh.forPos && t.positions.find(y => y.id === sh.forPos);
+  let body = `<p class="why">${esc(t.name)} team members not scheduled this weekend, ${x ? "people who usually serve here" : "regulars at this service"} first. Pick one to ask staff to add them.</p>`;
   if (sh.loading) return body + `<div class="center" style="padding:20px"><div class="spin"></div>Looking…</div>`;
   if (sh.err) return body + `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
   if (!sh.list.length) return body + `<p class="why">Everyone on ${esc(t.name)} is already scheduled this weekend.</p>`;
   body += `<ul class="opts">`;
   sh.list.forEach(p => {
-    const sub = [p.prefers ? "Usually serves this service" : "", p.last ? "Last served " + stamp(p.last) : ""].filter(Boolean).join(" · ");
+    // From a spot, the spot's history leads: "Usual spot", "Usual spot at another service" or "Served here 3 times".
+    const spot = !x ? "" : p.noStudents ? "Not open to students" : p.usual === "here" ? "Usual spot" : p.usual === "other" ? "Usual spot at another service"
+      : p.times ? "Served here " + (p.times === 1 ? "once" : p.times + " times") : "";
+    const sub = [spot, p.prefers ? "Usually serves this service" : "", p.last ? "Last served " + stamp(p.last) : ""].filter(Boolean).join(" · ");
     const inner = `<span class="tx"><b>${esc(p.name)}${p.student ? `<span class="pill stu">Student</span>` : ""}${p.asked ? `<span class="pill wait">Waiting on staff</span>` : ""}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>`;
     // Already asked: full-strength text with the Waiting on staff pill, just not tappable.
     body += p.asked ? `<li><div class="opt">${inner}</div></li>` : `<li><button class="opt" data-add="${esc(p.ref)}">${inner}${CHEV}</button></li>`;
@@ -1218,25 +1241,57 @@ $("sheet").addEventListener("input", e => { if (e.target.id === "askNote" && S.s
 // Tapping the dimmed page behind the sheet closes it.
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
 
-// Swipe the sheet down by its header (where the grabber is) to close it. Only the header, so lists still scroll.
+// Pull the sheet down to close it, as the grabber promises. On a phone (touch): from anywhere on the sheet, as long as
+// its list is already scrolled to the top; a pull inside a list that isn't at the top scrolls the list instead. The
+// touchmove handler isn't passive, so it can stop Safari from turning the pull into a page refresh. With a mouse: by
+// the header. A fast flick closes it too.
 (() => {
   const dlg = $("sheet");
-  let y0 = null, dy = 0;
+  let y0 = null, dy = 0, t0 = 0, drag = false, list = null, quiet = 0;
+  const settle = () => {
+    dlg.style.transition = "transform .18s ease-out";
+    const fast = dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    if (dy > 80 || fast) closeSheet(); else dlg.style.transform = "";
+  };
+  dlg.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || e.target.closest("textarea,input,select")) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); drag = false; list = e.target.closest(".sh-body");
+  }, { passive: true });
+  dlg.addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    const y = e.touches[0].clientY;
+    if (!drag) {
+      if (y === y0) return;
+      // Down, with nothing above to scroll back to: this is a pull on the sheet. Anything else is the list's.
+      if (y > y0 && (!list || list.scrollTop <= 0)) { drag = true; y0 = y; dlg.style.transition = "none"; }
+      else { y0 = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    dy = Math.max(0, y - y0);
+    dlg.style.transform = dy ? `translateY(${dy}px)` : "";
+  }, { passive: false });
+  const touchEnd = () => {
+    const was = drag; y0 = null; drag = false;
+    if (!was) return;
+    quiet = Date.now();   // a pull that ends on a button isn't a tap on it
+    settle();
+  };
+  dlg.addEventListener("touchend", touchEnd);
+  dlg.addEventListener("touchcancel", touchEnd);
+  dlg.addEventListener("click", e => { if (Date.now() - quiet < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  let my0 = null;
   dlg.addEventListener("pointerdown", e => {
-    if (!e.target.closest(".sh-head") || e.target.closest("button")) return;
-    y0 = e.clientY; dy = 0; dlg.style.transition = "none";
+    if (e.pointerType === "touch" || !e.target.closest(".sh-head") || e.target.closest("button")) return;
+    my0 = e.clientY; dy = 0; t0 = Date.now(); dlg.style.transition = "none";
     try { dlg.setPointerCapture(e.pointerId); } catch (x) { /* fine without capture */ }
   });
   dlg.addEventListener("pointermove", e => {
-    if (y0 === null) return;
-    dy = Math.max(0, e.clientY - y0);
+    if (my0 === null) return;
+    dy = Math.max(0, e.clientY - my0);
     dlg.style.transform = dy ? `translateY(${dy}px)` : "";
   });
-  const end = () => {
-    if (y0 === null) return;
-    y0 = null; dlg.style.transition = "transform .18s ease-out";
-    if (dy > 80) closeSheet(); else dlg.style.transform = "";
-  };
+  const end = () => { if (my0 === null) return; my0 = null; settle(); };
   dlg.addEventListener("pointerup", end);
   dlg.addEventListener("pointercancel", end);
 })();
