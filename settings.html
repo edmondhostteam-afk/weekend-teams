@@ -60,6 +60,19 @@
 .upfile .row{margin-top:10px}
 .upfile .res{margin:10px 0 0;font-size:15px;font-weight:600}
 .upfile .res.ok{color:var(--ok)}.upfile .res.bad{color:var(--bad)}
+/* Assignment maps (Teams tab): one list, a row per team with its buttons, and the picture under a team that has one. */
+h3.maps{margin:var(--s6) 0 var(--s1)}
+.maplist{border:1px solid var(--line);border-radius:var(--r-p);background:#fff}
+.mapcard{padding:var(--s3) var(--s4)}
+.mapcard+.mapcard{border-top:1px solid var(--line)}
+.mapcard .ptitle{margin:0}
+.mapcard .ptitle b{font-size:var(--fs-m)}
+.mapcard .sub{margin:2px 0 0;font-size:var(--fs-s);color:var(--muted)}
+.mapcard .res{margin:10px 0 0;font-size:15px;font-weight:600}.mapcard .res.ok{color:var(--ok)}.mapcard .res.bad{color:var(--bad)}
+.mapcard img{display:block;max-width:100%;max-height:240px;margin:var(--s3) 0 0;border:1px solid var(--line);border-radius:6px;background:#fff}
+.mapup{position:relative}
+.mapup input{position:absolute;width:1px;height:1px;opacity:0}
+.mapup:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
 </head>
@@ -88,7 +101,7 @@
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.5";
+const PAGE_VERSION = "0.6.8";
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -111,7 +124,10 @@ const S = {
   saving: false, ok: null, bad: null, undo: null, newLink: null, log: null, logErr: null,
   notesOpen: new Set(), allTeams: false, confirmReplace: null, confirmDiscard: false, newRole: "Coach", logFilter: "", logShow: 50,
   names: null, namesErr: null, picks: {},  // picks: name waiting to be matched -> { v: "k:<key>" | "other" | "none", key, other }
-  up: { files: [], busy: false, seq: 0 }   // Import from Rock: the files chosen, what was read from each, what the import said
+  up: { files: [], busy: false, seq: 0 },  // Import from Rock: the files chosen, what was read from each, what the import said
+  // Assignment maps (v0.6.8): team ID -> { id, by, at, ... } as the script has them, pictures by map ID once fetched,
+  // and per team what's happening now ({ busy, ok, err, confirm }).
+  maps: {}, mapPics: {}, mapState: {}
 };
 if (!TABS.some(t => t[0] === S.tab)) S.tab = "positions";
 
@@ -144,6 +160,7 @@ async function call(method, params, body, wait = 25000) {
 
 function took(r) {
   S.me = r.me; S.version = r.version; S.campus = r.campus;
+  if (r.maps) S.maps = r.maps;
   S.orig = clone(r.settings);
 }
 
@@ -369,7 +386,99 @@ function viewTeams() {
       <td class="c">${cbCell("teams", i, "students", t.students, "Students can serve on " + label)}</td>
       <td class="c">${cbCell("teams", i, "on", t.on, label + " in use")}</td></tr>`;
   });
-  return h + `</tbody></table></div><div class="row after"><button class="btn" data-act="addTeam">Add Team</button></div>`;
+  return h + `</tbody></table></div><div class="row after"><button class="btn" data-act="addTeam">Add Team</button></div>` + viewMaps();
+}
+
+// ---------- assignment maps (v0.6.8) ----------
+// Daniel's ask (Dec 5, 2026): a picture per team, like the usher sections map, that coaches and leaders open at the top
+// of the team page. It saves the moment it's chosen (not with Save Changes), shrunk here first so it stays a few
+// hundred KB however big the file is. Removing turns it off; the script keeps every upload.
+
+const MAP_PX = 2000;          // longest side after shrinking: sharp on any phone, even zoomed in
+const MAP_KEEP = 1200000;     // a PNG bigger than this (as text) goes as a JPEG instead
+const MAP_TYPES = "image/png,image/jpeg,image/webp,image/gif";
+
+function viewMaps() {
+  const teams = S.orig.teams.filter(t => t.on && t.id);
+  let h = `<h3 class="maps">Assignment Maps</h3><p class="help">A picture of where each spot is, like the usher sections map. Coaches and leaders open it at the top of the team’s page. PNG or JPG; it saves when you choose it.</p><div class="maplist">`;
+  teams.forEach(t => {
+    const m = S.maps[t.id], st = S.mapState[t.id] || {}, pic = m && S.mapPics[m.id];
+    const dis = st.busy ? " disabled" : "";
+    let tools = `<label class="btn small mapup">${st.busy ? "Saving…" : m ? "Replace" : "Upload Map"}<input type="file" accept="${MAP_TYPES}" data-mapfile="${esc(t.id)}" aria-label="${esc((m ? "Replace the map for " : "Upload a map for ") + t.name)}"${dis}></label>`;
+    if (m && !st.confirm) tools += `<button class="btn small" data-act="mapRemove" data-team="${esc(t.id)}" aria-label="Remove the map for ${esc(t.name)}"${dis}>Remove</button>`;
+    // A team with no map shows just its Upload Map button: no "No map" line on every row.
+    h += `<div class="mapcard"><div class="ptitle"><b>${esc(t.name)}</b><span class="tools">${tools}</span></div>`
+      + (m ? `<p class="sub">Uploaded ${esc(stampWords(m.at))} by ${esc(m.by)}</p>` : "");
+    if (st.confirm) h += `<div class="row mid"><p class="help tight">Remove the ${esc(t.name)} map? Coaches stop seeing it.</p><button class="btn" data-act="mapKeep" data-team="${esc(t.id)}">Keep It</button><button class="btn" data-act="mapRemoveYes" data-team="${esc(t.id)}">Remove Map</button></div>`;
+    if (st.ok) h += `<p class="res ok" role="status">${esc(st.ok)}</p>`;
+    if (st.err) h += `<p class="res bad" role="alert">${esc(st.err)}</p>`;
+    if (pic) h += `<img src="${esc(pic)}" alt="${esc(t.name)} map">`;
+    h += `</div>`;
+  });
+  setTimeout(loadMapPics, 0);
+  return h + `</div>`;
+}
+
+/** Fetches the pictures of the maps shown, once each. */
+async function loadMapPics() {
+  for (const [team, m] of Object.entries(S.maps)) {
+    if (S.mapPics[m.id] !== undefined) continue;
+    S.mapPics[m.id] = "";   // asked for
+    const r = await call("GET", { route: "map", campus: S.campus, k: TOKEN, team });
+    if (r.ok && r.map && r.map.id === m.id) { S.mapPics[m.id] = r.map.data; if (S.tab === "teams") render(); }
+  }
+}
+
+/** A picture file as a data: URL no wider or taller than MAP_PX, on white. */
+function shrinkPicture(file) {
+  return new Promise((ok, bad) => {
+    if (!MAP_TYPES.split(",").includes(file.type)) return bad(new Error("Choose a picture (PNG or JPG)."));
+    if (file.size > 40 * 1024 * 1024) return bad(new Error("That picture is too big. Try a smaller one."));
+    const rd = new FileReader();
+    rd.onerror = () => bad(new Error("That picture couldn’t be opened."));
+    rd.onload = () => {
+      const img = new Image();
+      img.onerror = () => bad(new Error("That picture couldn’t be opened."));
+      img.onload = () => {
+        const k = Math.min(1, MAP_PX / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const x = c.getContext("2d");
+        x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        let data = c.toDataURL("image/png");
+        if (data.length > MAP_KEEP) data = c.toDataURL("image/jpeg", 0.88);
+        ok(data);
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+
+async function mapUpload(team, file) {
+  const t = S.orig.teams.find(x => x.id === team);
+  S.mapState[team] = { busy: true };
+  render();
+  let data;
+  try { data = await shrinkPicture(file); }
+  catch (e) { S.mapState[team] = { err: e.message }; render(); say(e.message); return; }
+  const r = await call("POST", null, { route: "mapSave", campus: S.campus, k: TOKEN, team, data }, 120000);
+  if (!r.ok) { S.mapState[team] = { err: r.message || "The map didn’t save. Try again." }; render(); say(S.mapState[team].err); return; }
+  S.maps = r.maps; S.log = null;
+  if (r.maps[team]) S.mapPics[r.maps[team].id] = data;
+  S.mapState[team] = { ok: (t ? t.name : "The") + " map saved. Coaches see it at the top of the team’s page." };
+  render(); say(S.mapState[team].ok);
+}
+
+async function mapRemove(team) {
+  const t = S.orig.teams.find(x => x.id === team);
+  S.mapState[team] = { busy: true }; render();
+  const r = await call("POST", null, { route: "mapRemove", campus: S.campus, k: TOKEN, team });
+  if (!r.ok) { S.mapState[team] = { err: r.message || "The map wasn’t removed. Try again." }; render(); return; }
+  S.maps = r.maps; S.log = null;
+  S.mapState[team] = { ok: (t ? t.name : "The") + " map removed." };
+  render(); say(S.mapState[team].ok);
 }
 
 function viewOrder() {
@@ -768,6 +877,7 @@ document.addEventListener("change", e => {
   }
   if (el.dataset.sec && (el.type === "checkbox" || el.tagName === "SELECT")) { setField(el); render(); }
   if (el.id === "upFiles") { const files = Array.from(el.files); el.value = ""; upAdd(files); return; }
+  if (el.dataset.mapfile) { const f = el.files[0], team = el.dataset.mapfile; el.value = ""; if (f) mapUpload(team, f); return; }
   if (el.dataset.upw || el.dataset.upf || el.dataset.upt) upSet(el);
 });
 
@@ -784,8 +894,11 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.tab) { S.tab = b.dataset.tab; history.replaceState(null, "", "#" + S.tab); S.bad = S.bad && S.bad.reload ? S.bad : null; S.ok = null; S.undo = null; S.confirmReplace = null; render(); window.scrollTo(0, 0); b.scrollIntoView({ inline: "nearest", block: "nearest" }); return; }
-  if (b.dataset.team) { S.team = b.dataset.team; render(); return; }
   const a = b.dataset.act, i = Number(b.dataset.i);
+  if (a === "mapRemove") { S.mapState[b.dataset.team] = { confirm: true }; render(); return; }
+  if (a === "mapKeep") { S.mapState[b.dataset.team] = {}; render(); return; }
+  if (a === "mapRemoveYes") return mapRemove(b.dataset.team);
+  if (b.dataset.team) { S.team = b.dataset.team; render(); return; }
   if (!a) return;
   if (a === "retry") { $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading your settings…</div>`; return start(); }
   if (a === "reload") { location.reload(); return; }
@@ -910,7 +1023,7 @@ async function replaceLink(id) {
   render(); say("New link made for " + r.linkFor + ".");
 }
 
-window.addEventListener("beforeunload", e => { if (S.orig && (dirtySections().length || pickCount() || S.up.busy || S.up.files.some(f => f.got && !f.result))) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (S.orig && (dirtySections().length || pickCount() || S.up.busy || Object.values(S.mapState).some(x => x.busy) || S.up.files.some(f => f.got && !f.result))) { e.preventDefault(); e.returnValue = ""; } });
 
 start();
 </script>

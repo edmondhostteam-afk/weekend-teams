@@ -108,6 +108,15 @@ button.stat:active{background:var(--press)}
    buttons are for doing something (0.6.6: two outline pills of different widths stacked at the bottom). */
 .links{margin:var(--sp-6) 0 0}
 .links .ic{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink)}
+/* The team's assignment map (v0.6.8): a row near the top, closed until tapped; open, the picture fills the card.
+   Pinch to zoom works as on any page. */
+.mapc{background:var(--card);border-radius:var(--r-card);overflow:hidden;margin:0 0 var(--sp-2)}
+.mapc .ic{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink)}
+.mapc .go svg{transition:transform .15s}
+.mapc .row[aria-expanded="true"] .go svg{transform:rotate(90deg)}
+.mapc .pic{padding:0 6px var(--sp-2)}
+.mapc .pic img{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+.mapc .pic .why{margin:0;padding:var(--sp-1) 6px var(--sp-2)}
 .teams button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:var(--sp-3) 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
 .teams button:active,.row:active,.spot:active,.opt:active{background:var(--press)}
 .teams .ic{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink)}
@@ -315,7 +324,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.6";
+const PAGE_VERSION = "0.6.8";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -331,7 +340,9 @@ const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined
 
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
 const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
-  gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null };
+  gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null,
+  // Assignment maps (v0.6.8): which team's map is open (closed on every visit), pictures by map ID, a failed load.
+  mapOpen: "", mapPics: {}, mapErr: "" };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -656,6 +667,8 @@ function teamView(svc, t) {
   if (open) pills += `<button class="scb wait" data-act="reqs">${ico("clock", 18)}${esc(open + " waiting on staff")}</button>`;
   else if (t.requests.length) pills += `<button class="scb" data-act="reqs">${esc(plural(t.requests.length, "Request", "Requests"))} Handled</button>`;
   if (pills) h += `<div class="sc">${pills}</div>`;
+  // The team's map, closed until someone wants it (Daniel, Dec 5, 2026: the usher sections map).
+  if (t.map) h += mapCard(t);
   // 2. Spots.
   if (canPlace) h += spotsView(svc, t);
   // Whole Team (everyone ever scheduled here) sits beside it, as rows that go somewhere.
@@ -684,6 +697,48 @@ function teamView(svc, t) {
   }
   // 4. Who Else Could Fill This?, last.
   return h + fill;
+}
+
+// ---------- the team's assignment map (v0.6.8) ----------
+// The weekend only names the map (t.map, its ID); the picture is fetched when the row is opened and kept on the phone
+// by ID, so it opens at once next time and with no signal. A new upload has a new ID, so a stale copy never shows.
+
+const MAP_KEY = id => "wt-map:" + CAMPUS + ":" + id;
+function mapPic(id) {
+  if (S.mapPics[id]) return S.mapPics[id];
+  try { const d = localStorage.getItem(MAP_KEY(id)); if (d) return (S.mapPics[id] = d); } catch (e) { /* no storage */ }
+  return "";
+}
+function keepMap(id, data) {
+  S.mapPics[id] = data;
+  try {
+    // Only the maps this link can see now stay on the phone.
+    const live = new Set((S.d ? S.d.services : []).flatMap(s => s.teams.map(t => t.map)).filter(Boolean).map(MAP_KEY));
+    Object.keys(localStorage).filter(k => k.startsWith("wt-map:") && !live.has(k)).forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(MAP_KEY(id), data);
+  } catch (e) { /* storage full: it still shows until the page closes */ }
+}
+function mapCard(t) {
+  const open = S.mapOpen === t.id, pic = open ? mapPic(t.map) : "";
+  let h = `<div class="mapc"><button class="row" data-act="map" aria-expanded="${open}" aria-controls="mapPic"><span class="ic">${ico("map", 22)}</span>`
+    + `<span class="tx"><span class="nm">${esc(t.name)} Map</span><span class="at none">Where each spot is</span></span>${CHEV}</button>`;
+  if (open) {
+    h += `<div class="pic" id="mapPic">`;
+    if (pic) h += `<img src="${esc(pic)}" alt="${esc(t.name)} map">`;
+    else if (S.mapErr) h += `<p class="why">${esc(S.mapErr)} <button class="lnk" data-act="map-retry">Try Again</button></p>`;
+    else h += `<div class="center" style="padding:16px"><div class="spin"></div>Loading the map…</div>`;
+    h += `</div>`;
+  }
+  return h + `</div>`;
+}
+async function loadMap(t) {
+  if (mapPic(t.map)) return;
+  S.mapErr = "";
+  const id = t.map, r = await call({ route: "map", campus: CAMPUS, k: TOKEN, team: t.id });
+  if (r.ok && r.map && r.map.id === id) keepMap(id, r.map.data);
+  else if (r.ok && !r.map) S.mapErr = "Host Team staff took this map down.";
+  else S.mapErr = r.ok ? "" : r.code === "network" ? "The map didn’t load. Check your signal." : (r.message || "The map didn’t load.");
+  if (S.d) render();
 }
 
 /** What a row says about a person besides their spot, as words on its second line (0.6.6: tags after the name sat at a
@@ -872,8 +927,10 @@ function wholeSheet(svc, t) {
   let h = `<p class="why">Everyone ever scheduled here, not just this weekend. Tap a name to set their usual spot or who they serve with.</p>`;
   if (sh.err) return h + `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
   if (sh.loading || !w) return h + `<div class="center" style="padding:20px"><div class="spin"></div>Loading…</div>`;
-  if (!w.people.length) h += `<p class="why">Nobody has been scheduled here yet.</p>`;
-  else h += `<ul class="opts">` + w.people.map(m => {
+  // A team of students (Student Leader - Middle School) has names a coach can't see: say so, not "nobody".
+  // Nobody to tap: the empty line replaces the intro rather than following a "Tap a name" with no names.
+  if (!w.people.length) return `<p class="why">${w.studentsHidden ? plural(w.studentsHidden, "student has", "students have") + " been scheduled here. Students’ names stay with Host Team staff." : "Nobody has been scheduled here yet."}</p>`;
+  h += `<ul class="opts">` + w.people.map(m => {
     const partner = m.partner && memberOf(m.partner);
     const sub = [m.leader ? "Leader" : "", m.student && !/^Student\b/.test(m.name) ? "Student" : "", m.usual ? "Usually " + posName(m.usual) : "", partner ? "Serves with " + partner.name : "", "Scheduled " + plural(m.times, "weekend", "weekends")].filter(Boolean).join(" · ");
     return `<li><button class="opt" data-member="${esc(m.ref)}"><span class="tx"><b>${esc(m.name)}</b><span>${esc(sub)}</span>${leavePill(m)}</span>${CHEV}</button></li>`;
@@ -1417,6 +1474,13 @@ document.addEventListener("click", e => {
   if (a === "me") return openSheet({ info: "me" });
   if (b.dataset.info) return openSheet({ info: b.dataset.info });
   if (a === "reqs" && here) return openSheet({ reqs: true });
+  if ((a === "map" || a === "map-retry") && here) {
+    const open = a === "map-retry" || S.mapOpen !== here.t.id;
+    S.mapOpen = open ? here.t.id : ""; S.mapErr = "";
+    render();
+    if (open) loadMap(here.t);
+    return;
+  }
   if (a === "toplace" && here) return openSheet({ toPlace: true });
   if (a === "whole" && here) {
     // From a member: back to the list as it is. From the page: load it fresh.
