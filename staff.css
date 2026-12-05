@@ -1,0 +1,191 @@
+/* Weekend Teams staff pages (settings.html, requests.html): the shared look, in one file so a change is made once.
+   Follows Life.Church's RMS (Rock) admin look, from Daniel's screenshots of rms.life.church (Dec 4, 2026): a dark
+   rounded icon rail, a white top bar with a heavy title, blue breadcrumbs and a campus pill, tabs with a gray active
+   background and a dark underline, white panels, near-black primary buttons, rounded status pills, and the
+   "Whoever Finds God Finds Life!" footer card. Coach and leader pages (teams.html) use the Life.Church app look instead.
+   The rules behind these choices are in docs/Design_Rules.md: use the tokens below, nothing in between. */
+:root{
+  /* Grays */
+  --bg:#f8f8fa;--card:#fff;--soft:#f3f3f6;--tabon:#e6e6e9;--line:#e3e3e8;--line-2:#ececf0;
+  --field:#8a8a94;            /* control borders: 3.4:1 on white, so a box is visible (rules section 10) */
+  --hint:#767680;             /* placeholders and quiet text: 4.5:1 on white */
+  --muted:#6b6b73;--label:#45454d;--text:#2f2f35;--ink:#1f1f23;
+  --dark:#2b2b2b;--dark-2:#444;--rail:#2d2d2d;--rail-on:#4a4a4a;--rail-hover:#3b3b3b;
+  --link:#1a73d9;
+  /* Status pairs: each meaning has one color (rules section 4). Text on its own background passes 4.5:1. */
+  --ok:#12703a;--okbg:#dcf5e3;--okline:#9fdfb3;          /* done, confirmed */
+  --wait:#8a5a00;--waitbg:#fff1cc;--waitline:#efc96a;    /* waiting, unsaved */
+  --bad:#b42318;--badbg:#fdecec;--badline:#f3b0b0;       /* a real problem, an error */
+  --info:#3b4ba8;--infobg:#e4ecfe;                       /* informational marks only */
+  --focus:#1a73d9;
+  /* Type: 12 (badges only), 14, 16 (body), 18, 24, 28 */
+  --fs-xs:12px;--fs-s:14px;--fs-m:16px;--fs-l:18px;--fs-xl:24px;
+  /* Spacing: 4, 8, 12, 16, 24, 32, 48 */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  /* Radii: 4 controls, 8 cards and panels, 12 rail, pill */
+  --r-c:4px;--r-p:8px;--r-rail:12px;
+  --h:44px;                   /* every control and target */
+  --shadow:0 1px 3px rgba(0,0,0,.06);--gut:16px;--railw:0px;
+}
+@media (min-width:992px){:root{--gut:24px;--railw:88px}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* A focus ring you can see, on every control (rules section 10) */
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--dark)}
+
+/* Rail: a dark column on a laptop; on a phone the same links sit in a dark strip above the top bar, so every staff
+   page can reach the others at any width. */
+.rail{display:flex;align-items:center;gap:var(--s1);background:var(--rail);padding:var(--s1) var(--gut)}
+.rail .mark{color:#fff;font-weight:900;font-size:var(--fs-l);letter-spacing:-.04em;margin-right:var(--s3)}
+.rail a{display:flex;align-items:center;justify-content:center;width:var(--h);height:var(--h);border-radius:var(--r-c);color:#fff;font-size:20px;text-decoration:none}
+.rail a:hover{background:var(--rail-hover)}
+.rail a[aria-current="page"]{background:var(--rail-on)}
+@media (min-width:992px){
+  .rail{flex-direction:column;gap:10px;position:fixed;left:8px;top:8px;bottom:8px;width:72px;z-index:20;border-radius:var(--r-rail);padding:var(--s4) 0}
+  .rail .mark{font-size:20px;margin:2px 0 22px}
+  .rail a{width:54px;height:54px;border-radius:10px;font-size:22px}
+  .page{margin-left:var(--railw)}
+}
+
+/* Top bar */
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px var(--s4);background:#fff;border-bottom:1px solid var(--line);padding:var(--s3) var(--gut);padding-top:calc(var(--s3) + env(safe-area-inset-top,0px));min-height:72px}
+.topbar .tt{flex:1 1 260px;min-width:0}
+.topbar h1{margin:0;font-size:var(--fs-xl);line-height:1.2;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+.breadcrumb{display:flex;flex-wrap:wrap;list-style:none;margin:var(--s1) 0 0;padding:0;font-size:13px;color:var(--text)}
+.breadcrumb li+li::before{content:"›";padding:0 var(--s2);color:var(--muted)}
+.breadcrumb a{color:var(--link)}   /* blue only for crumbs that are links */
+.topbar .me{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.campus,.who{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--h);padding:6px var(--s4);border:1px solid var(--line);border-radius:999px;background:#fff;font-size:var(--fs-m);color:var(--ink);white-space:nowrap}
+.who{background:var(--soft);border-color:var(--soft)}
+.campus .fa,.who .fa{font-size:var(--fs-l)}
+
+/* Page tabs. On a narrow screen they scroll sideways; the fade on the right edge says there's more. */
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:0 var(--gut);display:flex;gap:var(--s1);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+@media (max-width:1439px){nav{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:48px}}
+.chip{flex:none;display:inline-flex;align-items:center;gap:var(--s2);min-height:48px;padding:10px var(--s3);border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap;border-radius:0}
+@media (min-width:1300px){nav .chip{padding:10px var(--s4)}}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--tabon);color:var(--ink);font-weight:600;border-bottom-color:var(--dark)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--wait)}
+/* The one count badge style, on tabs and anywhere a count sits beside a label */
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--line-2);color:var(--label);font-size:var(--fs-xs);font-weight:700;line-height:1}
+.chip[aria-pressed="true"] .count{background:var(--dark);color:#fff}
+
+main{padding:20px var(--gut) var(--s2)}
+
+/* Panels: white boxes. A tab's panel has no heading that repeats the tab's name (rules section 1); a panel heading,
+   when there is one, does a job (a count, a summary, the main action). */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-p);box-shadow:var(--shadow);margin:0 0 var(--s4)}
+.panel-heading{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s4) 20px;border-bottom:1px solid var(--line)}
+.panel-title{margin:0;font-size:var(--fs-l);line-height:1.3;font-weight:700;color:var(--ink)}
+.panel-body{padding:20px}
+@media (max-width:480px){.panel-heading{padding:14px}.panel-body{padding:14px}}
+/* Section headings inside a panel: clearly above card titles */
+h3{display:flex;align-items:center;gap:var(--s2);margin:var(--s6) 0 var(--s3);font-size:20px;font-weight:700;color:var(--ink)}
+.panel-body>h3:first-child,.panel-body>.help:first-child+h3{margin-top:0}
+
+/* The one help text style: one line where possible, never italic (rules section 1) */
+.help{margin:0 0 var(--s4);color:var(--muted);font-size:15px;max-width:72ch}
+.help.tight{margin-bottom:var(--s2)}
+.empty{margin:0 0 var(--s4);color:var(--muted);font-size:var(--fs-m)}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r-p);padding:var(--s4);margin:0 0 var(--s3)}
+@media (max-width:480px){.card{padding:var(--s3)}}
+.stack>*+*{margin-top:var(--s3)}
+
+/* Forms: labels on top, one line high, so every control in a row starts at the same height (rules section 3) */
+.row{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s4);align-items:flex-start}
+.row.mid{align-items:center}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>span{font-size:var(--fs-s);font-weight:600;color:var(--label);line-height:22px;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row>label.check,.row>.btn,.row>.inrow{margin-top:28px}   /* line up with the controls of labeled fields */
+.grow{flex:1 1 220px}.w-s{width:96px}.w-m{width:180px}.w-l{width:300px}.cap{max-width:480px}
+input[type=text],input[type=number],input[type=date],select,textarea{font:inherit;font-size:var(--fs-m);color:var(--ink);background:#fff;border:1px solid var(--field);border-radius:var(--r-c);padding:0 var(--s3);height:var(--h);width:100%}
+textarea{height:auto;min-height:72px;padding:10px var(--s3);resize:vertical;line-height:1.4}
+/* Selects drawn like inputs, same height, with a chevron */
+select{appearance:none;-webkit-appearance:none;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2345454d' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
+select:disabled,input:disabled{background-color:var(--soft);color:var(--muted)}
+/* Number boxes fit their numbers, with no spin arrows (on a Mac they take half the box) */
+input[type=number]{-moz-appearance:textfield;appearance:textfield;text-align:center;padding:0 var(--s1)}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input.num{width:56px}
+input::placeholder,textarea::placeholder{color:var(--hint)}
+input.warn,select.warn{border-color:var(--wait);background-color:var(--waitbg)}
+label.check{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--h);font-size:15px;font-weight:600;color:var(--label);cursor:pointer}
+label.check input{width:20px;height:20px;margin:0;accent-color:var(--dark)}
+
+/* Buttons: one near-black main button per screen; white secondary; danger for what can't be taken back (rules section 6) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:var(--fs-m);line-height:1.4;min-height:var(--h);padding:8px 18px;border-radius:var(--r-c);border:1px solid var(--field);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.main{background:var(--dark);border-color:var(--dark);color:#fff;font-weight:600}
+.btn.main:hover{background:var(--dark-2);border-color:var(--dark-2)}
+.btn.danger{color:var(--bad);border-color:var(--badline)}
+.btn.danger:hover{background:var(--badbg)}
+.btn.small{padding:6px 14px;font-size:15px}
+.btn.icon{width:var(--h);padding:0;color:var(--label)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.link{background:none;border:none;color:var(--link);padding:6px var(--s1)}
+.btn[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);color:#fff}
+.tools{display:inline-flex;gap:var(--s1);margin-left:auto}
+.mover{display:inline-flex;gap:var(--s1)}
+.mover .gap{display:inline-block;width:var(--h)}   /* keeps arrows in their columns when one is hidden */
+
+/* Segmented picker (a team on Positions): rounded, so it never reads as a second row of page tabs */
+.seg{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0 0 var(--s4)}
+.seg button{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--h);padding:6px var(--s4);border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--text);font:inherit;font-size:15px;cursor:pointer}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);color:#fff;font-weight:600}
+.seg button[aria-pressed="true"] .count{background:#fff;color:var(--ink)}
+
+/* Pills. Status pills use the status pairs; priority pills are neutral and differ by shape (rules section 4). */
+.pill{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:2px 10px;border-radius:999px;background:var(--line-2);color:var(--label);white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.wait{background:var(--waitbg);color:var(--wait)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.info{background:var(--infobg);color:var(--info)}
+.pill.p-mf{background:var(--dark);color:#fff}
+.pill.p-imp{background:var(--line-2);color:var(--label)}
+.pill.p-nth{background:#fff;color:var(--label);box-shadow:inset 0 0 0 1px var(--field)}
+.dotmark{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--info);vertical-align:middle}
+
+/* Tables: fixed column widths set by a colgroup, so a header pill or a long label never widens one column, and
+   numbers sit centered under their headings with the totals (rules section 3). */
+.grid-wrap{position:relative;overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r-p)}
+table{border-collapse:collapse;width:100%}
+table.fixed{table-layout:fixed}
+th,td{padding:10px var(--s3);border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{border-top:0;background:#fff;font-size:var(--fs-s);color:var(--ink);font-weight:600;line-height:1.3;padding:var(--s3);border-bottom:2px solid var(--line);vertical-align:bottom}
+thead th .sub{display:block;font-weight:500;color:var(--muted);font-size:13px}
+th.c,td.c{text-align:center}
+td.c input.num{margin:0 auto;display:block}
+td.n,th.n{text-align:center;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:#fafafc}
+tr.off td{color:var(--muted);background:var(--soft)}
+tr.off td input,tr.off td select{background-color:var(--soft)}
+tr.total td{font-weight:700;color:var(--ink);border-top:2px solid var(--line)}
+td .sub{display:block;font-size:var(--fs-s);color:var(--muted);margin-top:2px}
+
+/* Messages */
+.msg{border-radius:var(--r-p);padding:14px 18px;margin:0 0 var(--s4);font-size:var(--fs-m);border:1px solid}
+.msg.ok{background:var(--okbg);color:var(--ok);border-color:var(--okline);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msg.bad{background:var(--badbg);color:var(--bad);border-color:var(--badline)}
+.msg.bad .btn{margin-top:var(--s2)}
+.msg.wait{background:var(--waitbg);color:var(--wait);border-color:var(--waitline)}
+.center{padding:var(--s7) var(--s4);text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--dark);border-radius:50%;margin:0 auto var(--s3);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Footer card, as on every RMS page. Room below it only while the save bar shows. */
+.foot{margin:var(--s2) var(--gut) var(--s5);padding:18px 20px;background:#fff;border:1px solid var(--line);border-radius:var(--r-p);color:var(--muted);font-size:var(--fs-m)}
+body.hasbar .page{padding-bottom:96px}
+.savebar{position:fixed;left:var(--railw);right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(0,0,0,.05);padding:var(--s3) var(--gut);padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.savebar p{margin:0;flex:1 1 100%;font-size:15px}
+.savebar.done p{color:var(--ok);font-weight:600}
+.savebar .right{margin-left:auto}
+@media (min-width:700px){.savebar p{flex:1 1 auto}}

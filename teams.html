@@ -10,206 +10,262 @@
 <style>
 /* Coach and leader pages follow the Life.Church app's light mode (Daniel picked it Dec 4, 2026, from
    docs/mockups/teams-styles.html, style B): a gray page, big black titles, white rounded cards with rows and chevrons,
-   white pill shortcuts, black pill buttons, a stat card for counts (like Milestones in My Serving) and a floating save
-   bar like the app's tab bar. Red is the only color for status, kept for problems. Staff pages use Rock's look instead.
-   Christmas Teams rules: rows at least 48 px tall, works at 375 px wide, a "Last updated" time. */
+   white pill shortcuts, black pill buttons and a stat card for counts. Staff pages use Rock's look instead.
+   The rules behind every choice here are in docs/Design_Rules.md (sections 3, 4, 8 and 10 especially).
+   Tokens: define once here and use nothing in between. Type scale 13 (pills, stat labels, small caps group labels
+   only), 16 (second lines; Design_Rules lists 15, but body content is never under 16px on a phone, so 15 became 16),
+   17 (body), 22 (section headings), 28 (sheet titles), 34 (page title). */
 :root{
-  --bg:#f2f2f7;--card:#fff;--ink:#000;--text:#1c1c1e;--muted:#6e6e73;--faint:#8e8e93;--line:#e5e5ea;--edge:#d1d1d6;--soft:#f2f2f7;
-  --ok:#1c7c54;--okbg:#e3f4ea;--bad:#d62d20;--badbg:#fdeceb;--warn:#7a5600;--warnbg:#fff1cc;
+  --bg:#f2f2f7;--card:#fff;--ink:#000;--text:#1c1c1e;--press:#ebebf0;--line:#e5e5ea;
+  /* Muted text is #636366, not iOS's #6e6e73 or #8e8e93: those fail 4.5:1 on the gray page. */
+  --muted:#636366;
+  /* Control and chip edges: 3:1 against the gray page and white cards (Design_Rules 10). */
+  --edge:#8a8a8e;
+  /* One red, dark enough for 4.5:1 on white, the gray page and its own pink. Red means a real problem only. */
+  --red:#c4261b;--redbg:#fdeceb;
+  /* Amber means waiting: on staff, or a choice still saving. */
+  --amber:#7a5600;--amberbg:#fff1cc;
+  --green:#1c7c54;--greenbg:#e3f4ea;
+  --fs-xs:13px;--fs-sm:16px;--fs-md:17px;--fs-lg:22px;--fs-xl:28px;--fs-xxl:34px;
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;
+  --r-box:14px;--r-card:18px;--r-sheet:22px;--r-pill:999px;
+  --tap:44px;--row:56px;
   --gut:max(20px,calc((100% - 720px) / 2));
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--text);font:var(--fs-md)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+svg{flex:none}
+/* A focus ring you can see on every control: 2px solid dark, offset (Design_Rules 10). */
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input[type=checkbox]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* Top: a round back button on the left and the person's initials on the right, then the big title */
-.topbar{display:flex;align-items:center;justify-content:space-between;min-height:62px;padding:10px var(--gut) 0;padding-top:calc(10px + env(safe-area-inset-top,0px))}
-.circle{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.9);border:1px solid #dedee3;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:18px;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:0}
-.circle.sm{width:40px;height:40px;font-size:16px}
-.avatar{width:48px;height:48px;border-radius:50%;background:#1c1c1e;color:#fff;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 1px #dedee3}
-header{padding:6px var(--gut) 0}
-header h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
-header .sub{margin:6px 0 0;font-size:16px;color:var(--muted)}
-nav{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:12px var(--gut);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;min-height:62px;padding:var(--sp-3) var(--gut) 0;padding-top:calc(var(--sp-3) + env(safe-area-inset-top,0px))}
+.circle{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--edge);display:inline-flex;align-items:center;justify-content:center;font:inherit;color:var(--ink);cursor:pointer;padding:0}
+.circle.sm{width:var(--tap);height:var(--tap)}
+/* The avatar opens "Your link"; a ring shows it's a button like the back button. */
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--text);color:#fff;font:inherit;font-weight:700;font-size:var(--fs-sm);display:inline-flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 1px var(--edge);cursor:pointer;padding:0}
+header{padding:var(--sp-2) var(--gut) 0}
+header h1{margin:0;font-size:var(--fs-xxl);line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+header .sub{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--muted)}
+/* Stale or offline: a banner at the top, hidden while the data is fresh (Christmas rule). */
+/* Sticky, because a reload puts the page back where it was scrolled and the notice must still be seen. */
+.banner{position:sticky;top:calc(var(--sp-2) + env(safe-area-inset-top,0px));z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.08);margin:var(--sp-3) var(--gut) 0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-box);background:var(--amberbg);color:var(--amber);font-size:var(--fs-sm);font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.banner span{flex:1 1 180px}
+nav{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:var(--sp-3) var(--gut);display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:44px;padding:8px 18px;border-radius:999px;border:none;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:600;cursor:pointer;white-space:nowrap}
-.chip[aria-pressed="true"]{background:#000;color:#fff}
-main{padding:12px var(--gut) 40px}
-h2{margin:24px 0 10px;font-size:23px;line-height:1.2;font-weight:700;color:var(--ink)}
-h2 small{font-size:15px;font-weight:500;color:var(--muted);margin-left:8px}
-.lead{margin:0 0 14px;color:var(--muted);font-size:16px}
-.weeks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
-/* White pill shortcuts under the title, like Check In and My Schedule */
-.sc{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--gut)) 14px;padding:2px var(--gut)}
-.sc::-webkit-scrollbar{display:none}
-.scb{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:999px;border:none;background:#fff;font:inherit;font-size:17px;font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
-.scb i{font-size:18px}
-span.scb{cursor:default}
-/* The stat card */
-.stats{display:flex;background:var(--card);border-radius:18px;padding:16px 4px 14px;margin:0 0 4px}
+.chip{flex:none;min-height:var(--tap);padding:var(--sp-2) 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+main{padding:var(--sp-3) var(--gut) calc(var(--sp-7) + env(safe-area-inset-bottom,0px))}
+body.has-bar main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+h2{margin:var(--sp-6) 0 var(--sp-3);font-size:var(--fs-lg);line-height:1.2;font-weight:700;color:var(--ink)}
+h2 small{font-size:var(--fs-sm);font-weight:500;color:var(--muted);margin-left:var(--sp-2)}
+h3.minor{margin:var(--sp-6) 0 var(--sp-2);font-size:var(--fs-md);font-weight:600;color:var(--muted)}
+h3.minor small{font-weight:500;margin-left:var(--sp-2)}
+.lead{margin:0 0 var(--sp-4);color:var(--muted);font-size:var(--fs-sm)}
+.note{font-size:var(--fs-sm);color:var(--muted);margin:var(--sp-2) var(--sp-1) 0}
+.info{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
+.weeks{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:0 0 var(--sp-3)}
+/* The summary line answers "what's left to do here?" first (Design_Rules 8). Red only for the short part. */
+.sum{margin:0 0 var(--sp-3);font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.red{color:var(--red)}
+/* White pill shortcuts under the summary, like Check In and My Schedule in the app */
+.sc{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-2)}
+.scb{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--tap);padding:0 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--ink);white-space:nowrap;cursor:pointer}
+.scb.wait{background:var(--amberbg);border-color:var(--amber);color:var(--amber)}
+/* The stat card (coach home) */
+.stats{display:flex;background:var(--card);border-radius:var(--r-card);padding:var(--sp-4) var(--sp-1) 14px;margin:0 0 var(--sp-1)}
 .stat{flex:1;text-align:center;position:relative;min-width:0}
 .stat+.stat::before{content:"";position:absolute;left:0;top:10%;bottom:10%;border-left:1px solid var(--line)}
-.stat b{display:block;font-size:32px;font-weight:800;line-height:1.1;color:var(--faint)}
-.stat b.on{color:var(--text)}.stat b.bad{color:var(--bad)}
-.stat span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.stat b{display:block;font-size:var(--fs-xl);font-weight:800;line-height:1.15;color:var(--muted)}
+.stat b.on{color:var(--text)}
+.stat span{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:2px;white-space:nowrap}
 /* Cards of rows with chevrons */
-.teams,.people,.posl,.reqs{list-style:none;margin:0;padding:0;background:var(--card);border-radius:18px;overflow:hidden}
-.teams li+li,.people li+li,.posl li+li,.reqs li+li{border-top:1px solid var(--line)}
-.teams button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
-.teams button:active,.people .row:active{background:#ebebf0}
-.teams .ic{flex:none;width:26px;text-align:center;font-size:20px;color:var(--ink)}
+.teams,.people,.posl,.reqs,.opts{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r-card);overflow:hidden}
+.teams>li+li,.people>li+li,.posl>li+li,.reqs>li+li,.opts>li+li{border-top:1px solid var(--line)}
+.teams button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:var(--sp-3) 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.teams button:active,.row:active,.spot:active,.opt:active{background:var(--press)}
+.teams .ic{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink)}
 .teams .t{flex:1;min-width:0}
-.teams .t b{display:block;font-size:18px;font-weight:600;color:var(--ink)}
-.teams .t span{display:block;font-size:14px;color:var(--muted);margin-top:1px}
-.teams .t span.mf{color:var(--bad)}
-.teams .n{flex:none;text-align:right;font-size:15px;font-weight:700;color:var(--text)}
-.teams .n.short{color:var(--bad)}
-.go{flex:none;color:#b0b0b5;font-size:15px}
-.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:#ededf0;color:#3a3a3c;vertical-align:2px;white-space:nowrap}
-.pill.ldr{background:#000;color:#fff}
-.pill.due{background:var(--warnbg);color:var(--warn)}
-.pill.stu{background:#ededf0;color:#3a3a3c}
-.pill.ok{background:var(--okbg);color:var(--ok)}
-.pill.bad{background:var(--badbg);color:#c0261b}
-.pill.wait{background:var(--warnbg);color:var(--warn)}
-.people li{min-height:56px;padding:10px 18px;display:flex;flex-direction:column;justify-content:center}
-.people .nm{font-size:18px;font-weight:600;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.people .why{font-size:14px;color:var(--muted);margin-top:1px}
-.people .open{color:var(--muted);font-weight:500}
-.people li.tap{padding:0}
-.people .row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
-.people .row .tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.people .at{font-size:14px;font-weight:600;color:var(--text);margin-top:1px}
-.people .at.none{font-weight:400;color:var(--muted)}
-.note{font-size:14px;color:var(--muted);margin:14px 0 0}
-footer{padding:4px var(--gut) calc(28px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--faint)}
-footer p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
-/* Buttons: black pills for the main action, white pills otherwise */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:16px;font-weight:600;min-height:44px;padding:6px 18px;border-radius:999px;border:1px solid var(--edge);background:#fff;color:var(--ink);cursor:pointer}
-.btn.main{background:#000;border-color:#000;color:#fff;min-height:48px;padding:10px 24px;font-size:17px}
-.btn.ghost{border-color:transparent;background:transparent}
-.btn:disabled{opacity:.45;cursor:default}
-.chip:focus-visible,button:focus-visible{outline:3px solid rgba(0,0,0,.35);outline-offset:2px}
-.msg{border-radius:14px;padding:12px 16px;margin:0 0 14px;font-size:15px;background:var(--badbg);color:var(--bad)}
+.teams .t b{display:block;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.teams .t span{display:block;font-size:var(--fs-sm);color:var(--muted);margin-top:1px}
+.teams .t span.plan{color:var(--text)}
+.teams .t span.plan .red{display:inline;color:var(--red)}
+.teams .n{flex:none;text-align:right;font-size:var(--fs-sm);font-weight:700;color:var(--text)}
+.go{flex:none;display:flex;color:var(--muted)}
+/* Pills: 13px, the one size allowed under 16. Status colors only for status; priority gets neutral shapes. */
+.pill{display:inline-flex;align-items:center;font-size:var(--fs-xs);font-weight:600;line-height:1.3;padding:2px 9px;border-radius:var(--r-pill);background:var(--line);color:#3a3a3c;white-space:nowrap;border:1px solid transparent}
+.pill.ldr{background:var(--line);color:var(--text)}
+.pill.stu{background:var(--card);border-color:var(--edge);color:var(--text)}
+.pill.due{background:var(--card);border-color:var(--edge);color:var(--text)}
+.pill.ok{background:var(--greenbg);color:var(--green)}
+.pill.bad{background:var(--redbg);color:var(--red)}
+.pill.wait{background:var(--amberbg);color:var(--amber)}
+button.pill{font-family:inherit;cursor:pointer;min-height:var(--tap);padding:0 12px}
+.pri.must{background:var(--text);color:#fff}
+.pri.imp{background:var(--line);color:#3a3a3c}
+.pri.nice{background:transparent;border-color:var(--edge);color:var(--text)}
+/* People rows */
+.people>li{min-height:var(--row);display:flex;flex-direction:column;justify-content:center}
+.people>li.plain{padding:var(--sp-3) 18px}
+.row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--row);padding:var(--sp-3) 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.row .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.nm{font-size:var(--fs-md);font-weight:600;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.at{font-size:var(--fs-sm);color:var(--text);margin-top:1px}
+.at.none{color:var(--muted)}
+.plain .line{display:flex;align-items:center;gap:var(--sp-3)}
+.plain .line .nm{flex:1;min-width:0}
+.stw{flex:none;font-size:var(--fs-sm);color:var(--muted)}
+.people.small .nm{font-weight:500}
+.empty{color:var(--muted);font-weight:500}
+/* What happened to the choice just made: right under the row it changed (Design_Rules 7). */
+.st{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);padding:0 18px var(--sp-3);font-size:var(--fs-sm);font-weight:600;color:var(--text)}
+.st.wait{color:var(--amber)}
+.st.bad{color:var(--red)}
+.st .btn{min-height:var(--tap);padding:0 var(--sp-4)}
+.nsv{font-size:var(--fs-sm);font-weight:600;color:var(--red)}
+.svg{font-size:var(--fs-sm);font-weight:600;color:var(--amber)}
+/* Buttons: one black pill for the main action, white pills otherwise */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font:inherit;font-size:var(--fs-sm);font-weight:600;min-height:var(--tap);padding:6px 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--ink);border-color:var(--ink);color:#fff;min-height:48px;padding:10px 24px;font-size:var(--fs-md)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{background:var(--line);border-color:var(--line);color:var(--muted);cursor:default}
 .center{padding:56px 16px;text-align:center;color:var(--muted)}
-.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:#000;border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+.center p{margin:0 0 var(--sp-4)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-/* Positions (part 4, spots first in 0.6.1): each row is one big tap target that opens the spot to fill. Must Fill
-   spots under their minimum come first, with a red count. */
-.spot{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
-.spot:active{background:#ebebf0}
+/* Spots: each row is one big tap target that opens the spot to fill. Short Must Fill spots come first. */
+.spot{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:64px;padding:var(--sp-3) 18px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
 .spot .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.spot .top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
-.spot .top b{font-size:18px;font-weight:600;color:var(--ink)}
-.spot .who{font-size:15px;color:var(--text);overflow-wrap:anywhere}
+.spot .top{display:flex;align-items:center;flex-wrap:wrap;gap:6px var(--sp-2)}
+.spot .top b{font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.spot .who{font-size:var(--fs-sm);color:var(--text);overflow-wrap:anywhere}
 .spot .who.none{color:var(--muted)}
-.spot .who .new{font-weight:700;color:var(--ink)}
-.spot .hint{font-size:14px;color:var(--muted)}
-.spot .cnt{flex:none;font-size:16px;font-weight:700;color:var(--text)}
-.posl li.short .cnt{color:var(--bad)}
-.pill.usual{background:var(--soft);color:var(--muted)}
-/* The bottom sheet: gray, with a grabber and white cards inside */
-dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88vh;border-radius:22px 22px 0 0;background:var(--bg);color:var(--text);box-shadow:0 -8px 30px rgba(0,0,0,.18)}
-@media (min-width:600px){dialog.sheet{margin:auto;border-radius:22px}}
+.spot .hint{font-size:var(--fs-sm);color:var(--muted)}
+.spot .cnt{flex:none;font-size:var(--fs-sm);font-weight:700;color:var(--text)}
+.spot .cnt.red{color:var(--red)}
+/* The bottom sheet: gray, a grabber you can swipe down, white cards inside, and a pinned footer for actions */
+dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88vh;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);color:var(--text);box-shadow:0 -8px 30px rgba(0,0,0,.18);overflow:hidden}
+dialog.sheet[open]{display:flex;flex-direction:column}
+@media (min-width:600px){dialog.sheet{margin:auto;border-radius:var(--r-sheet)}}
 dialog.sheet::backdrop{background:rgba(0,0,0,.3)}
-.sh-head{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;gap:12px;padding:20px 20px 8px}
-.sh-head::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c7c7cc}
-.sh-head div{flex:1;min-width:0}
-.sh-head h3{margin:0;font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
-.sh-head p{margin:2px 0 0;font-size:15px;color:var(--muted)}
-.sh-body{padding:8px 20px calc(22px + env(safe-area-inset-bottom,0px))}
-.sh-body .why{margin:4px 0 12px;font-size:15px;color:var(--muted)}
-.opts{list-style:none;margin:0;padding:0;background:var(--card);border-radius:18px;overflow:hidden}
-.opts li+li{border-top:1px solid var(--line)}
-.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 18px;margin:0;border:none;background:#fff;font:inherit;text-align:left;color:inherit;cursor:pointer}
-.opt:active{background:#ebebf0}
+.sh-head{flex:none;position:relative;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-6) var(--sp-5) var(--sp-2);touch-action:none;cursor:grab}
+.grab{position:absolute;top:var(--sp-2);left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--edge)}
+.sh-head>div{flex:1;min-width:0}
+.sh-head h3{margin:0;font-size:var(--fs-xl);line-height:1.15;font-weight:800;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+.sh-head p{margin:2px 0 0;font-size:var(--fs-sm);color:var(--muted)}
+.sh-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:var(--sp-2) var(--sp-5) var(--sp-5)}
+.sh-body:last-child{padding-bottom:calc(var(--sp-6) + env(safe-area-inset-bottom,0px))}
+.sh-top{flex:none;padding:0 var(--sp-5) var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-2)}
+.sh-top .st{padding:0}
+.sh-top .frow{display:flex}
+.sh-top .frow .btn{flex:1 1 100%}
+.sh-foot{flex:none;padding:var(--sp-3) var(--sp-5) calc(var(--sp-3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
+.sh-foot .flabel{margin:0 0 6px;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+.sh-foot .frow{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.sh-foot .frow .btn{flex:1 1 auto}
+.sh-foot .frow .btn.main{flex:1 1 100%}
+.sh-foot .fnote{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--amber)}
+.why{margin:var(--sp-1) 0 var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
+.card{background:var(--card);border-radius:var(--r-card);padding:var(--sp-4) 18px;margin:var(--sp-1) 0 var(--sp-3);font-size:var(--fs-md);color:var(--text)}
+.opts>li{display:flex;flex-wrap:wrap;align-items:center}
+.opt{display:flex;align-items:center;gap:var(--sp-3);flex:1 1 0;min-width:0;min-height:var(--row);padding:var(--sp-3) 18px;margin:0;border:none;background:var(--card);font:inherit;text-align:left;color:inherit;cursor:pointer}
 .opt .tx{flex:1;min-width:0}
-.opt b{display:block;font-size:18px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
-.opt .tx span{display:block;font-size:14px;color:var(--muted)}
-.opt .tx span.bad{color:var(--bad);font-weight:500}
-.opt .ck{flex:none;font-size:18px;font-weight:800;color:var(--ink)}
-.opt:disabled{opacity:.45;cursor:default}
+.opt b{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--fs-md);font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.opt .tx>span{display:block;font-size:var(--fs-sm);color:var(--muted)}
+.opt .tx>span.red{color:var(--red);font-weight:600}
+.opt .ck{flex:none;display:flex;color:var(--ink)}
+/* A choice that can't be picked (a student and a spot not open to students): full-strength text, no fading. */
+.opt:disabled{cursor:default;background:var(--card)}
+.opt:disabled b{color:var(--muted)}
+div.opt{cursor:default}
+.opts .st{flex:1 1 100%}
 /* The spot sheet's groups, and the Usual toggle beside each person placed there */
-.sh-body h4{margin:16px 2px 6px;font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.opts li.two{display:flex;align-items:center}
-.opts li.two .opt{flex:1;min-width:0}
-.mk{flex:none;margin-right:12px;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--edge);background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
-.mk[aria-pressed="true"]{background:#000;border-color:#000;color:#fff}
-.usualbox{display:flex;align-items:flex-start;gap:12px;background:var(--card);border-radius:18px;padding:14px 18px;margin:12px 0 0;cursor:pointer}
-.usualbox input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#000}
-.usualbox b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
-.usualbox span{display:block;font-size:14px;color:var(--muted)}
-.nextrow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.nextrow .btn{flex:1 1 100%}
-.ask{background:var(--card);color:var(--muted);border-radius:18px;padding:16px 18px;margin:4px 0 12px;font-size:15px}
-.ask b{display:block;font-size:18px;color:var(--ink);margin-bottom:2px}
-.ask .row{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.ask .row .btn{width:100%}
-/* The save bar floats, like the app's tab bar */
-#bar{position:fixed;left:max(12px,calc((100% - 700px) / 2));right:max(12px,calc((100% - 700px) / 2));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid #dedee3;border-radius:30px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px 8px 8px 20px}
-#bar .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:48px}
-#bar p{flex:1 1 130px;margin:0;font-size:15px;font-weight:600;color:var(--ink)}
-#bar .acts{flex:none;display:flex;gap:4px;margin-left:auto}
-#bar p.bad{color:var(--bad)}
-body.has-bar footer{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
-/* Rock Requests on the team page (part 5) */
-.reqs li{min-height:56px;padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sh-body h4{margin:var(--sp-4) 2px 6px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.mk{flex:none;display:inline-flex;align-items:center;gap:6px;margin-right:var(--sp-3);min-height:var(--tap);min-width:var(--tap);padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+.mk[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.usualbox{display:flex;align-items:flex-start;gap:var(--sp-3);background:var(--card);border-radius:var(--r-card);padding:14px 18px;margin:var(--sp-3) 0 0;cursor:pointer}
+.usualbox input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+.usualbox b{display:block;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.usualbox span{display:block;font-size:var(--fs-sm);color:var(--muted)}
+.usualst .st{padding:var(--sp-2) 18px 0}
+/* "Fill X first?" sits right under the row that was tapped, and never blocks. */
+.warnbox{flex:1 1 100%;background:var(--bg);margin:0 var(--sp-3) var(--sp-3);border-radius:var(--r-box);padding:14px var(--sp-4);font-size:var(--fs-sm);color:var(--text)}
+.warnbox b{display:block;font-size:var(--fs-md);color:var(--ink);margin-bottom:2px}
+.warnbox .rowb{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3)}
+/* Requests to staff, in their sheet */
+.reqs>li{padding:var(--sp-3) 18px;display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap}
 .reqs .tx{flex:1 1 200px;min-width:0}
-.reqs .tx b{display:block;font-size:17px;font-weight:600;color:var(--ink)}
-.reqs .tx span{display:block;font-size:14px;color:var(--muted);margin-top:1px}
-.inrock{margin:16px 0 0}
-.inrock p{margin:0 0 8px;font-size:15px;color:var(--muted)}
-.inrock .row{display:flex;flex-wrap:wrap;gap:8px}
-.sh-body textarea{width:100%;min-height:84px;font:inherit;font-size:16px;padding:12px 14px;border:none;border-radius:14px;background:#fff;resize:vertical}
-.sh-body label.lbl{display:block;font-size:15px;font-weight:600;color:var(--muted);margin:16px 0 6px}
-.sh-body .chips{display:flex;flex-wrap:wrap;gap:8px}
-.fillrow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.fillrow .btn.main{width:100%}
-.sh-err{background:var(--badbg);color:var(--bad);border-radius:14px;padding:10px 14px;margin:12px 0 0;font-size:15px}
+.reqs .tx b{display:block;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
+.reqs .tx span{display:block;font-size:var(--fs-sm);color:var(--muted);margin-top:1px}
+.reqs .ra{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.sh-body textarea{width:100%;min-height:84px;font:inherit;font-size:var(--fs-sm);padding:var(--sp-3) 14px;border:1px solid var(--edge);border-radius:var(--r-box);background:var(--card);resize:vertical}
+.sh-body label.lbl{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--text);margin:var(--sp-4) 0 6px}
+.sh-body .chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.sh-err{background:var(--redbg);color:var(--red);border-radius:var(--r-box);padding:var(--sp-3) 14px;margin:var(--sp-3) 0 0;font-size:var(--fs-sm);font-weight:600}
+.facts{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r-card)}
+.facts li{display:flex;justify-content:space-between;gap:var(--sp-3);min-height:var(--row);align-items:center;padding:var(--sp-2) 18px}
+.facts li+li{border-top:1px solid var(--line)}
+.facts span{color:var(--muted);font-size:var(--fs-sm)}
+.facts b{font-weight:600;text-align:right}
+/* The floating bar, like the app's tab bar: only for page-wide notes (a request sent, a choice that didn't save) */
+#bar{position:fixed;left:max(12px,calc((100% - 700px) / 2));right:max(12px,calc((100% - 700px) / 2));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--edge);border-radius:30px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5)}
+#bar .in{display:flex;flex-wrap:wrap;align-items:center;gap:6px var(--sp-2);min-height:48px}
+#bar p{flex:1 1 150px;margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
+#bar p.bad{color:var(--red)}
+#bar .acts{flex:none;display:flex;gap:var(--sp-1);margin-left:auto}
 [hidden]{display:none!important}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
 </head>
 <body>
-<div class="topbar"><span id="topL"></span><span class="avatar" id="avatar" hidden></span></div>
+<div class="topbar"><span id="topL"></span><button class="avatar" id="avatar" data-act="me" hidden></button></div>
 <header id="head">
   <h1 id="title">Weekend Teams</h1>
   <p class="sub"><span id="kicker">Host Team</span><span id="dot" hidden> · </span><span id="who"></span></p>
 </header>
+<div class="banner" id="banner" role="status" hidden></div>
 <nav id="nav" aria-label="Services" hidden></nav>
 <main id="main"><div class="center"><div class="spin"></div>Loading this weekend…</div></main>
-<footer id="foot" hidden></footer>
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"></dialog>
-<div id="bar" role="region" aria-label="Unsaved choices" hidden></div>
+<div id="bar" role="region" aria-label="Notes" hidden></div>
 <div class="sr" aria-live="polite" id="live"></div>
 <script>
 "use strict";
 // The script decides what each link may see: a coach their service, a leader their team, staff everything. Students'
-// names and reasons are never sent to anyone but staff.
-// Placing (part 4): tap a name or a position to choose; choices wait in S.draft until Save, and one Undo follows each
-// save. Must Fill positions under their minimum list first, and choosing a lower priority spot while one is short asks
-// "Fill X first?" but never blocks. The script checks every change again (scope, students, someone else's save).
-// Spots first (0.6.1): the usual weekly flow is to tap a spot, tap the people for it, then Next to the next spot short
-// of people; tapping a name still works for one-off moves. Usual spots: a person can have one usual spot per service
-// and team (S.udraft until Save). The script places Confirmed people there on its own (p.auto) unless someone placed
-// them by hand that weekend; No Response people show under the spot as "usually here".
-// Rock Requests (part 5): "Who Could Fill This?" and "Ask Staff to ... in Rock" send a request to staff, who make the
-// change in Rock. Sending is its own explicit step (Send to Staff), and Take Back is its Undo while it's waiting.
+// names and reasons are never sent to anyone but staff; this page numbers students "Student 1", "Student 2" per team.
+//
+// Placing (0.6.2, Daniel's decision Dec 4): every placement saves the moment it's chosen, through the script's place
+// route, one change per request. A "Saved. Undo" line shows right under the row that changed and goes away at the next
+// tap or after about 8 seconds. Choices still on their way live in S.jobs (shown on screen at once, marked Saving), and
+// a choice that couldn't be sent stays in localStorage so a reload or a dead battery doesn't lose it; it shows as
+// "Didn't save" with Try Again. The script still checks every change (scope, students, and that nobody else moved the
+// person since this page last heard); a refusal for that reloads the team and says so.
+// Rock asks (Who Could Fill This?, Move, Remove from This Weekend) keep their own Send to Staff step: they ask a person
+// to do something in Rock, so they shouldn't happen on a stray tap.
+// Spots first (0.6.1): tap a spot, tap its people, then Next to the next short spot. Usual spots: a person can have one
+// usual spot per service and team; the script places Confirmed people there on its own (p.auto) unless someone placed
+// them by hand that weekend.
 
-// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.1";
+const PAGE_VERSION = "0.6.3";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
+const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
+const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
+const RETRY_MS = window.WT_RETRY_MS || 1500;
+const UNDO_MS = 8000;               // how long "Saved. Undo" stays if nothing else is tapped
 
 const first = new URLSearchParams(location.search);
 const CAMPUS = (first.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const TOKEN = first.get("k") || "";
-const GROUPS = [["Confirmed", "Confirmed"], ["No Response", "No Response"], ["Declined", "Declined"], ["Scheduled Absence", "Scheduled Absence"], ["Open", "Open Spots"]];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Rock's status -> the word coaches see (Design_Rules 5). "Scheduled Absence" is Rock's word; an empty line is Unfilled.
+const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined": "Declined", "Scheduled Absence": "Away", "Open": "Unfilled" };
 
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
-const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false, stale: false,
-  draft: {}, udraft: {}, last: null, note: "", noteBad: false, reload: false, saving: false, sheet: null };
+const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
+  gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -217,8 +273,11 @@ const say = t => { $("live").textContent = t; };
 const svcLong = s => s.day + " " + s.time;
 const svcShort = s => s.day.slice(0, 3) + " " + s.time;
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
-/** Unsaved choices: placements and usual spots. */
-const pending = () => Object.keys(S.draft).length + Object.keys(S.udraft).length;
+const staff = () => S.d && S.d.me.role === "Staff";
+const pause = (ms, kick) => new Promise(r => { const t = setTimeout(r, ms); kick.now = () => { clearTimeout(t); r(); }; });
+// Storage keys carry a short hash of the link's token, so two links on one phone don't share drafts or copies.
+const TH = (() => { let h = 5381; for (const ch of TOKEN) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return h.toString(36); })();
+const JOBS_KEY = "wt-jobs:" + CAMPUS + ":" + TH, CACHE_KEY = "wt-cache:" + CAMPUS + ":" + TH;
 
 function ymd(s) { const p = String(s).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); }
 function weekendLabel(w) {
@@ -233,26 +292,66 @@ function stamp(s) {   // "2026-12-04 15:42" -> "Dec 4, 3:42 PM"
   if (m[4]) { const h = Number(m[4]); out += ", " + ((h + 11) % 12 + 1) + ":" + m[5] + " " + (h < 12 ? "AM" : "PM"); }
   return out;
 }
-const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const clock = t => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+/** "8:20 PM" today, "Dec 3, 8:20 PM" before today: how old the copy on screen is. */
+function whenWords(t) {
+  const d = new Date(t), now = new Date();
+  return d.toDateString() === now.toDateString() ? clock(t) : MONTHS[d.getMonth()] + " " + d.getDate() + ", " + clock(t);
+}
+/** The Rock roster's export time, but only when it's over a day old: then it decides how much to trust the page. */
+function rosterAge() {
+  const e = S.d && S.d.updated && S.d.updated.exported, m = String(e || "").match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  if (!m) return "";
+  const t = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+  return Date.now() - t > 86400000 ? "Roster from " + stamp(e) : "";
+}
+
+// ---------- icons: one system, inline SVG (works offline, no icon font to load) ----------
+
+const PATHS = {
+  back: '<path d="M15 5l-7 7 7 7"/>', chev: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  userplus: '<path d="M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="8.5" cy="7.5" r="3.5"/><path d="M19 8v6M22 11h-6"/>',
+  users: '<path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.8M16 4.2a3.5 3.5 0 0 1 0 6.6"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/>',
+  map: '<path d="M2 6v15l7-4 6 4 7-4V2l-7 4-6-4z"/><path d="M9 2v15M15 6v15"/>',
+  cup: '<path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M7 2v3M11 2v3M15 2v3"/>',
+  park: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3.5a3 3 0 0 1 0 6H10"/>',
+  tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M16 8l-2 6-6 2 2-6z"/>',
+  clip: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>'
+};
+const ico = (name, size = 20, filled = false) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>`;
+const CHEV = `<span class="go">${ico("chev", 18)}</span>`;
+const CHECK = `<span class="ck">${ico("check", 22)}</span>`;
+// Each team's row icon (decoration only).
+const TEAM_ICON = { greeter: "smile", usher: "map", hospitality: "cup", parking: "park", prep: "tool", coach: "compass", ms: "star", admin: "clip" };
+const initials = n => String(n || "").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
 
 // ---------- talking to the script ----------
 
-async function call(params) {
-  const url = API + "?" + new URLSearchParams(params).toString();
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+/** Reads go through here. Each try gives up after about 10 seconds; opts.onTry(n) lets the page say "Try 2 of 5". */
+async function call(params, opts = {}) {
+  const url = API + "?" + new URLSearchParams(params).toString(), tries = opts.tries || 2, kick = opts.kick || {};
+  for (let n = 1; n <= tries; n++) {
+    if (opts.onTry) opts.onTry(n);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT_MS);
+    kick.now = () => ctl.abort();   // Try Again stops waiting on a slow try and starts the next one now
     try {
       const res = await fetch(url, { signal: ctl.signal });
       clearTimeout(timer);
       return await res.json();
     } catch (e) {
       clearTimeout(timer);
-      if (attempt === 1) return { ok: false, code: "network", message: "Couldn’t reach the server. Check your connection and try again." };
     }
+    if (n < tries) await pause(RETRY_MS, kick);
   }
+  return { ok: false, code: "network", message: "Couldn’t reach the server. Check your connection and try again." };
 }
 
-/** Saves go once, never retried: a retry after a save that did land would be refused as someone else's change. */
+/** Saves go once, never retried on their own: a retry after a save that did land would be refused as someone else's
+ *  change. The page retries only when the person taps Try Again, and checks first whether the save landed after all. */
 async function send(body) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
   try {
@@ -261,31 +360,83 @@ async function send(body) {
     return await res.json();
   } catch (e) {
     clearTimeout(timer);
-    return { ok: false, code: "network", message: "Couldn’t reach the server. Your choices are still here; try Save again." };
+    return { ok: false, code: "network", message: "Couldn’t reach the server." };
   }
+}
+
+// ---------- the copy on this phone ----------
+
+/** Keeps the last good weekend so a weak signal shows something, marked old. Decline and absence reasons (and staff's
+ *  Can't Do reasons) are taken out first: they stay on the server and only show while the page is online. */
+function saveCache() {
+  try {
+    const d = JSON.parse(JSON.stringify(S.d));
+    d.services.forEach(s => s.teams.forEach(t => { t.people.forEach(p => { p.reason = ""; }); t.requests.forEach(r => { r.reason = ""; }); }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: S.at, d }));
+  } catch (e) { /* private browsing or storage full: the page still works, just without an offline copy */ }
+}
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (!c || !c.d || Date.now() - c.at > 3 * 86400000) return null;   // older than a few days isn't worth showing
+    if (c.d.weekend !== (S.weekend || c.d.weekends[0])) return null;   // only the weekend being asked for
+    return c;
+  } catch (e) { return null; }
+}
+/** Choices not yet saved survive a reload here. Each holds an opaque ref and a shown name, never a reason. */
+function keepJobs() {
+  try { localStorage.setItem(JOBS_KEY, JSON.stringify(S.jobs.map(j => ({ ...j, state: j.state === "queued" || j.state === "saving" ? "failed" : j.state })))); }
+  catch (e) { /* see saveCache */ }
+}
+function restoreJobs() {
+  try { S.jobs = (JSON.parse(localStorage.getItem(JOBS_KEY) || "[]") || []).map(j => ({ ...j, state: "failed" })); }
+  catch (e) { S.jobs = []; }
+}
+
+/** Takes a fresh weekend from the script (a load, a save or a request). */
+function setData(r) {
+  S.d = r; S.at = Date.now(); S.offline = false; S.cached = false;
+  saveCache(); pick(); prune();
 }
 
 async function load(quiet) {
   if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
   if (S.busy) return;
   S.busy = true;
-  if (!quiet) $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading this weekend…</div>`;
+  const gen = S.gen;
+  // First load: show the last copy at once (marked old) while the fresh one comes.
+  if (!S.d) {
+    const c = readCache();
+    if (c) { S.d = c.d; S.at = c.at; S.cached = true; pick(); prune(); render(); }
+    else $("main").innerHTML = loading(1);
+  }
+  renderBanner();
   const params = { route: "weekend", campus: CAMPUS, k: TOKEN };
   if (S.weekend) params.weekend = S.weekend;
-  const r = await call(params);
-  S.busy = false;
+  const r = await call(params, { tries: TRIES, kick: S.kick, onTry: n => {
+    S.trying = n;
+    if (!S.d) $("main").innerHTML = loading(n);
+    renderBanner();
+  } });
+  S.busy = false; S.trying = 0;
   // An admin volunteer's link belongs on Rock Requests.
   if (!r.ok && r.code === "role" && r.page === "requests") { location.replace("requests.html" + location.search); return; }
   if (!r.ok) {
-    // A refresh that fails keeps what's on screen and says how old it is.
-    if (quiet && S.d && r.code === "network") { S.stale = true; renderFoot(); return; }
+    // No signal but something on screen: keep it, and say how old it is at the top.
+    if (S.d && r.code === "network") { S.offline = true; renderBanner(); renderBar(); return; }
     return fatal(r.message || "This weekend couldn’t be loaded.", r.code === "network");
   }
-  S.d = r; S.at = Date.now(); S.stale = false;
-  pick();
-  prune();
+  // A save that finished while this was loading brought newer data than this; keep the newer copy.
+  if (gen !== S.gen) { renderBanner(); return; }
+  setData(r);
   render();
   if (quiet) say("Updated.");
+  run();
+}
+
+function loading(n) {
+  if (n < 2) return `<div class="center"><div class="spin"></div>Loading this weekend…</div>`;
+  return `<div class="center"><div class="spin"></div><p>Still trying. Your signal may be slow. Try ${n} of ${TRIES}</p><button class="btn" data-act="kick">Try Again</button></div>`;
 }
 
 /** Keeps the service and team in the address if this link covers them; otherwise starts from the link's own. */
@@ -308,32 +459,37 @@ function address() {
 }
 
 function fatal(text, retry) {
-  $("nav").hidden = true; $("foot").hidden = true;
+  $("nav").hidden = true; $("banner").hidden = true;
   $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
-  S.draft = {}; S.udraft = {}; S.last = null; S.note = ""; closeSheet(true); renderBar();
+  closeSheet(true); renderBar();
 }
 
 // ---------- what's on screen ----------
 
-// Drawn inline so the arrows show even when the icon font hasn't loaded.
-const SVG = d => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const CHEV = `<span class="go">${SVG('<path d="M6 3l5 5-5 5"/>')}</span>`;
-const BACK = SVG('<path d="M10 3L5 8l5 5"/>');
-const CLOSE = SVG('<path d="M4 4l8 8M12 4l-8 8"/>');
-// Font Awesome icons for each team's row (decoration only).
-const TEAM_ICON = { greeter: "fa-regular fa-hand", usher: "fa-regular fa-map", hospitality: "fa-solid fa-mug-hot", parking: "fa-solid fa-car-side",
-  prep: "fa-solid fa-screwdriver-wrench", coach: "fa-regular fa-compass", ms: "fa-regular fa-star", admin: "fa-regular fa-clipboard" };
-const initials = n => String(n || "").split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+/** A person's name as this link may see it: students are "Student 1", "Student 2" (in roster order) for anyone but staff. */
+function shown(t, p) {
+  if (!p.student || staff()) return p.name;
+  let n = 0;
+  for (const q of t.people) { if (q.student) n++; if (q === p) break; }
+  return "Student " + n;
+}
+function tally(t) {
+  const c = { confirmed: 0, pending: 0, declined: 0, away: 0, open: 0 };
+  t.people.forEach(p => { c[{ "Confirmed": "confirmed", "No Response": "pending", "Declined": "declined", "Scheduled Absence": "away", "Open": "open" }[p.status] || "declined"]++; });
+  return c;
+}
 
-function stats(c, need) {
-  const one = (n, label, cls) => `<div class="stat"><b class="${cls}">${n}</b><span>${esc(label)}</span></div>`;
-  return `<div class="stats" role="group" aria-label="Counts">${one(c.confirmed, need ? "of " + need + " Confirmed" : "Confirmed", c.confirmed ? "on" : "")}`
-    + `${one(c.pending, "No Response", c.pending ? "on" : "")}${one(c.out, "Out", c.out ? "on" : "")}${one(c.open, "Open", c.open ? "bad" : "")}</div>`;
+/** Coach home's stat card. Four columns fit at 375px with 13px labels; "Declined" counts declined and away together
+ *  (the team page splits them), and the screen reader text says so. "Out" isn't one of our status words. */
+function stats(c) {
+  const one = (n, label, sr) => `<div class="stat"><b class="${n ? "on" : ""}" aria-hidden="true">${n}</b><span aria-hidden="true">${esc(label)}</span><span class="sr">${esc(sr)}</span></div>`;
+  return `<div class="stats" role="group" aria-label="Counts">${one(c.confirmed, "Confirmed", c.confirmed + " confirmed")}${one(c.pending, "No Response", c.pending + " no response")}`
+    + `${one(c.declined + c.away, "Declined", (c.declined + c.away) + " declined or away")}${one(c.open, "Unfilled", c.open + " unfilled")}</div>`;
 }
 
 function render() {
   const d = S.d, me = d.me, svc = cur(), team = svc && S.team ? svc.teams.find(t => t.id === S.team) : null;
-  const week = d.weekend ? "Weekend of " + weekendLabel(d.weekend) : "No roster yet";
+  const week = d.weekend ? "Weekend of " + weekendLabel(d.weekend) : "No roster yet", age = rosterAge();
   $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
   document.title = (team ? team.name : svc ? svcLong(svc) : "Weekend Teams") + " · Host Team";
 
@@ -342,23 +498,36 @@ function render() {
   nav.hidden = !(me.role === "Staff" && d.services.length > 1 && !team);
   if (!nav.hidden) nav.innerHTML = d.services.map(s => `<button class="chip" data-svc="${esc(s.id)}" aria-pressed="${s.id === S.svc}">${esc(svcShort(s))}</button>`).join("");
 
-  // The person's initials sit where the app shows your photo; a round back button returns to All Teams.
-  $("avatar").hidden = false; $("avatar").textContent = initials(me.name); $("avatar").title = me.name;
-  $("topL").innerHTML = team && me.role !== "Leader" ? `<button class="circle" data-act="back" aria-label="All Teams">${BACK}</button>` : "";
+  // The person's initials sit where the app shows your photo and open "Your link"; a round back button returns to All Teams.
+  const av = $("avatar");
+  av.hidden = false; av.textContent = initials(me.name); av.setAttribute("aria-label", "Your link: " + me.name);
+  $("topL").innerHTML = team && me.role !== "Leader" ? `<button class="circle" data-act="back" aria-label="All Teams">${ico("back", 22)}</button>` : "";
   $("dot").hidden = false;
-  if (!svc) { $("title").textContent = "Weekend Teams"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderFoot(); return; }
+  if (!svc) { $("title").textContent = "Weekend Teams"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderBanner(); renderBar(); return; }
   if (team) {
     $("title").textContent = team.name;
-    $("who").textContent = svcLong(svc) + " · " + week;
-    $("main").innerHTML = weeks() + teamView(team, me);
+    $("who").textContent = [svcLong(svc), week, age].filter(Boolean).join(" · ");
+    $("main").innerHTML = weeks() + teamView(svc, team);
   } else {
     $("title").textContent = svcLong(svc);
-    $("who").textContent = week;
+    $("who").textContent = [week, age].filter(Boolean).join(" · ");
     $("main").innerHTML = weeks() + listView(svc, d);
   }
-  renderFoot();
+  renderBanner();
   renderBar();
   if (S.sheet) drawSheet();
+}
+
+/** Stale or offline notice at the top. Hidden while fresh, so "Last updated" only shows when it matters. */
+function renderBanner() {
+  const b = $("banner");
+  let text = "", btn = "";
+  const old = S.d ? "Showing " + whenWords(S.at) + "." : "";
+  if (S.d && S.trying >= 2) { text = `Still trying. Your signal may be slow. Try ${S.trying} of ${TRIES}` + (S.cached ? ". " + old : ""); btn = `<button class="btn" data-act="kick">Try Again</button>`; }
+  else if (S.d && S.offline) { text = "Offline. " + old; btn = `<button class="btn" data-act="retry">Try Again</button>`; }
+  else if (S.d && S.cached) text = old + " Updating…";
+  b.hidden = !text;
+  b.innerHTML = text ? `<span>${esc(text)}</span>${btn}` : "";
 }
 
 /** When a later weekend's roster is in too, chips to switch between them. */
@@ -369,94 +538,175 @@ function weeks() {
 }
 
 function countLine(c) {
-  return [plural(c.confirmed, "confirmed", "confirmed"), c.pending && c.pending + " no response", c.out && c.out + " out", c.open && plural(c.open, "open spot", "open spots")].filter(Boolean).join(" · ");
+  return [c.confirmed + " confirmed", c.pending && c.pending + " no response", c.declined && c.declined + " declined", c.away && c.away + " away", c.open && c.open + " unfilled"].filter(Boolean).join(" · ");
+}
+
+/** "4 to place · 4 short": the real picture for a team. Red only for the short part, and only when it's really short. */
+function planLine(svc, t, long) {
+  if (!S.d.weekend || !t.positions.length) return "";
+  const pl = planOf(svc, t), parts = [];
+  if (pl.unplaced.length) parts.push(esc(pl.unplaced.length + " to place"));
+  if (pl.shortTotal) parts.push(`<span class="red">${esc(pl.shortTotal + (long ? " Must Fill short" : " short"))}</span>`);
+  if (!parts.length && t.people.some(placeable)) parts.push("Everyone has a spot");
+  return parts.join(" · ");
 }
 
 function listView(svc, d) {
   if (!d.weekend) return `<p class="lead">There’s no roster for an upcoming weekend yet. Host Team staff bring it in from Rock each week.</p>`;
   if (!svc.teams.length) return `<p class="lead">Nobody is scheduled at this service this weekend.</p>`;
-  const all = svc.teams.reduce((a, t) => { a.confirmed += t.counts.confirmed; a.pending += t.counts.pending; a.out += t.counts.out; a.open += t.counts.open; return a; }, { confirmed: 0, pending: 0, out: 0, open: 0 });
-  let h = svc.huddle ? `<div class="sc"><span class="scb"><i class="fa-regular fa-clock" aria-hidden="true"></i>Huddle ${esc(svc.huddle)}</span></div>` : "";
+  const all = svc.teams.map(tally).reduce((a, c) => { Object.keys(a).forEach(k => { a[k] += c[k]; }); return a; }, { confirmed: 0, pending: 0, declined: 0, away: 0, open: 0 });
+  // Huddle time is information, not a button, so it's a plain line.
+  let h = svc.huddle ? `<p class="info">${ico("clock", 18)}Huddle ${esc(svc.huddle)}</p>` : "";
   h += stats(all) + `<h2>Teams</h2><ul class="teams">`;
   svc.teams.forEach(t => {
-    const c = t.counts, need = t.needed === "" ? null : Number(t.needed);
-    const n = need ? `<span class="n${c.confirmed < need ? " short" : ""}">${c.confirmed} of ${need}</span>` : "";
-    const left = d.weekend ? toPlace(svc, t) : 0;
-    const mf = left ? `<span class="mf">${esc(plural(left, "Must Fill spot", "Must Fill spots"))} to place</span>` : "";
-    h += `<li><button data-team="${esc(t.id)}"><span class="ic"><i class="${TEAM_ICON[t.id] || "fa-solid fa-people-group"}" aria-hidden="true"></i></span><span class="t"><b>${esc(t.name)}</b><span>${esc(countLine(c))}</span>${mf}</span>${n}${CHEV}</button></li>`;
+    const c = tally(t), need = t.needed === "" ? null : Number(t.needed), plan = planLine(svc, t, false);
+    const n = need ? `<span class="n" aria-label="${c.confirmed} confirmed of ${need} needed">${c.confirmed} of ${need}</span>` : "";
+    h += `<li><button data-team="${esc(t.id)}"><span class="ic">${ico(TEAM_ICON[t.id] || "users", 22)}</span><span class="t"><b>${esc(t.name)}</b><span>${esc(countLine(c))}</span>`
+      + `${plan ? `<span class="plan">${plan}</span>` : ""}</span>${n}${CHEV}</button></li>`;
   });
   return h + `</ul>`;
 }
 
-function teamView(t, me) {
-  const c = t.counts, need = t.needed === "" ? null : Number(t.needed);
-  const svc = cur(), canPlace = !!(S.d.weekend && t.positions.length);
-  let h = S.d.weekend ? `<div class="sc"><button class="scb" data-act="fill"><i class="fa-regular fa-user" aria-hidden="true"></i>Who Could Fill This?</button></div>` : "";
-  h += stats(c, need);
-  if (t.requests.length) h += requestsView(t);
-  if (canPlace) h += positionsView(svc, t);
+function teamView(svc, t) {
+  const need = t.needed === "" ? null : Number(t.needed), canPlace = !!(S.d.weekend && t.positions.length);
+  let h = "";
+  // 1. The summary line, then the shortcuts: requests to staff (a pill that opens them) and Who Could Fill This?
+  const plan = canPlace ? planLine(svc, t, true) : "";
+  if (plan) h += `<p class="sum">${plan}</p>`;
+  const open = t.requests.filter(r => r.status === "Open").length;
+  let pills = "";
+  if (open) pills += `<button class="scb wait" data-act="reqs">${ico("clock", 18)}${esc(open + " waiting on staff")}</button>`;
+  else if (t.requests.length) pills += `<button class="scb" data-act="reqs">${esc(plural(t.requests.length, "Request", "Requests"))} Handled</button>`;
+  if (S.d.weekend) pills += `<button class="scb" data-act="fill">${ico("userplus", 20)}Who Could Fill This?</button>`;
+  if (pills) h += `<div class="sc">${pills}</div>`;
+  // 2. Spots.
+  if (canPlace) h += spotsView(svc, t);
   if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>`;
-  GROUPS.forEach(([status, label]) => {
+  // 3. People: Confirmed (with their spot), No Response, then the rest grouped smaller at the end.
+  let noted = false;
+  const studentNote = list => {
+    if (noted || staff() || !list.some(p => p.student)) return "";
+    noted = true;
+    return `<p class="note">Students’ names stay with Host Team staff.</p>`;
+  };
+  [["Confirmed", "Confirmed"], ["No Response", "No Response"]].forEach(([status, label]) => {
     const ps = t.people.filter(p => p.status === status);
     if (!ps.length) return;
-    h += `<h2>${esc(label)}<small>${ps.length}</small></h2><ul class="people">`;
-    ps.forEach(p => {
-      if (status === "Open") { h += `<li><span class="nm open">Open spot</span></li>`; return; }
-      const pills = (p.leader ? `<span class="pill ldr">Leader</span>` : "") + (p.student && p.name !== "Student" ? `<span class="pill stu">Student</span>` : "") + (p.renewal ? `<span class="pill due">Renewal due</span>` : "");
-      if (canPlace && placeable(p)) {
-        const id = at(svc, t, p), pos = t.positions.find(x => x.id === id), u = usualOf(svc, t, p), upos = t.positions.find(x => x.id === u);
-        const mine = !!(S.draft[dkey(svc, t, p)] || S.udraft[dkey(svc, t, p)]);
-        const where = pos ? pos.name + (u === id ? " · Usual spot" : "") : "Not placed yet" + (upos ? " · Usually " + upos.name : "");
-        h += `<li class="tap"><button class="row" data-person="${esc(p.ref)}"><span class="tx"><span class="nm">${esc(p.name)}${pills}${p.ask ? `<span class="pill wait">${esc(ASK[p.ask])}: waiting on staff</span>` : ""}</span>`
-          + `<span class="at${pos ? "" : " none"}">${esc(where)}${mine ? " · Not saved" : ""}</span></span>${CHEV}</button></li>`;
-        return;
-      }
-      h += `<li><span class="nm">${esc(p.name)}${pills}${p.ask ? `<span class="pill wait">${esc(ASK[p.ask])}: waiting on staff</span>` : ""}</span>${p.reason ? `<span class="why">${esc(p.reason)}</span>` : ""}</li>`;
-    });
-    h += `</ul>`;
+    const count = status === "Confirmed" && need ? ps.length + " of " + need : String(ps.length);
+    h += `<h2>${esc(label)}<small>${esc(count)}</small></h2><ul class="people">${ps.map(p => personRow(svc, t, p, canPlace)).join("")}</ul>` + studentNote(ps);
   });
-  if (t.people.some(p => p.renewal)) h += `<p class="note">Renewal due: their background check needs renewing soon. A friendly reminder in person helps.</p>`;
-  if (me.role !== "Staff" && t.people.some(p => p.student)) h += `<p class="note">Students’ names stay with Host Team staff.</p>`;
-  if (canPlace && t.people.some(placeable)) h += `<p class="note">Tap a position to fill it, or a name to move one person. Nothing saves until you tap Save.</p>`;
+  const rest = t.people.filter(p => p.status !== "Confirmed" && p.status !== "No Response");
+  if (rest.length) {
+    const words = [...new Set(rest.map(p => WORD[p.status] || p.status))];
+    const title = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0];
+    h += `<h3 class="minor">${esc(title)}<small>${rest.length}</small></h3><ul class="people small">${rest.map(p => outRow(svc, t, p)).join("")}</ul>` + studentNote(rest);
+  }
   return h;
 }
 
-// ---------- Rock Requests ----------
-
-const ASK = { Add: "Add", Move: "Move", Remove: "Take off" };
-function askLine(r) {
-  return r.kind === "Add" ? "Add " + r.name + " in Rock" : r.kind === "Move" ? "Move " + r.name + " to " + r.to : "Take " + r.name + " off this weekend";
+function pillsOf(t, p) {
+  return (p.leader ? `<span class="pill ldr">Leader</span>` : "") + (p.student ? `<span class="pill stu">Student</span>` : "")
+    + (p.renewal ? `<span class="pill due">Renewal due</span>` : "") + (p.ask ? `<span class="pill wait">${esc(ASK[p.ask])}: waiting on staff</span>` : "");
 }
 
-function requestsView(t) {
-  let h = `<h2>Rock Requests<small>${t.requests.filter(r => r.status === "Open").length} waiting</small></h2><ul class="reqs">`;
+function personRow(svc, t, p, canPlace) {
+  const name = esc(shown(t, p));
+  if (!(canPlace && placeable(p))) {
+    // Nothing to place: a plain row. Its Renewal due pill explains itself on a tap.
+    const pills = pillsOf(t, p).replace(`<span class="pill due">Renewal due</span>`, `<button class="pill due" data-info="renewal">Renewal due</button>`);
+    return `<li class="plain"><span class="nm">${name}${pills}</span></li>`;
+  }
+  const id = at(svc, t, p), pos = t.positions.find(x => x.id === id), u = usualOf(svc, t, p), upos = t.positions.find(x => x.id === u);
+  // Show the exception, not the default: the spot when placed, "Usually X" when they have one, otherwise nothing.
+  const where = pos ? pos.name + (u === id ? " · Usual spot" : "") : upos ? "Usually " + upos.name : "";
+  return `<li><button class="row" data-person="${esc(p.ref)}"><span class="tx"><span class="nm">${name}${pillsOf(t, p)}</span>`
+    + `${where ? `<span class="at${pos ? "" : " none"}">${esc(where)}</span>` : ""}</span>${CHEV}</button>${statusLine(dkey(svc, t, p))}</li>`;
+}
+
+/** Declined, Away and Unfilled rows. Reasons open on a tap (never printed on the list); Unfilled opens Who Could Fill. */
+function outRow(svc, t, p) {
+  const word = WORD[p.status] || p.status;
+  if (p.status === "Open") {
+    return `<li><button class="row" data-act="fill"><span class="tx"><span class="nm empty">Unfilled</span></span><span class="stw">Who Could Fill This?</span>${CHEV}</button></li>`;
+  }
+  const name = esc(shown(t, p));
+  if (p.ref && (p.reason || p.renewal)) {
+    return `<li><button class="row" data-why="${esc(p.ref)}"><span class="tx"><span class="nm">${name}${pillsOf(t, p)}</span></span><span class="stw">${esc(word)}</span>${CHEV}</button></li>`;
+  }
+  return `<li class="plain"><span class="line"><span class="nm">${name}${pillsOf(t, p)}</span><span class="stw">${esc(word)}</span></span></li>`;
+}
+
+/** Under a row that just changed: Saving, Saved with Undo, or Didn't save with Try Again. */
+function statusLine(key) {
+  const js = jobsOf(key), L = S.last && S.last.key === key ? S.last : null;
+  if (js.some(j => j.state === "failed")) return `<div class="st bad" role="alert">Didn’t save. Check your signal.<button class="btn" data-act="retry-save">Try Again</button></div>`;
+  if (L && L.undoing) return `<div class="st wait">Undoing…</div>`;
+  if (js.length) return `<div class="st wait">Saving…</div>`;
+  if (L && L.undone) return `<div class="st">Undone.</div>`;
+  if (L) return `<div class="st">Saved.<button class="btn" data-act="undo">Undo</button></div>`;
+  return "";
+}
+
+// ---------- requests to staff ----------
+
+const ASK = { Add: "Add", Move: "Move", Remove: "Remove" };
+const ASK_WAIT = { Add: "Waiting on staff to add them.", Move: "Waiting on staff to move them.", Remove: "Waiting on staff to remove them from this weekend." };
+function askLine(r) {
+  return r.kind === "Add" ? "Add " + r.name : r.kind === "Move" ? "Move " + r.name + " to " + r.to : "Remove " + r.name + " from this weekend";
+}
+
+function reqsSheet(t) {
+  const sh = S.sheet;
+  if (!t.requests.length) return `<p class="why">No requests to staff this weekend.</p>`;
+  let h = `<ul class="reqs">`;
   t.requests.forEach(r => {
     const pill = r.status === "Open" ? `<span class="pill wait">Waiting on staff</span>` : r.status === "Done" ? `<span class="pill ok">Done</span>` : `<span class="pill bad">Can’t Do</span>`;
     const sub = r.status === "Open" ? "Asked by " + r.by : r.status === "Done" ? "Done by " + r.handledBy : r.reason;
-    h += `<li><span class="tx"><b>${esc(askLine(r))}</b><span>${esc(sub)}</span>${r.note ? `<span>Note: ${esc(r.note)}</span>` : ""}</span>${pill}`
-      + `${r.status === "Open" && r.mine ? `<button class="btn" data-take="${esc(r.id)}">Take Back</button>` : ""}</li>`;
+    // Take Back confirms in place (the page may run where alert and confirm are blocked).
+    const take = r.status !== "Open" || !r.mine ? "" : sh.confirm === r.id
+      ? `<button class="btn danger" data-act="take-yes" data-id="${esc(r.id)}"${sh.sending ? " disabled" : ""}>${sh.sending ? "Taking Back…" : "Yes, Take Back"}</button><button class="btn" data-act="take-no">Keep</button>`
+      : `<button class="btn" data-take="${esc(r.id)}">Take Back</button>`;
+    h += `<li><span class="tx"><b>${esc(askLine(r))}</b>${sub ? `<span>${esc(sub)}</span>` : ""}${r.note ? `<span>Note: ${esc(r.note)}</span>` : ""}</span><span class="ra">${pill}${take}</span></li>`;
   });
-  return h + `</ul>`;
+  h += `</ul>`;
+  if (sh.err) h += `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
+  return h;
 }
 
 async function sendAsk() {
   const sh = S.sheet, here = sheetTeam();
-  if (!sh || !here || sh.sending) return;
+  if (!sh || !here || sh.sending || !sh.ask) return;
   const a = sh.ask;
-  if (a && a.kind === "Move" && !sh.to) { sh.err = "Pick the service they should move to."; drawSheet(); return; }
+  if (a.kind === "Move" && !sh.to) { sh.err = "Pick the service they should move to."; drawSheet(); return; }
   sh.sending = true; sh.err = ""; drawSheet();
-  const body = a ? { route: "ask", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, service: here.svc.id, team: here.t.id, kind: a.kind, ref: a.ref, toService: sh.to || "", note: sh.note || "" }
-    : { route: "ask", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, cancel: sh.take };
-  const r = await send(body);
-  if (!S.sheet || S.sheet !== sh) return;
+  const r = await send({ route: "ask", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, service: here.svc.id, team: here.t.id, kind: a.kind, ref: a.ref, toService: sh.to || "", note: sh.note || "" });
+  if (S.sheet !== sh) return;
   sh.sending = false;
   if (!r.ok) { sh.err = r.message || "That didn’t send. Try again."; drawSheet(); return; }
-  S.d = r; S.at = Date.now();
-  pick(); prune();
-  S.note = a ? "Sent to staff. It shows as waiting on staff until it’s done." : "Request taken back."; S.noteBad = false;
-  closeSheet(); say(S.note);
+  S.gen++; setData(r);
+  note("Sent to staff. It shows as waiting on staff until it’s done.");
+  closeSheet();
+}
+
+async function sendTake(id) {
+  const sh = S.sheet;
+  if (!sh || sh.sending) return;
+  sh.sending = true; sh.err = ""; drawSheet();
+  const r = await send({ route: "ask", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, cancel: id });
+  if (S.sheet !== sh) return;
+  sh.sending = false; sh.confirm = "";
+  if (!r.ok) { sh.err = r.message || "That didn’t go through. Try again."; drawSheet(); return; }
+  S.gen++; setData(r);
+  note("Request taken back.");
+  render();
+}
+
+/** A short page-wide note in the floating bar that goes away on its own. */
+function note(text, bad) {
+  S.note = text; S.noteBad = !!bad; say(text);
   clearTimeout(S.noteTimer);
-  S.noteTimer = setTimeout(() => { if (!pending() && !S.last) { S.note = ""; renderBar(); } }, 6000);
+  S.noteTimer = setTimeout(() => { if (S.note === text) { S.note = ""; S.noteBad = false; renderBar(); } }, bad ? 12000 : 6000);
+  renderBar();
 }
 
 async function loadFill(sh) {
@@ -464,21 +714,23 @@ async function loadFill(sh) {
   const r = await call({ route: "couldFill", campus: CAMPUS, k: TOKEN, service: here.svc.id, team: here.t.id, weekend: S.d.weekend });
   if (S.sheet !== sh) return;
   sh.loading = false;
-  if (!r.ok) sh.err = r.message || "That list couldn’t be loaded.";
+  if (!r.ok) sh.err = r.code === "network" ? "Couldn’t load the list. Check your signal and try again." : r.message || "That list couldn’t be loaded.";
   else { sh.list = r.people; sh.total = r.total; }
   drawSheet();
 }
 
 function fillSheet(t) {
   const sh = S.sheet;
-  let body = `<p class="why">${esc(t.name)} team members who aren’t scheduled this weekend. People who usually serve this service come first, then whoever served most recently. Pick someone to ask staff to add them in Rock.</p>`;
+  let body = `<p class="why">${esc(t.name)} team members not scheduled this weekend, regulars at this service first. Pick one to ask staff to add them.</p>`;
   if (sh.loading) return body + `<div class="center" style="padding:20px"><div class="spin"></div>Looking…</div>`;
-  if (sh.err) return body + `<p class="sh-err">${esc(sh.err)}</p>`;
+  if (sh.err) return body + `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
   if (!sh.list.length) return body + `<p class="why">Everyone on ${esc(t.name)} is already scheduled this weekend.</p>`;
   body += `<ul class="opts">`;
   sh.list.forEach(p => {
-    const sub = [p.prefers ? "Usually serves this service" : "", p.last ? "Last served " + stamp(p.last) : "", p.asked ? "Already asked: waiting on staff" : ""].filter(Boolean).join(" · ");
-    body += `<li><button class="opt" data-add="${esc(p.ref)}"${p.asked ? " disabled" : ""}><span class="tx"><b>${esc(p.name)}${p.student ? ` <span class="pill stu">Student</span>` : ""}</b><span>${esc(sub)}</span></span></button></li>`;
+    const sub = [p.prefers ? "Usually serves this service" : "", p.last ? "Last served " + stamp(p.last) : ""].filter(Boolean).join(" · ");
+    const inner = `<span class="tx"><b>${esc(p.name)}${p.student ? `<span class="pill stu">Student</span>` : ""}${p.asked ? `<span class="pill wait">Waiting on staff</span>` : ""}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>`;
+    // Already asked: full-strength text with the Waiting on staff pill, just not tappable.
+    body += p.asked ? `<li><div class="opt">${inner}</div></li>` : `<li><button class="opt" data-add="${esc(p.ref)}">${inner}${CHEV}</button></li>`;
   });
   body += `</ul>`;
   if (sh.total > sh.list.length) body += `<p class="why">Showing ${sh.list.length} of ${sh.total}.</p>`;
@@ -487,41 +739,52 @@ function fillSheet(t) {
 
 function askSheet() {
   const sh = S.sheet, a = sh.ask;
-  let body = `<p class="why">Staff make the change in Rock. You’ll see it here as waiting on staff until it’s done.</p>`;
+  let body = `<p class="why">${a.kind === "Remove" ? "Staff take them off this weekend’s roster in Rock." : a.kind === "Move" ? "Staff move them to another service in Rock." : "Staff add them to this weekend in Rock."} It shows here as waiting on staff until it’s done.</p>`;
   if (a.kind === "Move") {
     const opts = S.d.allServices.filter(x => x.id !== S.svc);
-    body += `<label class="lbl" id="toLbl">Move to</label><div class="chips" role="group" aria-labelledby="toLbl">${opts.map(x => `<button class="chip" data-tosvc="${esc(x.id)}" aria-pressed="${sh.to === x.id}">${esc(x.day.slice(0, 3) + " " + x.time)}</button>`).join("")}</div>`;
+    body += `<label class="lbl" id="toLbl">Move to</label><div class="chips" role="group" aria-labelledby="toLbl">${opts.map(x => `<button class="chip" data-tosvc="${esc(x.id)}" aria-pressed="${sh.to === x.id}">${esc(svcShort(x))}</button>`).join("")}</div>`;
   }
-  body += `<label class="lbl" for="askNote">Note for staff (optional)</label><textarea id="askNote" maxlength="200" placeholder="${a.kind === "Add" ? "Can cover LifeKids Entrance" : a.kind === "Move" ? "Wants to serve with their family at 11:30" : "Traveling that weekend"}">${esc(sh.note || "")}</textarea>`;
+  body += `<label class="lbl" for="askNote">Note for staff (optional)</label><textarea id="askNote" maxlength="200">${esc(sh.note || "")}</textarea>`;
   if (sh.err) body += `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
-  body += `<div class="fillrow"><button class="btn main" data-act="send"${sh.sending ? " disabled" : ""}>${sh.sending ? "Sending…" : "Send to Staff"}</button></div>`;
   return body;
-}
-
-function takeSheet(t) {
-  const sh = S.sheet, r = t.requests.find(x => x.id === sh.take);
-  if (!r) return `<p class="why">That request isn’t waiting anymore.</p>`;
-  return `<p class="why">${esc(askLine(r))}. Taking it back tells staff they don’t need to do it.</p>${sh.err ? `<p class="sh-err" role="alert">${esc(sh.err)}</p>` : ""}`
-    + `<div class="fillrow"><button class="btn main" data-act="send"${sh.sending ? " disabled" : ""}>${sh.sending ? "Taking Back…" : "Take Back Request"}</button></div>`;
 }
 
 // ---------- placing ----------
 
 const placeable = p => !!p.ref && (p.status === "Confirmed" || p.status === "No Response");
 const dkey = (svc, t, p) => svc.id + "|" + t.id + "|" + p.ref;
-/** Where a person is now, counting unsaved choices. A position that was turned off counts as not placed. */
+const jkey = j => j.service + "|" + j.team + "|" + j.ref;
+/** Choices for this person (this weekend) not yet confirmed by the script. */
+function jobsOf(key, kind) { return S.jobs.filter(j => S.d && j.weekend === S.d.weekend && jkey(j) === key && (!kind || j.kind === kind)); }
+/** Where a person is now, counting choices still saving. A position that was turned off counts as not placed. */
 function at(svc, t, p) {
-  const d = S.draft[dkey(svc, t, p)], id = d ? d.to : p.position;
+  const js = jobsOf(dkey(svc, t, p), "place"), id = js.length ? js[js.length - 1].to : p.position;
+  return t.positions.some(x => x.id === id) ? id : "";
+}
+/** A person's usual spot, counting choices still saving; "" if none (or it was turned off). */
+function usualOf(svc, t, p) {
+  const js = jobsOf(dkey(svc, t, p), "usual"), id = js.length ? js[js.length - 1].to : p.usual;
   return t.positions.some(x => x.id === id) ? id : "";
 }
 function inPos(svc, t, id, except) { return t.people.filter(p => placeable(p) && p.ref !== except && at(svc, t, p) === id); }
 /** Must Fill positions under their minimum, leaving one person out (the one being moved). */
 function shortMust(svc, t, except) { return t.positions.filter(x => x.priority === "Must Fill" && x.min > 0 && inPos(svc, t, x.id, except).length < x.min); }
-function toPlace(svc, t) { return t.positions.reduce((n, x) => n + (x.priority === "Must Fill" ? Math.max(0, x.min - inPos(svc, t, x.id).length) : 0), 0); }
-/** A person's usual spot, counting unsaved choices; "" if none (or it was turned off). */
-function usualOf(svc, t, p) {
-  const d = S.udraft[dkey(svc, t, p)], id = d ? d.to : p.usual;
-  return t.positions.some(x => x.id === id) ? id : "";
+
+/**
+ * The placing picture: who's still unplaced, and which Must Fill spots stay short even if every one of them were placed.
+ * Only those get red (Design_Rules 4): "not done yet" on a Friday isn't a problem. Students can only fill spots open to
+ * students, so they're counted toward those first; everyone else can go anywhere. When the team is short, the spots
+ * left over are the ones lowest in the Settings order, so the red lands on the same rows each time.
+ */
+function planOf(svc, t) {
+  const unplaced = t.people.filter(p => placeable(p) && !at(svc, t, p));
+  const must = t.positions.filter(x => x.priority === "Must Fill" && x.min > 0);
+  const open = new Map(must.map(x => [x.id, Math.max(0, x.min - inPos(svc, t, x.id).length)]));
+  let stu = unplaced.filter(p => p.student).length, rest = unplaced.length - stu;
+  must.forEach(x => { if (x.students) { const k = Math.min(stu, open.get(x.id)); stu -= k; open.set(x.id, open.get(x.id) - k); } });
+  must.forEach(x => { const k = Math.min(rest, open.get(x.id)); rest -= k; open.set(x.id, open.get(x.id) - k); });
+  const short = new Map([...open].filter(([, n]) => n > 0));
+  return { unplaced, short, shortTotal: [...short.values()].reduce((a, b) => a + b, 0) };
 }
 /** The order spots are listed in: Must Fill spots still short first, then the rest in priority order. */
 function spotOrder(svc, t) {
@@ -532,192 +795,332 @@ function spotOrder(svc, t) {
 function nextSpot(svc, t, from) {
   return spotOrder(svc, t).find(x => x.id !== from && x.min > 0 && inPos(svc, t, x.id).length < x.min);
 }
-function setUsual(svc, t, p, to) {
-  const k = dkey(svc, t, p);
-  if (to === (p.usual || "")) delete S.udraft[k];
-  else S.udraft[k] = { service: svc.id, team: t.id, ref: p.ref, from: p.usual || "", to };
-  S.last = null; S.note = ""; S.reload = false;
-}
+const PRI = { "Must Fill": "must", "Important": "imp", "Nice to Have": "nice" };
+const priPill = x => `<span class="pill pri ${PRI[x.priority] || "imp"}">${esc(x.priority)}</span>`;
 
-function positionsView(svc, t) {
-  const short = new Set(shortMust(svc, t).map(x => x.id));
-  const left = toPlace(svc, t), anyMust = t.positions.some(x => x.priority === "Must Fill" && x.min > 0);
-  const sub = left ? plural(left, "Must Fill spot", "Must Fill spots") + " to place" : anyMust ? "Must Fill spots all placed" : "";
-  let h = `<h2>Positions${sub ? `<small>${esc(sub)}</small>` : ""}</h2><ul class="posl">`;
+function spotsView(svc, t) {
+  const plan = planOf(svc, t);
+  let h = `<h2>Spots</h2><ul class="posl">`;
   spotOrder(svc, t).forEach(x => {
-    const ps = inPos(svc, t, x.id), bad = short.has(x.id);
+    const ps = inPos(svc, t, x.id), red = plan.short.has(x.id);
     const cnt = x.min ? `${ps.length} of ${x.min}` : ps.length ? String(ps.length) : "";
-    const who = ps.length ? ps.map(p => S.draft[dkey(svc, t, p)] ? `<span class="new">${esc(p.name)}</span>` : esc(p.name)).join(", ") : "Tap to place";
+    // A name whose choice is still saving, or didn't save, says so right in the spot.
+    const mark = p => { const js = jobsOf(dkey(svc, t, p)); return js.some(j => j.state === "failed") ? ` <span class="nsv">Not saved</span>` : js.length ? ` <span class="svg">Saving…</span>` : ""; };
+    const who = ps.length ? ps.map(p => esc(shown(t, p)) + mark(p)).join(", ") : "Nobody yet";
     // Usually here but no response yet: the coach can hold the spot or nudge them.
     const waiting = t.people.filter(p => placeable(p) && p.status === "No Response" && !at(svc, t, p) && usualOf(svc, t, p) === x.id);
-    h += `<li${bad ? ` class="short"` : ""}><button class="spot" data-pos="${esc(x.id)}"><span class="tx"><span class="top"><b>${esc(x.name)}</b><span class="pill${bad ? " bad" : ""}">${esc(x.priority)}</span></span>`
+    h += `<li><button class="spot" data-pos="${esc(x.id)}"><span class="tx"><span class="top"><b>${esc(x.name)}</b>${priPill(x)}</span>`
       + `<span class="who${ps.length ? "" : " none"}">${who}</span>`
-      + (waiting.length ? `<span class="hint">Usually here, no response yet: ${esc(waiting.map(p => p.name).join(", "))}</span>` : "")
-      + `</span>${cnt ? `<span class="cnt">${esc(cnt)}</span>` : ""}${CHEV}</button></li>`;
+      + (waiting.length ? `<span class="hint">Usually here, no response yet: ${esc(waiting.map(p => shown(t, p)).join(", "))}</span>` : "")
+      + `</span>${cnt ? `<span class="cnt${red ? " red" : ""}"${red ? ` aria-label="${esc(cnt)}, short"` : ""}>${esc(cnt)}</span>` : ""}${CHEV}</button></li>`;
   });
   return h + `</ul>`;
 }
 
-function choose(svc, t, p, to) {
-  const k = dkey(svc, t, p);
-  if (to === p.position) delete S.draft[k];
-  else S.draft[k] = { service: svc.id, team: t.id, ref: p.ref, from: p.position, to };
-  S.last = null; S.note = ""; S.reload = false;
+/** Queues one placement or usual spot change and starts saving it. Returns false if nothing changes. */
+function queue(kind, svc, t, p, to) {
+  const key = dkey(svc, t, p), js = jobsOf(key, kind);
+  const shownNow = kind === "place" ? at(svc, t, p) : usualOf(svc, t, p);
+  if (to === shownNow) return false;
+  // "from" is what the script last told us (or the choice ahead of this one): the script refuses the save if someone
+  // else has changed it since.
+  const raw = js.length ? js[js.length - 1].to : kind === "place" ? p.position : p.usual || "";
+  const waiting = js.find(j => j.state !== "saving" && !j.undo);
+  if (waiting) {
+    waiting.to = to; waiting.state = "queued";
+    if (waiting.to === waiting.from) S.jobs.splice(S.jobs.indexOf(waiting), 1);
+  } else S.jobs.push({ kind, weekend: S.d.weekend, service: svc.id, team: t.id, ref: p.ref, from: raw, to, name: shown(t, p), state: "queued" });
+  S.last = null;
+  keepJobs(); run();
+  return true;
 }
 
-/** After a reload, drops choices that no longer fit: the person is gone or out, someone else moved them, or the spot was turned off. */
+/** Sends queued choices one at a time, oldest first. */
+async function run() {
+  if (S.working || !S.d) return;
+  const job = S.jobs.find(j => j.state === "queued" && j.weekend === S.d.weekend);
+  if (!job) return;
+  S.working = true; S.gen++; job.state = "saving";
+  keepJobs(); paint();
+  const c = { service: job.service, team: job.team, ref: job.ref, from: job.from, to: job.to };
+  const r = await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: job.weekend, changes: job.kind === "place" ? [c] : [], usual: job.kind === "usual" ? [c] : [], undo: !!job.undo });
+  const drop = () => { const i = S.jobs.indexOf(job); if (i >= 0) S.jobs.splice(i, 1); };
+  if (r.ok) { drop(); setData(r); saved(job); }
+  else if (r.code === "network") {
+    // No signal: this choice and any waiting behind it stay on the phone until Try Again.
+    S.jobs.forEach(j => { if (j.state === "queued" || j === job) j.state = "failed"; });
+    if (S.last && S.last.undoing) S.last = null;
+    say("Didn’t save. Check your signal, then tap Try Again.");
+  } else if (r.code === "stale") {
+    // Someone else changed this team (or a retry finds its first try did land). Reload it, then tell which.
+    drop();
+    const fresh = await call({ route: "weekend", campus: CAMPUS, k: TOKEN, weekend: job.weekend });
+    if (fresh.ok) setData(fresh);
+    if (landed(job)) saved(job);
+    else { if (S.last && S.last.undoing) S.last = null; note("Someone else changed placements on " + teamName(job) + ", so that didn’t save. Here’s the latest.", true); }
+  } else {
+    drop();
+    if (S.last && S.last.undoing) S.last = null;
+    note(r.message || "That didn’t save.", true);
+  }
+  S.working = false;
+  keepJobs(); paint();
+  run();
+}
+
+function personOf(j) {
+  const svc = S.d.services.find(s => s.id === j.service), t = svc && svc.teams.find(x => x.id === j.team);
+  return { svc, t, p: t && t.people.find(x => x.ref === j.ref) };
+}
+function teamName(j) { const { t } = personOf(j); return t ? t.name : "this team"; }
+function landed(j) { const { p } = personOf(j); return !!p && (j.kind === "place" ? p.position === j.to : (p.usual || "") === j.to); }
+
+/** After a save: one Undo, right under the row, until the next tap or about 8 seconds. */
+function saved(job) {
+  const { t } = personOf(job), pos = t && t.positions.find(x => x.id === job.to);
+  if (job.undo) { S.last = { key: jkey(job), undone: true }; say("Undone."); }
+  else {
+    S.last = { key: jkey(job), kind: job.kind, service: job.service, team: job.team, ref: job.ref, from: job.from, to: job.to, name: job.name };
+    say("Saved. " + (job.kind === "usual" ? (pos ? pos.name + " is " + job.name + "’s usual spot." : "No usual spot for " + job.name + ".") : job.name + (pos ? " to " + pos.name + "." : " not placed.")));
+  }
+  const L = S.last;
+  clearTimeout(S.lastTimer);
+  S.lastTimer = setTimeout(() => { if (S.last === L) { S.last = null; paint(); } }, UNDO_MS);
+}
+
+function undo() {
+  const L = S.last;
+  if (!L || L.undone || L.undoing || !S.d) return;
+  L.undoing = true;
+  clearTimeout(S.lastTimer);
+  S.jobs.push({ kind: L.kind, weekend: S.d.weekend, service: L.service, team: L.team, ref: L.ref, from: L.to, to: L.from, name: L.name, state: "queued", undo: true });
+  keepJobs(); paint(); run();
+}
+
+function retrySaves() {
+  S.jobs.forEach(j => { if (j.state === "failed") j.state = "queued"; });
+  S.note = ""; keepJobs(); paint(); run();
+}
+
+/** After new data, drops choices that landed already (quietly) or no longer fit: the person is gone or out, someone
+ *  else moved them, or the spot was turned off (with a note). Choices for a weekend that's gone are dropped too. */
 function prune() {
   let dropped = 0;
-  Object.keys(S.draft).forEach(k => {
-    const c = S.draft[k], svc = S.d.services.find(s => s.id === c.service), t = svc && svc.teams.find(x => x.id === c.team);
-    const p = t && t.people.find(x => x.ref === c.ref);
-    if (!p || !placeable(p) || p.position !== c.from || (c.to && !t.positions.some(x => x.id === c.to))) { delete S.draft[k]; dropped++; }
+  S.jobs = S.jobs.filter(j => {
+    if (j.state === "saving") return true;
+    if (j.weekend !== S.d.weekend) return S.d.weekends.includes(j.weekend);
+    const { t, p } = personOf(j);
+    if (!p || !placeable(p) || (j.to && !t.positions.some(x => x.id === j.to))) { dropped++; return false; }
+    if (j.kind === "place") {
+      if (p.position === j.to) return false;
+      if (p.position !== j.from) { dropped++; return false; }
+    } else if ((p.usual || "") === j.to) return false;
+    return true;
   });
-  Object.keys(S.udraft).forEach(k => {
-    const c = S.udraft[k], svc = S.d.services.find(s => s.id === c.service), t = svc && svc.teams.find(x => x.id === c.team);
-    const p = t && t.people.find(x => x.ref === c.ref);
-    if (!p || !placeable(p) || (p.usual || "") !== c.from || (c.to && !t.positions.some(x => x.id === c.to))) { delete S.udraft[k]; dropped++; }
-  });
-  if (dropped) { S.note = plural(dropped, "choice was", "choices were") + " dropped because someone else changed them or the roster changed."; S.noteBad = true; }
+  keepJobs();
+  if (dropped) note(plural(dropped, "unsaved choice was", "unsaved choices were") + " dropped: someone else changed it or the roster changed.", true);
 }
+
+function paint() { if (S.d) render(); else renderBar(); }
+function pendingSave() { return S.working || S.jobs.some(j => j.state === "queued"); }
+
+// ---------- sheets ----------
 
 function sheetTeam() {
   const svc = cur(), t = svc && svc.teams.find(x => x.id === S.team);
   return t ? { svc, t } : null;
 }
 
+const RENEWAL = "Their background check needs renewing soon. A friendly reminder in person helps.";
+
 function drawSheet() {
-  const dlg = $("sheet"), here = sheetTeam();
-  if (!here) return closeSheet();
-  const { svc, t } = here, sh = S.sheet;
-  let head = "", body = "";
-  if (sh.fill) {
-    head = `<h3 id="sheetTitle">Who Could Fill This?</h3><p>${esc(t.name)} · ${esc(svcLong(svc))}</p>`;
-    body = fillSheet(t);
-  } else if (sh.ask) {
-    const verb = { Add: "Add", Move: "Move", Remove: "Take Off" }[sh.ask.kind];
-    head = `<h3 id="sheetTitle">Ask Staff to ${verb} ${esc(sh.ask.name)}</h3><p>${esc(t.name)} · ${esc(svcLong(svc))}</p>`;
-    body = askSheet();
-  } else if (sh.take) {
-    head = `<h3 id="sheetTitle">Take Back This Request?</h3><p>${esc(t.name)} · ${esc(svcLong(svc))}</p>`;
-    body = takeSheet(t);
-  } else if (sh.person) {
-    const p = t.people.find(x => x.ref === sh.person);
-    if (!p || !placeable(p)) return closeSheet();
-    const now = at(svc, t, p);
-    head = `<h3 id="sheetTitle">${esc(p.name)}</h3><p>${esc(t.name)} · ${esc(p.status)}${p.student && S.d.me.role !== "Staff" ? " · Student" : ""}</p>`;
-    if (sh.first) {
-      const want = t.positions.find(x => x.id === sh.first), m = shortMust(svc, t, p.ref).filter(x => !p.student || x.students)[0];
-      if (want && m) {
-        body += `<div class="ask" role="alert"><b>Fill ${esc(m.name)} first?</b> It has ${inPos(svc, t, m.id, p.ref).length} of ${m.min}, and ${esc(want.name)} is ${esc(want.priority)}.`
-          + `<div class="row"><button class="btn main" data-to="${esc(m.id)}">Place at ${esc(m.name)}</button><button class="btn" data-to="${esc(want.id)}" data-force="1">${esc(want.name)} anyway</button></div></div>`;
-      }
+  const dlg = $("sheet"), sh = S.sheet;
+  if (!sh || !S.d) return closeSheet(true);
+  const here = sheetTeam();
+  let head = "", body = "", foot = "", top = "", done = false;
+  if (sh.info === "me") {
+    const me = S.d.me, svc = S.d.services.find(s => s.id === me.service);
+    head = `<h3 id="sheetTitle">Your Link</h3>`;
+    body = `<ul class="facts"><li><span>Name</span><b>${esc(me.name)}</b></li><li><span>Role</span><b>${esc(me.role)}</b></li>`
+      + (svc && me.role !== "Staff" ? `<li><span>Service</span><b>${esc(svcLong(svc))}</b></li>` : "")
+      + (me.role === "Leader" && here ? `<li><span>Team</span><b>${esc(here.t.name)}</b></li>` : "") + `</ul>`
+      + `<p class="why" style="margin-top:12px">Tip: add this page to your Home Screen to find it fast. This link is just for you.</p>`;
+  } else if (sh.info === "renewal") {
+    head = `<h3 id="sheetTitle">Renewal Due</h3>`;
+    body = `<p class="card">${RENEWAL}</p>`;
+  } else if (!here) return closeSheet(true);
+  else {
+    const { svc, t } = here;
+    if (sh.fill) {
+      const x = sh.forPos && t.positions.find(y => y.id === sh.forPos);
+      head = `<h3 id="sheetTitle">Who Could Fill This?</h3><p>${esc(x ? x.name + " · " + t.name : t.name + " · " + svcLong(svc))}</p>`;
+      body = fillSheet(t);
+    } else if (sh.ask) {
+      head = `<h3 id="sheetTitle">${esc({ Add: "Add", Move: "Move", Remove: "Remove" }[sh.ask.kind] + " " + sh.ask.name)}</h3><p>Ask staff</p>`;
+      body = askSheet();
+      foot = `<div class="frow"><button class="btn main" data-act="send"${sh.sending ? " disabled" : ""}>${sh.sending ? "Sending…" : "Send to Staff"}</button></div>`;
+    } else if (sh.reqs) {
+      head = `<h3 id="sheetTitle">Requests to Staff</h3><p>${esc(t.name + " · " + svcLong(svc))}</p>`;
+      body = reqsSheet(t);
+    } else if (sh.why) {
+      const p = t.people.find(x => x.ref === sh.why);
+      if (!p) return closeSheet();
+      head = `<h3 id="sheetTitle">${esc(shown(t, p))}</h3><p>${esc(WORD[p.status] || p.status)}</p>`;
+      if (p.reason) body += `<p class="card">${esc(p.reason)}</p><p class="why">Only coaches and leaders see this.</p>`;
+      if (p.renewal) body += `<h4>Renewal Due</h4><p class="card">${RENEWAL}</p>`;
+    } else if (sh.person) {
+      ({ head, body, foot } = personSheet(svc, t, sh));
+      if (head === null) return closeSheet();
+    } else if (sh.pos) {
+      ({ head, body, top } = spotSheet(svc, t, sh));
+      done = true;
+      if (head === null) return closeSheet();
     }
-    body += `<ul class="opts"><li><button class="opt" data-to="" aria-pressed="${now === ""}"><span class="tx"><b>Not placed</b></span>${now === "" ? `<span class="ck" aria-hidden="true">✓</span>` : ""}</button></li>`;
-    t.positions.forEach(x => {
-      const n = inPos(svc, t, x.id, p.ref).length, no = p.student && !x.students, on = now === x.id;
-      const sub = no ? "Not open to students" : x.priority + (x.min ? ` · ${n} of ${x.min}` : n ? ` · ${n} placed` : "");
-      const bad = !no && x.priority === "Must Fill" && n < x.min;
-      body += `<li><button class="opt" data-to="${esc(x.id)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(x.name)}</b><span${bad ? ` class="bad"` : ""}>${esc(sub)}</span></span>${on ? `<span class="ck" aria-hidden="true">✓</span>` : ""}</button></li>`;
-    });
-    body += `</ul>`;
-    // The usual spot goes with where they are now (or, if not placed, the usual spot they already have).
-    const u = usualOf(svc, t, p), spot = t.positions.find(x => x.id === (now || u));
-    if (spot) {
-      const who = p.name === "Filled" || p.name === "Student" ? "this person" : p.name.split(" ")[0];
-      const other = now && u && u !== now ? t.positions.find(x => x.id === u) : null;
-      body += `<label class="usualbox"><input type="checkbox" data-usual="${esc(spot.id)}"${u === spot.id ? " checked" : ""}><span><b>${esc(spot.name)} is ${esc(who)}’s usual spot at ${esc(svcShort(svc))}</b>`
-        + `<span>${other ? "Now their usual spot is " + esc(other.name) + ". " : ""}They’re placed there each weekend they confirm, unless someone places them by hand.</span></span></label>`;
-    }
-    body += `<div class="inrock">${p.ask ? `<p>${esc(ASK[p.ask])} in Rock: waiting on staff.</p>` : `<p>Something to change in Rock?</p><div class="row">`
-      + `<button class="btn" data-ask="Move" data-ref="${esc(p.ref)}">Ask Staff to Move in Rock</button><button class="btn" data-ask="Remove" data-ref="${esc(p.ref)}">Ask Staff to Take Off in Rock</button></div>`}</div>`;
-  } else {
-    const x = t.positions.find(y => y.id === sh.pos);
-    if (!x) return closeSheet();
-    const n = inPos(svc, t, x.id).length;
-    head = `<h3 id="sheetTitle">${esc(x.name)}</h3><p>${esc(t.name)} · ${esc(x.priority)}${x.min ? ` · ${n} of ${x.min}` : ""}</p>`;
-    if (x.description) body += `<p class="why">${esc(x.description)}</p>`;
-    if (x.notes) body += `<p class="why">${esc(x.notes)}</p>`;
-    const m = x.priority !== "Must Fill" && shortMust(svc, t)[0];
-    if (m) body += `<div class="ask" role="note"><b>Fill ${esc(m.name)} first?</b> It has ${inPos(svc, t, m.id).length} of ${m.min}.<div class="row"><button class="btn" data-pos="${esc(m.id)}">Go to ${esc(m.name)}</button></div></div>`;
-    const ps = t.people.filter(placeable);
-    if (!ps.length) body += `<p class="why">Nobody on ${esc(t.name)} is scheduled to place yet.</p>`;
-    // Who's here, who usually is, who's free (confirmed first), then everyone placed somewhere else.
-    const groups = [["Here", []], ["Usually Here", []], ["Confirmed, Not Placed", []], ["No Response Yet", []], ["Placed Somewhere Else", []]];
-    ps.forEach(p => {
-      const now = at(svc, t, p);
-      const g = now === x.id ? 0 : usualOf(svc, t, p) === x.id ? 1 : !now ? (p.status === "Confirmed" ? 2 : 3) : 4;
-      groups[g][1].push(p);
-    });
-    groups.forEach(([label, list]) => {
-      if (!list.length) return;
-      body += `<h4>${esc(label)}</h4><ul class="opts">`;
-      list.forEach(p => {
-        const now = at(svc, t, p), on = now === x.id, no = p.student && !x.students, was = t.positions.find(y => y.id === now);
-        const u = t.positions.find(y => y.id === usualOf(svc, t, p)), mine = S.draft[dkey(svc, t, p)] || S.udraft[dkey(svc, t, p)];
-        const sub = no ? "Not open to students" : [on ? "" : was ? "Now at " + was.name : p.status, u && u.id !== x.id ? "Usually " + u.name : "", mine ? "Not saved" : ""].filter(Boolean).join(" · ");
-        const btn = `<button class="opt" data-put="${esc(p.ref)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>${on ? `<span class="ck" aria-hidden="true">✓</span>` : ""}</button>`;
-        // Someone placed here can be made (or stop being) a usual here with one tap.
-        const isUsual = u && u.id === x.id;
-        body += on ? `<li class="two">${btn}<button class="mk" data-usualfor="${esc(p.ref)}" aria-pressed="${!!isUsual}" aria-label="${isUsual ? "Usual spot for " + esc(p.name) + ". Tap to stop" : "Make this " + esc(p.name) + "’s usual spot"}">${isUsual ? "★ Usual" : "☆ Usual"}</button></li>` : `<li>${btn}</li>`;
-      });
-      body += `</ul>`;
-    });
-    // When this spot has its people, Next goes to the next spot that's short.
-    const nx = nextSpot(svc, t, x.id), full = !x.min || n >= x.min;
-    body += `<div class="nextrow">${full && nx ? `<button class="btn main" data-pos="${esc(nx.id)}">Next: ${esc(nx.name)} (${inPos(svc, t, nx.id).length} of ${nx.min})</button>` : ""}<button class="btn" data-act="done">Done</button></div>`;
   }
-  dlg.innerHTML = `<div class="sh-head"><div>${head}</div><button class="circle sm" data-act="close" aria-label="Close">${CLOSE}</button></div><div class="sh-body">${body}</div>`;
+  // A note about a save refused while this sheet is open would be hidden behind it, so it shows here too.
+  if (S.note && S.noteBad) body = `<p class="sh-err" role="alert" style="margin-top:0;margin-bottom:12px">${esc(S.note)}</p>` + body;
+  // Redraws keep the list where it was scrolled and the keyboard focus on the same control.
+  const oldBody = dlg.querySelector(".sh-body"), scrolled = oldBody ? oldBody.scrollTop : 0, focus = focusKey(dlg);
+  // The spot sheet has Done in its header (always on screen); the others have a round close button.
+  const shut = done ? `<button class="btn" data-act="done">Done</button>` : `<button class="circle sm" data-act="close" aria-label="Close">${ico("close", 20)}</button>`;
+  dlg.innerHTML = `<div class="sh-head"><span class="grab" aria-hidden="true"></span><div>${head}</div>${shut}</div>`
+    + (top ? `<div class="sh-top">${top}</div>` : "") + `<div class="sh-body">${body}</div>${foot ? `<div class="sh-foot">${foot}</div>` : ""}`;
   if (!dlg.open) dlg.showModal();
+  else {
+    dlg.querySelector(".sh-body").scrollTop = scrolled;
+    if (focus) { const el = dlg.querySelector(focus); if (el) el.focus({ preventScroll: true }); }
+  }
+  const warn = dlg.querySelector(".warnbox");
+  if (warn && sh.scrollWarn) { sh.scrollWarn = false; warn.scrollIntoView({ block: "nearest" }); }
 }
 
-function openSheet(s) { S.sheet = s; drawSheet(); }
+function focusKey(dlg) {
+  const a = document.activeElement;
+  if (!a || !dlg.contains(a)) return "";
+  for (const k of ["data-put", "data-usualfor", "data-to", "data-add", "data-tosvc", "data-take", "data-ask", "data-act", "data-usual"]) {
+    if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
+  }
+  return a.id ? "#" + a.id : "";
+}
+
+function personSheet(svc, t, sh) {
+  const p = t.people.find(x => x.ref === sh.person);
+  if (!p || !placeable(p)) return { head: null };
+  const now = at(svc, t, p), name = shown(t, p);
+  const head = `<h3 id="sheetTitle">${esc(name)}</h3><p>${esc(WORD[p.status])}${p.student && !staff() ? " · Student" : ""}</p>`;
+  let body = p.renewal ? `<p class="why"><b>Renewal due.</b> ${RENEWAL}</p>` : "";
+  const short = planOf(svc, t).short;
+  body += `<ul class="opts"><li><button class="opt" data-to="" aria-pressed="${now === ""}"><span class="tx"><b>Not placed</b></span>${now === "" ? CHECK : ""}</button></li>`;
+  t.positions.forEach(x => {
+    const n = inPos(svc, t, x.id, p.ref).length, no = p.student && !x.students, on = now === x.id;
+    const sub = no ? "Not open to students" : x.priority + (x.min ? ` · ${n} of ${x.min}` : n ? ` · ${n} placed` : "");
+    const red = !no && short.has(x.id) && !on;
+    body += `<li><button class="opt" data-to="${esc(x.id)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(x.name)}</b><span${red ? ` class="red"` : ""}>${esc(sub)}</span></span>${on ? CHECK : ""}</button>`;
+    // The priority warning sits right under the row that was tapped, so it's on screen however far they scrolled.
+    if (sh.first === x.id) {
+      const m = shortMust(svc, t, p.ref).filter(y => !p.student || y.students)[0];
+      if (m) body += `<div class="warnbox" role="alert"><b>Fill ${esc(m.name)} first?</b>It has ${inPos(svc, t, m.id, p.ref).length} of ${m.min}, and ${esc(x.name)} is ${esc(x.priority)}.`
+        + `<div class="rowb"><button class="btn main" data-to="${esc(m.id)}">Place at ${esc(m.name)}</button><button class="btn" data-to="${esc(x.id)}" data-force="1">${esc(x.name)} Anyway</button></div></div>`;
+    }
+    body += `</li>`;
+  });
+  body += `</ul>`;
+  // The usual spot goes with where they are now (or, if not placed, the usual spot they already have).
+  const u = usualOf(svc, t, p), spot = t.positions.find(x => x.id === (now || u));
+  if (spot) {
+    const who = p.student && !staff() ? "this person" : name.split(" ")[0];
+    const other = now && u && u !== now ? t.positions.find(x => x.id === u) : null;
+    body += `<label class="usualbox"><input type="checkbox" data-usual="${esc(spot.id)}"${u === spot.id ? " checked" : ""}><span><b>${esc(spot.name)} is ${esc(who)}’s usual spot at ${esc(svcShort(svc))}</b>`
+      + `<span>${other ? "Now their usual spot is " + esc(other.name) + ". " : ""}They’re placed there each weekend they confirm, unless someone places them by hand.</span></span></label>`
+      + `<div class="usualst">${statusLine(dkey(svc, t, p))}</div>`;
+  }
+  // Asking staff is pinned to the bottom so it's reachable without scrolling past every spot.
+  const foot = p.ask ? `<p class="fnote">${esc(ASK_WAIT[p.ask])}</p>`
+    : `<p class="flabel">Ask staff</p><div class="frow"><button class="btn" data-ask="Move" data-ref="${esc(p.ref)}" aria-label="Ask staff to move ${esc(name)}">Move</button>`
+      + `<button class="btn" data-ask="Remove" data-ref="${esc(p.ref)}" aria-label="Ask staff to remove ${esc(name)} from this weekend">Remove from This Weekend</button></div>`;
+  return { head, body, foot };
+}
+
+function spotSheet(svc, t, sh) {
+  const x = t.positions.find(y => y.id === sh.pos);
+  if (!x) return { head: null };
+  const n = inPos(svc, t, x.id).length;
+  const head = `<h3 id="sheetTitle">${esc(x.name)}</h3><p>${esc(x.priority)}${x.min ? ` · ${n} of ${x.min}` : ""}</p>`;
+  let body = "";
+  // Notes for coaches (old positions may still have a separate description; show it once if it says something else).
+  const notes = [x.notes, x.description].filter((v, i, a) => v && a.indexOf(v) === i);
+  if (notes.length) body += `<p class="why">${esc(notes.join(" "))}</p>`;
+  const mustShort = x.priority !== "Must Fill" ? shortMust(svc, t)[0] : null;
+  if (mustShort) body += `<p class="why"><b>Must Fill first:</b> ${esc(mustShort.name)} has ${inPos(svc, t, mustShort.id).length} of ${mustShort.min}.</p>`;
+  const ps = t.people.filter(placeable);
+  if (!ps.length) body += `<p class="why">Nobody on ${esc(t.name)} is scheduled to place yet.</p>`;
+  // Who's here, who usually is, who's free (confirmed first), then everyone placed somewhere else.
+  const groups = [["Here", []], ["Usually Here", []], ["Confirmed, Not Placed", []], ["No Response Yet", []], ["Placed Somewhere Else", []]];
+  ps.forEach(p => {
+    const now = at(svc, t, p);
+    const g = now === x.id ? 0 : usualOf(svc, t, p) === x.id ? 1 : !now ? (p.status === "Confirmed" ? 2 : 3) : 4;
+    groups[g][1].push(p);
+  });
+  groups.forEach(([label, list]) => {
+    if (!list.length) return;
+    body += `<h4>${esc(label)}</h4><ul class="opts">`;
+    list.forEach(p => {
+      const now = at(svc, t, p), on = now === x.id, no = p.student && !x.students, was = t.positions.find(y => y.id === now), name = shown(t, p);
+      const u = t.positions.find(y => y.id === usualOf(svc, t, p));
+      const sub = no ? "Not open to students" : [on ? "" : was ? "Now at " + was.name : WORD[p.status], u && u.id !== x.id ? "Usually " + u.name : ""].filter(Boolean).join(" · ");
+      const btn = `<button class="opt" data-put="${esc(p.ref)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(name)}${p.student ? `<span class="pill stu">Student</span>` : ""}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>${on ? CHECK : ""}</button>`;
+      // Someone placed here can be made (or stop being) a usual here with one tap.
+      const isUsual = !!(u && u.id === x.id);
+      const mk = on ? `<button class="mk" data-usualfor="${esc(p.ref)}" aria-pressed="${isUsual}" aria-label="${esc(isUsual ? "Usual spot for " + name + ". Tap to stop" : "Make this " + name + "’s usual spot")}">${ico("star", 18, isUsual)}Usual</button>` : "";
+      body += `<li>${btn}${mk}</li>`;
+    });
+    body += `</ul>`;
+  });
+  // Pinned at the top, under the title (Daniel, Dec 4: placing one person is two taps, no scrolling, no Save): what the
+  // last tap did with its Undo, then Next to the next spot short of people once this one is full (or right away from a
+  // lower priority spot while a Must Fill is short), or Who Could Fill This? for a short Must Fill with nobody left.
+  const nx = nextSpot(svc, t, x.id), full = !x.min || n >= x.min;
+  const free = ps.filter(p => !at(svc, t, p) && (!p.student || x.students)).length;
+  let main = "";
+  if (nx && (full || mustShort)) main = `<button class="btn main" data-pos="${esc(nx.id)}">Next: ${esc(nx.name)} (${inPos(svc, t, nx.id).length} of ${nx.min})</button>`;
+  else if (!full && x.priority === "Must Fill" && !free) main = `<button class="btn main" data-act="fill" data-for="${esc(x.id)}">Who Could Fill This?</button>`;
+  if (!full && x.priority === "Must Fill" && !free) body += `<p class="why">Nobody is left to place here.</p>`;
+  const top = sheetStatus(svc, t) + (main ? `<div class="frow">${main}</div>` : "");
+  return { head, body, top };
+}
+
+/** The spot sheet's line about the last tap, pinned so it's seen however far the list is scrolled. */
+function sheetStatus(svc, t) {
+  const mine = j => j.service === svc.id && j.team === t.id && S.d && j.weekend === S.d.weekend;
+  if (S.jobs.some(j => mine(j) && j.state === "failed")) return `<div class="st bad" role="alert">Didn’t save. Check your signal.<button class="btn" data-act="retry-save">Try Again</button></div>`;
+  const L = S.last && S.last.key.startsWith(svc.id + "|" + t.id + "|") ? S.last : null;
+  if (L && L.undoing) return `<div class="st wait">Undoing…</div>`;
+  if (S.jobs.some(mine)) return `<div class="st wait">Saving…</div>`;
+  if (L && L.undone) return `<div class="st">Undone.</div>`;
+  if (!L) return "";
+  const pos = t.positions.find(x => x.id === L.to);
+  const what = L.kind === "usual" ? (pos ? pos.name + " is " + L.name + "’s usual spot." : "No usual spot for " + L.name + ".") : L.name + (pos ? " to " + pos.name + "." : " not placed.");
+  return `<div class="st">Saved: ${esc(what)}<button class="btn" data-act="undo">Undo</button></div>`;
+}
+
+// Opening a sheet redraws the page too, so an Undo line cleared by this tap goes from the rows behind it.
+function openSheet(s) { S.sheet = s; if (S.d) render(); else drawSheet(); }
 function closeSheet(quiet) {
   S.sheet = null;
   const dlg = $("sheet");
+  dlg.style.transform = "";
   if (dlg.open) dlg.close();
   if (!quiet && S.d) render();
 }
 
+/** The floating bar: page-wide notes only. On the team page each row says if its own choice didn't save. */
 function renderBar() {
-  const bar = $("bar"), n = pending();
+  const bar = $("bar"), failed = S.d ? S.jobs.filter(j => j.state === "failed" && j.weekend === S.d.weekend).length : 0;
   let text = S.note, bad = S.noteBad, btns = "";
-  if (n) {
-    text = text || plural(n, "change", "changes") + " not saved";
-    btns = `<button class="btn ghost" data-act="discard"${S.saving ? " disabled" : ""}>Discard</button><button class="btn main" data-act="save"${S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Save"}</button>`;
-  } else if (S.last) {
-    btns = `<button class="btn" data-act="undo"${S.saving ? " disabled" : ""}>${S.saving ? "Undoing…" : "Undo"}</button>`;
-  }
-  if (S.reload) btns = `<button class="btn" data-act="reload">Reload</button>` + btns;
-  bar.hidden = !text && !btns;
+  if (failed && !S.team && !text) { text = plural(failed, "choice", "choices") + " didn’t save."; bad = true; btns = `<button class="btn" data-act="retry-save">Try Again</button>`; }
+  bar.hidden = !text;
   document.body.classList.toggle("has-bar", !bar.hidden);
   bar.innerHTML = bar.hidden ? "" : `<div class="in"><p${bad ? ` class="bad"` : ""}>${esc(text)}</p>${btns ? `<div class="acts">${btns}</div>` : ""}</div>`;
-}
-
-async function save(undo) {
-  if (S.saving) return;
-  const swap = c => ({ ...c, from: c.to, to: c.from });
-  const changes = undo ? S.last.changes.map(swap) : Object.values(S.draft), usual = undo ? S.last.usual.map(swap) : Object.values(S.udraft);
-  if (!changes.length && !usual.length) return;
-  S.saving = true; S.note = ""; S.reload = false; renderBar();
-  const r = await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, changes, usual, undo: !!undo });
-  S.saving = false;
-  if (!r.ok) {
-    S.note = r.message || "That didn’t save. Try again."; S.noteBad = true; S.reload = r.code === "stale";
-    renderBar(); say(S.note); return;
-  }
-  S.d = r; S.at = Date.now(); S.stale = false; S.noteBad = false;
-  if (undo) { S.last = null; S.note = "Undone."; }
-  else { S.draft = {}; S.udraft = {}; S.last = { changes, usual }; S.note = "Saved " + plural(r.saved, "change", "changes") + "."; }
-  pick(); render(); say(S.note);
-}
-
-function renderFoot() {
-  const d = S.d, f = $("foot");
-  if (!d) { f.hidden = true; return; }
-  const from = d.updated && d.updated.exported ? `Roster from Rock ${esc(stamp(d.updated.exported))}. ` : "";
-  f.hidden = false;
-  f.innerHTML = `<p><span>${from}${S.stale ? `Couldn’t refresh; this is from ${esc(clock(S.at))}.` : `Last updated ${esc(clock(S.at))}.`}</span><button class="btn" data-act="refresh"${S.busy ? " disabled" : ""}>Refresh</button></p>`;
 }
 
 // ---------- taps ----------
@@ -725,45 +1128,58 @@ function renderFoot() {
 document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
-  const here = sheetTeam();
-  if (b.dataset.act === "fill" && here) { const sh = { fill: true, loading: true, list: [] }; openSheet(sh); loadFill(sh); return; }
-  if (b.dataset.add !== undefined && here && S.sheet && S.sheet.fill) {
-    const p = S.sheet.list.find(x => x.ref === b.dataset.add);
-    if (p) openSheet({ ask: { kind: "Add", ref: p.ref, name: p.name }, note: "" });
+  // "Saved. Undo" goes away at the next tap (Christmas rule).
+  if (S.last && b.dataset.act !== "undo" && !S.last.undoing) S.last = null;
+  const here = sheetTeam(), sh = S.sheet, a = b.dataset.act;
+  if (a === "me") return openSheet({ info: "me" });
+  if (b.dataset.info) return openSheet({ info: b.dataset.info });
+  if (a === "reqs" && here) return openSheet({ reqs: true });
+  if (b.dataset.take && sh && sh.reqs) { sh.confirm = b.dataset.take; sh.err = ""; drawSheet(); return; }
+  if (a === "take-no" && sh) { sh.confirm = ""; drawSheet(); return; }
+  if (a === "take-yes" && sh) return sendTake(b.dataset.id);
+  if (a === "fill" && here) {
+    const s = { fill: true, loading: true, list: [], forPos: b.dataset.for || "" };
+    openSheet(s); loadFill(s); return;
+  }
+  if (b.dataset.add !== undefined && here && sh && sh.fill) {
+    const p = sh.list.find(x => x.ref === b.dataset.add), x = sh.forPos && here.t.positions.find(y => y.id === sh.forPos);
+    if (p) openSheet({ ask: { kind: "Add", ref: p.ref, name: p.name }, note: x ? "Can cover " + x.name : "" });
     return;
   }
   if (b.dataset.ask && here) {
     const p = here.t.people.find(x => x.ref === b.dataset.ref);
-    if (p) openSheet({ ask: { kind: b.dataset.ask, ref: p.ref, name: p.name }, note: "", to: "" });
+    if (p) openSheet({ ask: { kind: b.dataset.ask, ref: p.ref, name: shown(here.t, p) }, note: "", to: "" });
     return;
   }
-  if (b.dataset.tosvc && S.sheet && S.sheet.ask) { S.sheet.to = b.dataset.tosvc; S.sheet.err = ""; drawSheet(); return; }
-  if (b.dataset.take && here) { openSheet({ take: b.dataset.take }); return; }
-  if (b.dataset.act === "send") return sendAsk();
-  if (b.dataset.person !== undefined && here) { openSheet({ person: b.dataset.person }); return; }
-  if (b.dataset.pos !== undefined && here) { openSheet({ pos: b.dataset.pos }); return; }
-  if (b.dataset.to !== undefined && here && S.sheet && S.sheet.person) {
-    const { svc, t } = here, p = t.people.find(x => x.ref === S.sheet.person), to = b.dataset.to, want = t.positions.find(x => x.id === to);
+  if (b.dataset.tosvc && sh && sh.ask) { sh.to = b.dataset.tosvc; sh.err = ""; drawSheet(); return; }
+  if (a === "send") return sendAsk();
+  if (b.dataset.why !== undefined && here) return openSheet({ why: b.dataset.why });
+  if (b.dataset.person !== undefined && here) return openSheet({ person: b.dataset.person });
+  if (b.dataset.pos !== undefined && here) return openSheet({ pos: b.dataset.pos });
+  if (b.dataset.to !== undefined && here && sh && sh.person) {
+    const { svc, t } = here, p = t.people.find(x => x.ref === sh.person), to = b.dataset.to, want = t.positions.find(x => x.id === to);
     if (!p) return;
     if (to === at(svc, t, p)) { closeSheet(); return; }
     // A lower priority spot while a Must Fill is short: ask first, but let them go ahead.
-    if (want && want.priority !== "Must Fill" && !b.dataset.force && shortMust(svc, t, p.ref).some(x => !p.student || x.students)) { S.sheet.first = to; drawSheet(); return; }
-    choose(svc, t, p, to); closeSheet(); say(p.name + (want ? " to " + want.name : " not placed") + ". Not saved yet.");
+    if (want && want.priority !== "Must Fill" && !b.dataset.force && shortMust(svc, t, p.ref).some(x => !p.student || x.students)) { sh.first = to; sh.scrollWarn = true; drawSheet(); return; }
+    closeSheet(true);
+    queue("place", svc, t, p, to);
     return;
   }
-  if (b.dataset.usualfor !== undefined && here && S.sheet && S.sheet.pos) {
+  if (b.dataset.usualfor !== undefined && here && sh && sh.pos) {
     const { svc, t } = here, p = t.people.find(x => x.ref === b.dataset.usualfor);
-    if (!p) return;
-    const on = usualOf(svc, t, p) === S.sheet.pos;
-    setUsual(svc, t, p, on ? "" : S.sheet.pos);
-    render(); say(on ? "No usual spot for " + p.name + ". Not saved yet." : S.sheet && t.positions.find(x => x.id === S.sheet.pos).name + " is " + p.name + "’s usual spot. Not saved yet.");
+    if (p) queue("usual", svc, t, p, usualOf(svc, t, p) === sh.pos ? "" : sh.pos);
     return;
   }
-  if (b.dataset.put !== undefined && here && S.sheet && S.sheet.pos) {
+  if (b.dataset.put !== undefined && here && sh && sh.pos) {
     const { svc, t } = here, p = t.people.find(x => x.ref === b.dataset.put);
     if (!p) return;
-    choose(svc, t, p, at(svc, t, p) === S.sheet.pos ? "" : S.sheet.pos);
-    render();
+    const placing = at(svc, t, p) !== sh.pos, x = t.positions.find(y => y.id === sh.pos);
+    if (!queue("place", svc, t, p, placing ? sh.pos : "") || !placing || !x || !x.min || inPos(svc, t, x.id).length < x.min) return;
+    // That tap filled the spot: close, unless another spot is short and someone is still free to go there (then Next
+    // waits at the top of the sheet).
+    const nx = nextSpot(svc, t, x.id);
+    if (!nx || !t.people.some(q => placeable(q) && !at(svc, t, q) && (!q.student || nx.students))) closeSheet();
     return;
   }
   if (b.dataset.team) {
@@ -773,21 +1189,20 @@ document.addEventListener("click", e => {
     return;
   }
   if (b.dataset.svc) { S.svc = b.dataset.svc; S.team = ""; history.replaceState(null, "", address()); render(); return; }
-  if (b.dataset.week && pending()) { S.note = "Save or discard your choices before switching weekends."; S.noteBad = true; renderBar(); return; }
-  if (b.dataset.week) { S.weekend = b.dataset.week === S.d.weekends[0] ? "" : b.dataset.week; S.team = S.d.me.role === "Leader" ? S.team : ""; load(); return; }
-  const a = b.dataset.act;
+  if (b.dataset.week && S.working) { note("One moment: a choice is still saving.", false); return; }
+  if (b.dataset.week) { S.weekend = b.dataset.week === S.d.weekends[0] ? "" : b.dataset.week; S.team = S.d.me.role === "Leader" ? S.team : ""; S.d = null; load(); return; }
   if (a === "back") {
     if (history.state && history.state.team) history.back();
     else { S.team = ""; history.replaceState(null, "", address()); render(); }
     return;
   }
-  if (a === "refresh") return load(true);
-  if (a === "retry") return load();
+  if (a === "kick") { if (S.kick.now) S.kick.now(); return; }
+  if (a === "retry") { S.offline = false; renderBanner(); return load(!!S.d); }
+  if (a === "retry-save") return retrySaves();
+  if (a === "undo") return undo();
   if (a === "close" || a === "done") return closeSheet();
-  if (a === "save") return save(false);
-  if (a === "undo") return save(true);
-  if (a === "discard") { S.draft = {}; S.udraft = {}; S.note = ""; S.reload = false; render(); say("Choices discarded."); return; }
-  if (a === "reload") { S.reload = false; S.note = ""; return load(true); }
+  // Anything else that cleared the Undo line: redraw so it goes.
+  if (S.d) render();
 });
 
 $("sheet").addEventListener("close", () => { if (S.sheet) closeSheet(); });
@@ -796,13 +1211,38 @@ $("sheet").addEventListener("change", e => {
   if (!box || !here || !S.sheet || !S.sheet.person) return;
   const { svc, t } = here, p = t.people.find(x => x.ref === S.sheet.person);
   if (!p) return;
-  setUsual(svc, t, p, box.checked ? box.dataset.usual : "");
-  render();
+  S.last = null;
+  queue("usual", svc, t, p, box.checked ? box.dataset.usual : "");
 });
 $("sheet").addEventListener("input", e => { if (e.target.id === "askNote" && S.sheet) S.sheet.note = e.target.value; });
 // Tapping the dimmed page behind the sheet closes it.
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
-window.addEventListener("beforeunload", e => { if (pending()) { e.preventDefault(); e.returnValue = ""; } });
+
+// Swipe the sheet down by its header (where the grabber is) to close it. Only the header, so lists still scroll.
+(() => {
+  const dlg = $("sheet");
+  let y0 = null, dy = 0;
+  dlg.addEventListener("pointerdown", e => {
+    if (!e.target.closest(".sh-head") || e.target.closest("button")) return;
+    y0 = e.clientY; dy = 0; dlg.style.transition = "none";
+    try { dlg.setPointerCapture(e.pointerId); } catch (x) { /* fine without capture */ }
+  });
+  dlg.addEventListener("pointermove", e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    dlg.style.transform = dy ? `translateY(${dy}px)` : "";
+  });
+  const end = () => {
+    if (y0 === null) return;
+    y0 = null; dlg.style.transition = "transform .18s ease-out";
+    if (dy > 80) closeSheet(); else dlg.style.transform = "";
+  };
+  dlg.addEventListener("pointerup", end);
+  dlg.addEventListener("pointercancel", end);
+})();
+
+// Only a save that's on its way can be lost by leaving; choices that couldn't be sent are kept on the phone.
+window.addEventListener("beforeunload", e => { if (pendingSave()) { e.preventDefault(); e.returnValue = ""; } });
 
 window.addEventListener("popstate", () => {
   if (!S.d) return;
@@ -813,12 +1253,14 @@ window.addEventListener("popstate", () => {
   render();
 });
 
-// Refresh every few minutes while the page is on screen, and when it comes back to the front.
-// Not while choices are waiting to be saved or the sheet is open: a refresh mid-choice would be confusing.
-const maybeRefresh = () => { if (S.d && !S.sheet && !pending() && !S.saving && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
+// Refresh every few minutes while the page is on screen, when it comes back to the front, and when the signal returns.
+// Not while a sheet is open (a refresh mid-choice is confusing) or while a choice is saving (it brings its own data).
+const maybeRefresh = () => { if (S.d && !S.sheet && !pendingSave() && !S.busy && document.visibilityState === "visible" && (S.offline || Date.now() - S.at > REFRESH_MS)) load(true); };
 setInterval(maybeRefresh, 30000);
 document.addEventListener("visibilitychange", maybeRefresh);
+window.addEventListener("online", maybeRefresh);
 
+restoreJobs();
 load();
 </script>
 </body>
