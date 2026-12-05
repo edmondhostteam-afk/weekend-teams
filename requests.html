@@ -112,7 +112,7 @@ tr.now td{font-weight:700}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.4";
+const PAGE_VERSION = "0.6.5";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const qs = new URLSearchParams(location.search);
@@ -125,7 +125,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const CANT = "Can’t Do";
 // Add, Move and Remove are kinds of request, not statuses, so their pills stay neutral (Design_Rules section 4).
-const KIND = { Add: "Add", Move: "Move", Remove: "Remove" };
+// "Leave Team" comes from a coach's Whole Team list (teams.html): off the team in Rock for good, not one weekend.
+const KIND = { Add: "Add", Move: "Move", Remove: "Remove", "Leave Team": "Leave Team" };
 const ICON = n => `<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
 // Each tab keeps a heading for screen readers and page structure; on screen the tab already names the panel.
 const srHead = title => `<h2 class="sr">${esc(title)}</h2>`;
@@ -259,6 +260,7 @@ function renderBar() {
 }
 
 function what(r) {
+  if (r.kind === "Leave Team") return "Take off the " + r.team + " team at " + r.service + " in Rock";
   return r.kind === "Add" ? "Add to " + r.team + " at " + r.service : r.kind === "Move" ? "Move from " + r.service + " to " + r.to + " (" + r.team + ")" : "Remove from " + r.team + " at " + r.service;
 }
 const kindPill = k => `<span class="pill">${esc(KIND[k] || k)}</span>`;
@@ -287,7 +289,7 @@ function viewRequests() {
     // The chosen answer gets a check as well as the dark fill, so it doesn't rely on color alone.
     const choice = (to, label) => `<button class="btn" data-req="${esc(r.id)}" data-to="${to}" aria-pressed="${on(to)}">${on(to) ? ICON("check") : ""}${label}</button>`;
     h += `<div class="card req${c ? " picked" : ""}"><div class="top">${kindPill(r.kind)}<b>${esc(r.name)}</b>${r.student && r.canHandle ? `<span class="pill">Student</span>` : ""}</div>
-      <p class="where">${esc(what(r))} · Weekend of ${esc(weekendLabel(r.weekend))}</p>
+      <p class="where">${esc(what(r))}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
       <p class="asked">Asked by ${esc(r.askedBy)}, ${esc(stamp(r.askedAt))}</p>
       ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ""}
       <div class="links">${r.rock ? `<a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}${r.roster ? `<a class="go" href="${esc(r.roster)}" target="_blank" rel="noopener">Schedule Roster</a>` : ""}${reach(r)}</div>`;
