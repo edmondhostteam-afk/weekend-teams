@@ -8,103 +8,141 @@
 <meta name="referrer" content="no-referrer">
 <title>Weekend Teams Settings · Host Team</title>
 <style>
-/* Matches my.life.church (My Schedule): light gray page, heavy black titles, white fields with a thin gray border,
-   solid blue pill buttons for main actions, white outlined pills for the rest. */
+/* Staff pages follow Rock RMS's admin theme (RockManager in SparkDevNetwork/Rock, read Dec 4, 2026), so they feel like
+   the rest of Rock: light gray page, a white title bar with breadcrumbs, page tabs with an orange underline, white
+   panels with a gray heading and an icon, grids with a gray header row, 4px corners, orange Save buttons.
+   --brand is Rock's stock brand color; change it in one place if Life.Church's RMS uses another. */
 :root{
-  --bg:#f7f7f7;--card:#fff;--ink:#111;--text:#2b2b2b;--muted:#77777c;--line:#dcdce0;--line-2:#e8e8eb;
-  --blue:#04a0cf;--blue-2:#038cb5;--ok:#0b6e5a;--okbg:#e2f5f0;--bad:#a1221a;--badbg:#fde8e6;
-  --gut:max(20px,calc((100% - 960px) / 2));
+  --brand:#ee7725;--brand-2:#d9661a;--bg:#f4f5f7;--card:#fff;--ink:#212529;--text:#343a40;--muted:#6c757d;
+  --g50:#f9fafb;--g100:#f4f5f7;--g200:#e9ecef;--g300:#dee2e6;--g400:#ced4da;--g700:#495057;--link:#007acc;
+  --ok:#046c4e;--okbg:#f2faf7;--okline:#28a745;--bad:#c81e1e;--badbg:#fdf2f2;--badline:#dc3545;--info:#1b57db;--infobg:#ebf5ff;
+  --shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px 0 rgba(0,0,0,.06);
+  --gut:max(15px,calc((100% - 1100px) / 2));
 }
+@media (min-width:992px){:root{--gut:max(35px,calc((100% - 1100px) / 2))}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
-header{padding:36px var(--gut) 10px;padding-top:calc(36px + env(safe-area-inset-top,0px))}
-header .kicker{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--muted)}
-header h1{margin:0;font-size:40px;line-height:1.05;font-weight:900;letter-spacing:-.02em;color:#000}
-header .who{margin:10px 0 0;font-size:15px;color:var(--muted)}
-nav{position:sticky;top:0;z-index:5;background:rgba(247,247,247,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-2);padding:12px var(--gut);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+/* Page title bar */
+header{background:#fff;padding:14px var(--gut) 10px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.breadcrumb{display:flex;flex-wrap:wrap;list-style:none;margin:0 0 4px;padding:0;font-size:12px;color:#9ea6b2}
+.breadcrumb li+li::before{content:"›";padding:0 10px;color:#9ea6b2}
+.breadcrumb li:last-child{color:var(--muted)}
+.titlerow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+header h1{margin:0;font-size:24px;line-height:1.3;font-weight:700;color:var(--text);flex:1 1 auto}
+header h1 .fa{color:var(--muted);margin-right:8px;font-size:20px}
+header .who{margin:0;font-size:14px;color:var(--muted)}
+/* Page tabs (Rock's nav-tabs: plain text, the active one bold with a 4px brand underline) */
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--g200);padding:0 var(--gut);display:flex;gap:0;overflow-x:auto;scrollbar-width:none;box-shadow:0 6px 12px -8px rgba(0,0,0,.12)}
 nav::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
-.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
-.chip small{font-weight:500;color:var(--muted);margin-left:4px}
-.chip[aria-pressed="true"] small{color:#dff4fb}
-.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f0a500;margin-left:6px;vertical-align:1px}
-main{padding:22px var(--gut) 130px}
-h2{margin:4px 0 6px;font-size:28px;line-height:1.15;font-weight:800;color:#000}
-h3{font-weight:800;color:#000}
-.lead{margin:0 0 16px;color:var(--muted);font-size:16px}
-.card{background:var(--card);border:1px solid var(--line-2);border-radius:14px;padding:16px;margin:0 0 12px}
-.card.off{opacity:.6}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-.field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.field>span{font-size:15px;font-weight:600;color:#333}
-.grow{flex:1 1 220px}.w-s{width:110px}.w-m{width:150px}
-input[type=text],input[type=number],select,textarea{font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:11px 14px;min-height:48px;width:100%}
-input::placeholder,textarea::placeholder{color:#a5a5aa}
-textarea{min-height:72px;resize:vertical}
-input:focus,select:focus,textarea:focus,.chip:focus-visible,button:focus-visible{outline:3px solid rgba(4,160,207,.45);outline-offset:1px;border-color:var(--blue)}
-label.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px;cursor:pointer}
-label.check input{width:20px;height:20px;accent-color:var(--blue)}
-.btn{font:inherit;font-size:16px;font-weight:600;min-height:46px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);cursor:pointer}
-.btn.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
-.btn.main:hover{background:var(--blue-2);border-color:var(--blue-2)}
-.btn.small{min-height:40px;padding:6px 16px;font-size:15px}
-.btn.icon{min-width:44px;padding:6px 0}
+nav .chip{flex:none;position:relative;min-height:48px;padding:12px 13px 14px;border:0;background:none;color:#343a40;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap;border-radius:0}
+nav .chip:first-child{padding-left:0}
+nav .chip::after{content:"";position:absolute;left:13px;right:13px;bottom:0;height:0;background:var(--g700);transition:height .2s}
+nav .chip:first-child::after{left:0}
+nav .chip:hover::after{height:4px}
+nav .chip[aria-pressed="true"]{font-weight:700;color:#343a40}
+nav .chip[aria-pressed="true"]::after{height:4px;background:var(--brand)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-left:6px;vertical-align:2px}
+main{padding:24px var(--gut) 130px}
+/* Panels (Rock's panel-block) */
+.panel{background:var(--card);border:1px solid var(--g200);border-radius:4px;box-shadow:var(--shadow);margin:0 0 16px}
+.panel-heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 15px;background:var(--g50);border-bottom:1px solid var(--g200);border-radius:4px 4px 0 0}
+.panel-title{flex:1 1 auto;margin:6px 0;font-size:18px;line-height:1.3;font-weight:600;color:var(--text)}
+.panel-title .fa{color:var(--g700);margin-right:8px;width:1.15em;text-align:center}
+.panel-body{padding:15px}
+@media (min-width:768px){.panel-body{padding:20px}}
+@media (max-width:480px){.panel-body{padding:12px}.card{padding:12px}}
+h3{margin:22px 0 10px;font-size:18px;font-weight:600;color:var(--text);padding-bottom:6px;border-bottom:1px solid var(--g200)}
+h3:first-child{margin-top:0}
+.lead{margin:0 0 16px;color:var(--muted);font-size:15px}
+.card{background:#fff;border:1px solid var(--g200);border-radius:4px;padding:15px;margin:0 0 12px}
+.card.off{background:var(--g50);opacity:.7}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+/* Forms (Rock's form-group: label above a 38px control) */
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>span{font-size:14px;font-weight:500;color:var(--text)}
+.grow{flex:1 1 220px}.w-s{width:120px}.w-m{width:160px}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--g300);border-radius:4px;padding:6px 12px;min-height:38px;width:100%;box-shadow:inset 0 1px 1px rgba(0,0,0,.04)}
+select{padding-right:28px}
+input::placeholder,textarea::placeholder{color:var(--g400)}
+textarea{min-height:68px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px rgba(238,119,37,.2)}
+.chip:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(238,119,37,.6);outline-offset:1px}
+label.check{display:flex;align-items:center;gap:8px;min-height:38px;font-size:15px;cursor:pointer}
+label.check input{width:18px;height:18px;accent-color:var(--brand)}
+/* Buttons (btn-default, btn-primary, btn-sm, btn-link) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:15px;line-height:1.5;min-height:38px;padding:6px 14px;border-radius:4px;border:1px solid var(--g300);background:#fff;color:var(--g700);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--g100)}
+.btn.main{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn.main:hover{background:var(--brand-2);border-color:var(--brand-2)}
+.btn.small{min-height:32px;padding:4px 10px;font-size:14px}
+.btn.icon{min-width:32px;padding:4px 0;color:var(--muted)}
 .btn:disabled{opacity:.45;cursor:default}
-.btn.link{background:none;border:none;color:var(--muted);padding:6px 4px;text-decoration:underline}
-.tools{display:flex;gap:6px;margin-left:auto}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ececef;color:#48484a;vertical-align:2px}
-.pill.mf{background:#fde4e2;color:#b3261e}.pill.imp{background:#fff1cc;color:#7a5600}.pill.nth{background:#ececef;color:#48484a}
-.pill.xmas{background:#e1f4fa;color:#03729a}
-.pill.peak{background:#000;color:#fff}
-.ptitle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
-.ptitle b{font-size:19px;font-weight:800;color:#000}
-.note{font-size:15px;color:var(--muted);margin:8px 0 0}
-.teamsum{margin:-6px 0 14px;font-size:16px;color:var(--muted)}
-.grid-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line-2);border-radius:14px}
+.btn.link{background:none;border:none;color:var(--link);padding:6px 4px}
+.tools{display:flex;gap:4px;margin-left:auto}
+/* Team picker on Positions: a Rock toggle group */
+.toggles{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}
+.toggles .chip{min-height:36px;padding:6px 12px;border-radius:4px;border:1px solid var(--g300);background:#fff;color:var(--g700);font:inherit;font-size:14px;cursor:pointer}
+.toggles .chip small{color:var(--muted);margin-left:6px}
+.toggles .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.toggles .chip[aria-pressed="true"] small{color:#ffe7d6}
+/* Labels (Rock's badge colors) */
+.pill{display:inline-block;font-size:12px;font-weight:600;line-height:1.4;padding:2px 8px;border-radius:4px;background:var(--g200);color:var(--g700);vertical-align:2px;white-space:nowrap}
+.pill.mf{background:#fde8e7;color:#9a1d1d}.pill.imp{background:#fdf6b2;color:#79451c}.pill.nth{background:var(--g200);color:var(--g700)}
+.pill.xmas{background:#e1effe;color:#294da4}
+.pill.peak{background:#567d8c;color:#fff}
+.ptitle{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.ptitle b{font-size:17px;font-weight:600;color:var(--ink)}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+.teamsum{margin:-4px 0 14px;font-size:15px;color:var(--muted)}
+/* Grids */
+.grid-wrap{overflow-x:auto;background:#fff;border:1px solid var(--g200);border-radius:4px}
 table{border-collapse:collapse;width:100%}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line-2);text-align:left;vertical-align:middle}
-tr:last-child td{border-bottom:none}
-th{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
-.needed td input{width:72px;min-height:42px;text-align:center;padding:8px}
-.needed th:first-child,.needed td:first-child{position:sticky;left:0;background:var(--card);min-width:150px}
-.needed .tot{font-weight:700;text-align:center}
+th,td{padding:10px 12px;border-top:1px solid var(--g200);text-align:left;vertical-align:middle}
+thead th{border-top:0;background:var(--g50);font-size:13px;color:var(--g700);font-weight:600;white-space:nowrap;padding:14px 12px}
+tbody tr:hover td{background:var(--g50)}
+.needed td input{width:72px;min-height:36px;text-align:center;padding:6px}
+.needed th:first-child,.needed td:first-child{position:sticky;left:0;background:#fff;min-width:150px}
+.needed .tot{font-weight:600;text-align:center}
 .order{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .order ol{margin:0;padding:0;list-style:none}
-.order li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-2)}
-.order li span.n{width:22px;color:var(--muted);font-weight:700}
+.order li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--g200)}
+.order li:first-child{border-top:0}
+.order li span.n{width:22px;color:var(--muted);font-weight:600}
 .order li span.t{flex:1}
 .log td{font-size:14px}
 .log .when{white-space:nowrap;color:var(--muted)}
-.msg{border-radius:12px;padding:12px 16px;margin:0 0 14px;font-size:15px}
-.msg.ok{background:var(--okbg);color:var(--ok);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.msg.ok .btn{min-height:36px;padding:4px 14px}
-.msg.bad{background:var(--badbg);color:var(--bad)}
+/* Alerts */
+.msg{border-radius:4px;padding:12px 15px;margin:0 0 16px;font-size:15px;border:1px solid}
+.msg.ok{background:var(--okbg);color:var(--ok);border-color:#a7e3c6;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msg.bad{background:var(--badbg);color:var(--bad);border-color:#f8b4b4}
 .msg.bad .btn{margin-top:8px}
-.newlink{background:#fff;border:2px solid var(--blue);border-radius:14px;padding:16px;margin:0 0 14px}
-.newlink code{display:block;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0 12px;font-size:13px;color:#333}
-.center{padding:56px 16px;text-align:center;color:var(--muted)}
-.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+.newlink{background:var(--infobg);border:1px solid #a4cafe;color:#1e429f;border-radius:4px;padding:15px;margin:0 0 16px}
+.newlink code{display:block;word-break:break-all;background:#fff;border:1px solid var(--g300);border-radius:4px;padding:10px;margin:8px 0 12px;font:13px SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}
+.center{padding:48px 16px;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--g300);border-top-color:var(--brand);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
-.savebar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(255,255,255,.97);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.05);padding:12px var(--gut);padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+/* Save bar (Rock's actions row, kept on screen) */
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--g300);box-shadow:0 -4px 12px rgba(0,0,0,.06);padding:10px var(--gut);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .savebar p{margin:0;flex:1 1 100%;font-size:15px}
 .savebar .right{margin-left:auto}
 @media (min-width:700px){.savebar p{flex:1 1 auto}}
-.match .who2{font-size:19px;font-weight:800;color:#000}
-.match .where{font-size:15px;color:var(--muted);margin:4px 0 12px}
-.imports{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line-2);border-radius:14px}
-.imports li{padding:12px 16px;border-bottom:1px solid var(--line-2)}
-.imports li:last-child{border-bottom:none}
-.imports b{color:#000}
-.imports .sub{font-size:14px;color:var(--muted);margin-top:2px}
+.match .who2{font-size:17px;font-weight:600;color:var(--ink)}
+.match .where{font-size:14px;color:var(--muted);margin:2px 0 12px}
+.imports{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--g200);border-radius:4px}
+.imports li{padding:10px 12px;border-top:1px solid var(--g200)}
+.imports li:first-child{border-top:0}
+.imports b{color:var(--ink);font-weight:600}
+.imports .sub{font-size:13px;color:var(--muted);margin-top:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
 </head>
 <body>
 <header>
-  <p class="kicker" id="kicker">Host Team</p>
-  <h1>Weekend Teams Settings</h1>
-  <p class="who" id="who"></p>
+  <ol class="breadcrumb"><li id="kicker">Host Team</li><li>Weekend Teams</li><li>Settings</li></ol>
+  <div class="titlerow"><h1><i class="fa fa-solid fa-gear" aria-hidden="true"></i>Weekend Teams Settings</h1><p class="who" id="who"></p></div>
 </header>
 <nav id="nav" aria-label="Settings sections" hidden></nav>
 <main id="main"><div class="center"><div class="spin"></div>Loading your settings…</div></main>
@@ -115,7 +153,7 @@ th{font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.3.0";
+const PAGE_VERSION = "0.3.1";
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
@@ -129,6 +167,10 @@ const SAVE_SECTIONS = ["positions", "needed", "services", "teams", "teamOrder", 
 const DAYS = ["Saturday", "Sunday", "Friday", "Monday", "Tuesday", "Wednesday", "Thursday"];
 const PRIORITIES = ["Must Fill", "Important", "Nice to Have"];
 const PCLASS = { "Must Fill": "mf", "Important": "imp", "Nice to Have": "nth" };
+// Each tab is one Rock panel; its heading carries the tab's icon (Font Awesome, as Rock uses).
+const ICONS = { positions: "fa-ranking-star", needed: "fa-users", services: "fa-calendar-days", teams: "fa-people-group",
+  teamOrder: "fa-list-ol", staff: "fa-link", campus: "fa-church", names: "fa-file-import", log: "fa-clock-rotate-left" };
+const head = title => `<div class="panel-heading"><h2 class="panel-title"><i class="fa fa-solid ${ICONS[S.tab] || "fa-gear"}" aria-hidden="true"></i>${esc(title)}</h2></div><div class="panel-body">`;
 
 const S = {
   me: null, campus: CAMPUS, version: 0, orig: null, draft: null,
@@ -216,7 +258,7 @@ function render() {
   $("who").innerHTML = esc(S.me.name) + "’s link · " + `<a href="teams.html${esc(location.search)}">Open the Team Pages</a>`;
   $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${SAVE_SECTIONS.includes(k) ? `<span class="dot" hidden title="Unsaved changes"></span>` : k === "names" ? `<span class="dot" hidden title="Names chosen, not saved"></span>` : ""}</button>`).join("");
   const body = { positions: viewPositions, needed: viewNeeded, services: viewServices, teams: viewTeams, teamOrder: viewOrder, staff: viewStaff, campus: viewCampus, names: viewNames, log: viewLog }[S.tab]();
-  $("main").innerHTML = messages() + body;
+  $("main").innerHTML = messages() + `<section class="panel">${body}</div></section>`;
   renderSaveBar();
   if (S.tab === "log" && !S.log && !S.logErr) loadLog();
   if (S.tab === "names" && !S.names && !S.namesErr) loadNames();
@@ -248,10 +290,10 @@ function viewPositions() {
   const idx = S.draft.positions.map((p, i) => [p, i]).filter(([p]) => p.team === S.team);
   const drafted = S.draft.positions.filter(p => p.source).length;
   const sum = (f) => idx.filter(([p]) => p.on).reduce((a, [p]) => a + (Number(p[f]) || 0), 0);
-  let h = `<h2>Positions and Priorities</h2>
+  let h = `${head("Positions and Priorities")}
     <p class="lead">Must Fill positions are filled first, then Important, then Nice to Have. Within a priority, positions fill in the order listed.</p>
     ${drafted ? `<p class="note"><span class="pill xmas">From Christmas</span> ${drafted} positions came from the Christmas 2026 plan. Change one or choose Looks Right for Weekends to clear the mark.</p>` : ""}
-    <div class="row" style="margin:12px 0 14px;gap:8px">${chips}</div>`;
+    <div class="toggles" role="group" aria-label="Team">${chips}</div>`;
   if (!S.team) return h + `<p class="lead">Add a team on Teams first.</p>`;
   h += `<p class="teamsum">${esc(teamName(S.team))}: at least ${sum("peak")} at peak and ${sum("nonpeak")} at non-peak services.</p>`;
   idx.forEach(([p, i], j) => {
@@ -281,9 +323,9 @@ function viewPositions() {
 
 function viewNeeded() {
   const teams = S.draft.teams.filter(t => t.on), svcs = S.draft.services.filter(s => s.on);
-  if (!teams.length || !svcs.length) return `<h2>Volunteers Needed</h2><p class="lead">Add services and teams first.</p>`;
+  if (!teams.length || !svcs.length) return `${head("Volunteers Needed")}<p class="lead">Add services and teams first.</p>`;
   const val = (t, s) => { const n = S.draft.needed.find(x => x.team === t && x.service === s); return n ? n.needed : ""; };
-  let h = `<h2>Volunteers Needed</h2><p class="lead">How many volunteers each team needs at each service. Leaders count; students don’t. Leave a box blank if it isn’t set yet.</p>
+  let h = `${head("Volunteers Needed")}<p class="lead">How many volunteers each team needs at each service. Leaders count; students don’t. Leave a box blank if it isn’t set yet.</p>
     <div class="grid-wrap"><table class="needed"><thead><tr><th>Team</th>${svcs.map(s => `<th>${esc(svcLabel(s))}${s.peak ? ` <span class="pill peak">Peak</span>` : ""}</th>`).join("")}<th>All</th></tr></thead><tbody>`;
   teams.forEach(t => {
     h += `<tr><td>${esc(t.name)}</td>${svcs.map(s => `<td><input type="number" inputmode="numeric" min="0" max="200" step="1" data-need="${esc(t.id)}|${esc(s.id)}" value="${esc(val(t.id, s.id))}" aria-label="${esc(t.name + ", " + svcLabel(s))}"></td>`).join("")}<td class="tot" data-tot-row="${esc(t.id)}"></td></tr>`;
@@ -304,7 +346,7 @@ function totals() {
 
 function viewServices() {
   const L = S.draft.services;
-  let h = `<h2>Services</h2><p class="lead">Your campus’s weekend services, in the order they happen. Peak services use the “at least (peak)” counts. Turn a service off to pause it, for example in summer.</p>`;
+  let h = `${head("Services")}<p class="lead">Your campus’s weekend services, in the order they happen. Peak services use the “at least (peak)” counts. Turn a service off to pause it, for example in summer.</p>`;
   L.forEach((s, i) => {
     h += `<div class="card${s.on ? "" : " off"}"><div class="row">
       ${fld("Day", sel("services", i, "day", s.day, DAYS, "Day"), "w-m")}
@@ -320,7 +362,7 @@ function viewServices() {
 
 function viewTeams() {
   const L = S.draft.teams;
-  let h = `<h2>Teams</h2><p class="lead">Teams appear on coaches’ pages in this order. The Rock group IDs connect each team to Rock’s exports.</p>`;
+  let h = `${head("Teams")}<p class="lead">Teams appear on coaches’ pages in this order. The Rock group IDs connect each team to Rock’s exports.</p>`;
   L.forEach((t, i) => {
     h += `<div class="card${t.on ? "" : " off"}"><div class="row">
       ${fld("Team name", txt("teams", i, "name", t.name, "Greeter"), "grow")}
@@ -337,13 +379,13 @@ function viewTeams() {
 function viewOrder() {
   const col = (k, title) => {
     const ids = S.draft.teamOrder[k], spare = S.draft.teams.filter(t => t.on && !ids.includes(t.id));
-    return `<div class="card"><h3 style="margin:0 0 8px;font-size:17px">${title}</h3><ol>${ids.map((id, i) => `<li><span class="n">${i + 1}</span><span class="t">${esc(teamName(id))}</span>
+    return `<div class="card"><h3>${title}</h3><ol>${ids.map((id, i) => `<li><span class="n">${i + 1}</span><span class="t">${esc(teamName(id))}</span>
       <button class="btn small icon" data-act="oup" data-k="${k}" data-i="${i}"${i === 0 ? " disabled" : ""} aria-label="Move ${esc(teamName(id))} up">↑</button>
       <button class="btn small icon" data-act="odown" data-k="${k}" data-i="${i}"${i === ids.length - 1 ? " disabled" : ""} aria-label="Move ${esc(teamName(id))} down">↓</button>
       <button class="btn small" data-act="oremove" data-k="${k}" data-i="${i}">Remove</button></li>`).join("")}</ol>
       ${spare.length ? `<div class="row" style="margin-top:10px"><select data-oadd="${k}" aria-label="Team to add">${spare.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select><button class="btn small" data-act="oadd" data-k="${k}">Add to List</button></div>` : ""}</div>`;
   };
-  return `<h2>Team Order</h2><p class="lead">When a volunteer can serve on any team, they go to the first team on the list that still needs people.</p>
+  return `${head("Team Order")}<p class="lead">When a volunteer can serve on any team, they go to the first team on the list that still needs people.</p>
     <div class="order">${col("peak", "Peak Services")}${col("nonpeak", "Non-Peak Services")}</div>`;
 }
 
@@ -353,7 +395,7 @@ const teamOpts = () => S.draft.teams.filter(t => t.on).map(t => [t.id, t.name]);
 
 function viewStaff() {
   const L = S.draft.staff;
-  let h = `<h2>People and Links</h2><p class="lead">Each person gets their own link. A Staff link opens Settings and every team page; an Admin link opens Rock Requests and background check renewals. A Coach link opens the team pages for one service, and a Leader link opens one team at one service. Links aren’t stored, so a lost link is replaced, not looked up.</p>`;
+  let h = `${head("People and Links")}<p class="lead">Each person gets their own link. A Staff link opens Settings and every team page; an Admin link opens Rock Requests and background check renewals. A Coach link opens the team pages for one service, and a Leader link opens one team at one service. Links aren’t stored, so a lost link is replaced, not looked up.</p>`;
   if (S.newLink) h += `<div class="newlink" role="status"><b>Link for ${esc(S.newLink.name)}</b><p style="margin:4px 0 0">Copy it now and send it to them. It won’t be shown again.</p><code>${esc(S.newLink.link)}</code><button class="btn main small" data-act="copyLink">Copy Link</button> <button class="btn small" data-act="hideLink">Done</button></div>`;
   L.forEach((p, i) => {
     const mine = p.id === S.me.id;
@@ -366,7 +408,7 @@ function viewStaff() {
       <button class="btn small" data-act="replaceLink" data-id="${esc(p.id)}" style="margin-left:auto">Replace Link</button>
     </div></div>`;
   });
-  h += `<div class="card"><h3 style="margin:0 0 8px;font-size:17px">Add a Person</h3><div class="row">
+  h += `<div class="card"><h3>Add a Person</h3><div class="row">
       ${fld("Name", `<input type="text" id="newName" placeholder="First and last name">`, "grow")}
       ${fld("Role", `<select id="newRole">${["Coach", "Leader", "Admin", "Staff"].map(r => `<option>${r}</option>`).join("")}</select>`, "w-m")}
       ${fld("Service", `<select id="newService"><option value="">Pick one</option>${svcOpts().map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select>`, "w-m")}
@@ -377,14 +419,14 @@ function viewStaff() {
 
 function viewCampus() {
   const c = S.draft.campus;
-  return `<h2>Campus</h2><p class="lead">Campus code ${esc(c.code || S.campus)}. The name shows at the top of every Weekend Teams page.</p>
+  return `${head("Campus")}<p class="lead">Campus code ${esc(c.code || S.campus)}. The name shows at the top of every Weekend Teams page.</p>
     <div class="card"><div class="row">${fld("Name shown on pages", `<input type="text" data-sec="campus" data-f="name" value="${esc(c.name)}">`, "grow")}</div>
     <div class="row" style="margin-top:10px">${fld("Rock schedule roster link", `<input type="text" data-sec="campus" data-f="rosterLink" value="${esc(c.rosterLink)}" placeholder="https://rms.life.church/groupscheduling/…">`, "grow")}</div>
     <div class="row" style="margin-top:10px">${fld("Rock serving rosters link", `<input type="text" data-sec="campus" data-f="servingRosterLink" value="${esc(c.servingRosterLink)}" placeholder="https://rms.life.church/ServingRosters…">`, "grow")}</div></div>`;
 }
 
 function viewLog() {
-  let h = `<h2>Change History</h2><p class="lead">Every settings change, newest first: who made it and what it was before.</p>`;
+  let h = `${head("Change History")}<p class="lead">Every settings change, newest first: who made it and what it was before.</p>`;
   if (S.logErr) return h + `<div class="msg bad">${esc(S.logErr)}<br><button class="btn" data-act="loadLog">Try Again</button></div>`;
   if (!S.log) return h + `<div class="center"><div class="spin"></div>Loading the history…</div>`;
   if (!S.log.length) return h + `<p class="lead">No changes yet.</p>`;
@@ -405,11 +447,11 @@ const pickCount = () => Object.values(S.picks).filter(p => p.v === "none" || p.k
 const personLabel = p => p.name + (p.teams ? " · " + p.teams : "");
 
 function viewNames() {
-  let h = `<h2>Imports and Names</h2><p class="lead">Rock exports are brought in from Claude Code for now. When a name doesn’t match anyone on the serving roster, it waits here until you choose who it is. Each choice is remembered for next time.</p>`;
+  let h = `${head("Imports and Names")}<p class="lead">Rock exports are brought in from Claude Code for now. When a name doesn’t match anyone on the serving roster, it waits here until you choose who it is. Each choice is remembered for next time.</p>`;
   if (S.namesErr) return h + `<div class="msg bad">${esc(S.namesErr)}<br><button class="btn" data-act="loadNames">Try Again</button></div>`;
   if (!S.names) return h + `<div class="center"><div class="spin"></div>Loading names and imports…</div>`;
   const M = S.names.matches;
-  h += `<h3 style="margin:18px 0 10px;font-size:21px">Names to Match <span class="pill">${M.length}</span></h3>`;
+  h += `<h3>Names to Match <span class="pill">${M.length}</span></h3>`;
   if (!M.length) h += `<p class="lead">Every name is matched.</p>`;
   M.forEach((m, i) => {
     const p = S.picks[m.name] || { v: "" };
@@ -429,7 +471,7 @@ function viewNames() {
   });
   if (M.some((m, i) => (S.picks[m.name] || {}).v === "other")) h += `<datalist id="wt-people">${S.names.people.map(p => `<option value="${esc(personLabel(p))}"></option>`).join("")}</datalist>`;
   const I = S.names.imports;
-  h += `<h3 style="margin:26px 0 10px;font-size:21px">Recent Imports</h3>`;
+  h += `<h3>Recent Imports</h3>`;
   if (!I.length) return h + `<p class="lead">Nothing imported yet.</p>`;
   return h + `<ul class="imports">${I.map(x => `<li>
     <div><b>${esc(x.kind)}</b>${x.weekend ? (String(x.weekend).includes(" to ") ? `, ${esc(x.weekend)}` : `, weekend of ${esc(x.weekend)}`) : ""}</div>
