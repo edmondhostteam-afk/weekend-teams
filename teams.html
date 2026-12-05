@@ -270,6 +270,9 @@ div.opt{cursor:default}
 .usualbox b{display:block;font-size:var(--fs-md);font-weight:600;color:var(--ink)}
 .usualbox span{display:block;font-size:var(--fs-sm);color:var(--muted)}
 .usualst .st{padding:var(--sp-2) 18px 0}
+/* Their My Spot link (v0.7.0): the person's own page, to text them */
+.mybox{margin-top:var(--sp-3)}
+.mybox code{display:block;word-break:break-all;background:var(--bg);border-radius:var(--r-box);padding:10px 12px;margin:var(--sp-2) 0 0;font:13px SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:var(--ink)}
 /* "Fill X first?" sits right under the row that was tapped, and never blocks. */
 .warnbox{flex:1 1 100%;background:var(--bg);margin:0 var(--sp-3) var(--sp-3);border-radius:var(--r-box);padding:14px var(--sp-4);font-size:var(--fs-sm);color:var(--text)}
 .warnbox b{display:block;font-size:var(--fs-md);color:var(--ink);margin-bottom:2px}
@@ -340,7 +343,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.6.10";
+const PAGE_VERSION = "0.7.0";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -1373,6 +1376,14 @@ function personSheet(svc, t, sh) {
       + `<span>${other ? "Now their usual spot is " + esc(other.name) + ". " : ""}${rec && rec.pos === spot.id ? "They were here the last " + rec.n + " times. " : ""}They’re placed there each weekend they confirm, unless someone places them by hand.</span></span></label>`
       + `<div class="usualst">${statusLine(dkey(svc, t, p))}</div>`;
   }
+  // My Spot (v0.7.0): the person's own page, with their spot, status, leaders and map, for the coach to text them.
+  // The script sends no ref for a student unless staff are looking (their page shows the name coaches don't see).
+  if (p.my && S.d.myLink) {
+    const link = S.d.myLink + "&p=" + encodeURIComponent(p.my), cp = sh.myCopy;
+    body += `<div class="leave mybox"><b>${esc(name.split(" ")[0])}’s My Spot Link</b><span>Their own page: their spot, status, leaders and map. Text it to them.</span>`
+      + `<div class="frow"><button class="btn" data-act="mycopy" data-link="${esc(link)}" aria-label="Copy ${esc(name)}’s My Spot link">${cp === "ok" ? "Copied" : "Copy Link"}</button></div>`
+      + (cp === "show" ? `<code>${esc(link)}</code>` : "") + `</div>`;
+  }
   // Asking staff is pinned to the bottom so it's reachable without scrolling past every spot.
   const foot = p.ask ? `<p class="fnote">${esc(ASK_WAIT[p.ask])}</p>`
     : `<p class="flabel">Ask staff</p><div class="frow"><button class="btn" data-ask="Move" data-ref="${esc(p.ref)}" aria-label="Ask staff to move ${esc(name)}">Move</button>`
@@ -1558,6 +1569,13 @@ document.addEventListener("click", e => {
   }
   if (b.dataset.tosvc && sh && sh.ask) { sh.to = b.dataset.tosvc; sh.err = ""; drawSheet(); return; }
   if (a === "send") return sendAsk();
+  if (a === "mycopy" && sh) {
+    navigator.clipboard.writeText(b.dataset.link).then(() => "ok", () => "show").then(how => {
+      if (S.sheet !== sh) return;
+      sh.myCopy = how; drawSheet(); say(how === "ok" ? "Link copied." : "Copy the link shown.");
+    });
+    return;
+  }
   if (b.dataset.why !== undefined && here) return openSheet({ why: b.dataset.why });
   if (b.dataset.person !== undefined && here) return openSheet({ person: b.dataset.person, back: sh && sh.toPlace ? "toPlace" : "" });
   if (b.dataset.pos !== undefined && here) return openSheet({ pos: b.dataset.pos });

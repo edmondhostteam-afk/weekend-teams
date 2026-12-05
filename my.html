@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="referrer" content="no-referrer">
+<title>My Spot · Host Team</title>
+<style>
+/* My Spot (v0.7.0), the page for every volunteer. Daniel's ask (Dec 5, 2026): each volunteer sees their spot for the
+   weekend, their confirm status, their team's map with the spot named (and pinned once staff place pins), and their
+   team leader and coach. Layout A from docs/mockups/my-spot.html: one card per service.
+   Two ways in: my.html?c=EDM, where they find their name (the phone remembers who they picked), and their own link,
+   my.html?c=EDM&p=<ref>, copied from the team page. What the script sends is in apps-script/MySpot.gs.
+   Same look and tokens as the coach pages (pages/teams.html, the Life.Church app's light mode); rules in
+   docs/Design_Rules.md. Only the tokens this page uses are here. */
+:root{
+  --bg:#f2f2f7;--card:#fff;--ink:#000;--text:#1c1c1e;--press:#ebebf0;--line:#e5e5ea;
+  --muted:#636366;--edge:#8a8a8e;
+  --amber:#7a5600;--amberbg:#fff1cc;
+  --dot-ok:#18a058;--dot-no:#e5484d;--dot-wait:#aeaeb2;
+  --fs-xs:calc(13rem / 17);--fs-sm:calc(16rem / 17);--fs-md:1rem;--fs-lg:calc(22rem / 17);--fs-xxl:min(2rem,48px);
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-7:32px;
+  --r-box:14px;--r-card:18px;--r-pill:999px;
+  --tap:44px;--row:56px;
+  --gut:max(20px,calc((100% - 720px) / 2));
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:default){html{font:-apple-system-body}}
+html,body{margin:0;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{font:var(--fs-md)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header{padding:calc(var(--sp-6) + env(safe-area-inset-top,0px)) var(--gut) 0}
+header .kick{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+header h1{margin:2px 0 0;font-size:var(--fs-xxl);line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+header .sub{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--muted)}
+.banner{margin:var(--sp-3) var(--gut) 0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-box);background:var(--amberbg);color:var(--amber);font-size:var(--fs-sm);font-weight:600}
+main{padding:var(--sp-4) var(--gut) calc(var(--sp-7) + env(safe-area-inset-bottom,0px))}
+.card{background:var(--card);border-radius:var(--r-card);overflow:hidden;margin:0 0 var(--sp-3)}
+/* Find your name */
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:var(--r-box);padding:0 14px;min-height:50px;margin:0 0 var(--sp-3);color:var(--muted)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:var(--fs-md);color:var(--ink);min-height:48px;padding:0}
+.search:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li+li{border-top:1px solid var(--line)}
+.pick{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--row);padding:10px 18px;border:0;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.pick:active{background:var(--press)}
+.pick .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.pick b{font-weight:600;color:var(--ink)}
+.pick .at{font-size:var(--fs-sm);color:var(--muted)}
+.go{flex:none;display:flex;color:var(--edge)}
+.hint{font-size:var(--fs-sm);color:var(--muted);margin:var(--sp-2) var(--sp-1) 0}
+.looking{display:flex;align-items:center;gap:10px;padding:var(--sp-4) 18px;color:var(--muted);font-size:var(--fs-sm)}
+.looking .spin{width:18px;height:18px;border-width:2px;margin:0}
+/* One card per service */
+.hd{padding:var(--sp-4) 18px var(--sp-2)}
+.when{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:1.2;color:var(--ink)}
+.team{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.st{display:flex;align-items:center;gap:7px;margin:var(--sp-2) 0 0;font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
+.sd{display:inline-block;flex:none;width:.62em;height:.62em;border-radius:50%}
+.sd.ok{background:var(--dot-ok)}.sd.wait{background:var(--dot-wait)}.sd.no{background:var(--dot-no)}
+.say{margin:2px 0 0;font-size:var(--fs-sm);color:var(--text)}
+.kv{list-style:none;margin:var(--sp-1) 0 0;padding:0}
+.kv li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:11px 18px;border-top:1px solid var(--line)}
+.kv li>span{flex:none;color:var(--muted)}
+.kv li b{font-weight:600;color:var(--ink);text-align:right}
+.kv li em{font-style:normal;color:var(--muted);text-align:right}
+.kv li.desc{display:block;border-top:0;padding-top:0;font-size:var(--fs-sm);color:var(--muted);text-align:right}
+.map{border-top:1px solid var(--line);padding:var(--sp-3) var(--sp-3) 14px}
+.map .lbl{display:flex;align-items:center;gap:var(--sp-2);margin:0 6px var(--sp-2);font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
+.pinw{position:relative}
+.pinw img{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+/* The pin's tip sits on the spot: the box is moved up by its own height and left by half its width. */
+.pin{position:absolute;width:30px;height:40px;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.map small{display:block;margin:6px 6px 0;font-size:var(--fs-xs);color:var(--muted)}
+.map .why{margin:0;padding:var(--sp-1) 6px;font-size:var(--fs-sm);color:var(--muted)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);margin:var(--sp-1) var(--sp-1) 0;font-size:var(--fs-sm)}
+.foot span{color:var(--muted);font-size:var(--fs-xs)}
+.lnk{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:0;min-height:var(--tap);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:48px;padding:10px 24px;border-radius:var(--r-pill);border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.center{padding:56px 16px;text-align:center;color:var(--muted)}
+.center p{margin:0 0 var(--sp-4)}
+.card .center{padding:var(--sp-6) var(--sp-4)}
+.card .center p:last-child{margin:0}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <p class="kick" id="kicker">Host Team</p>
+  <h1 id="title">My Spot</h1>
+  <p class="sub" id="sub" hidden></p>
+</header>
+<div class="banner" id="banner" role="status" hidden></div>
+<main id="main"><div class="center"><div class="spin"></div>Loading…</div></main>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+// Talks to the same Apps Script web app as the other pages, through its public routes find (names on this weekend's
+// schedule), my (one person's weekend) and map (a team's picture). None needs a link token. The person picked and their
+// page are kept on the phone, so the next visit opens straight to them, even with no signal.
+
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
+const API = window.WT_API || SCRIPT_URL;
+const PAGE_VERSION = "0.7.0";
+const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these three)
+const RETRY_MS = window.WT_RETRY_MS || 1500;
+const TYPE_MS = window.WT_TYPE_MS || 350;     // a pause in typing before the names are looked up
+const STALE_MS = 5 * 60 * 1000;               // back on the page after this long, it checks for news quietly
+
+const first = new URLSearchParams(location.search);
+const CAMPUS = (first.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// Days from the weekend's Saturday (Roster's Weekend), for a service's date.
+const DAY_OFFSET = { Friday: -1, Saturday: 0, Sunday: 1, Monday: 2, Tuesday: 3, Wednesday: 4, Thursday: 5 };
+// Rock's status -> the word and dot volunteers see (the same as the coach pages, Design_Rules 5).
+const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined": "Declined", "Scheduled Absence": "Away" };
+const DOT = { "Confirmed": "ok", "No Response": "wait", "Declined": "no", "Scheduled Absence": "no" };
+const SAY = { "No Response": "Please confirm or decline in Rock’s email or text.", "Declined": "Thanks for letting us know.", "Scheduled Absence": "Thanks for letting us know." };
+// The person picked (their My Spot ref) and their page; map pictures share the Maps page's storage (maps.html).
+const ME_KEY = "wt-me:" + CAMPUS, PAGE_KEY = ref => "wt-my:" + CAMPUS + ":" + ref, PIC_KEY = id => "wt-vmap:" + CAMPUS + ":" + id;
+
+const S = { view: "", ref: first.get("p") || "", my: null, at: 0, offline: false, campusName: "", q: "", found: null, seq: 0, findErr: "", note: "", pics: {}, asked: {}, err: {} };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = t => { $("live").textContent = t; };
+const svg = (d, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const MAP_ICON = svg('<path d="M2 6v15l7-4 6 4 7-4V2l-7 4-6-4z"/><path d="M9 2v15M15 6v15"/>', 18);
+const SEARCH_ICON = svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', 20);
+const CHEV = `<span class="go">${svg('<path d="M9 5l7 7-7 7"/>', 18)}</span>`;
+const PIN = `<svg class="pin" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C15 39 2 23.5 2 14.5a13 13 0 0 1 26 0C28 23.5 15 39 15 39z" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>`;
+const firstName = n => String(n || "").trim().split(/\s+/)[0] || "";
+const clock = t => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+function ymd(s) { const p = String(s).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); }
+function weekendLabel(w) {
+  const sat = ymd(w), sun = new Date(sat.getTime() + 86400000);
+  const a = MONTHS[sat.getUTCMonth()] + " " + sat.getUTCDate();
+  return a + " and " + (sun.getUTCMonth() === sat.getUTCMonth() ? sun.getUTCDate() : MONTHS[sun.getUTCMonth()] + " " + sun.getUTCDate());
+}
+function dayLabel(w, day) {   // "Sunday, Dec 6"
+  const d = new Date(ymd(w).getTime() + (DAY_OFFSET[day] || 0) * 86400000);
+  return day + ", " + MONTHS[d.getUTCMonth()] + " " + d.getUTCDate();
+}
+
+async function call(params, tries = 3) {
+  const url = API + "?" + new URLSearchParams(params).toString();
+  for (let n = 1; n <= tries; n++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT_MS);
+    try { const res = await fetch(url, { signal: ctl.signal }); clearTimeout(timer); return await res.json(); }
+    catch (e) { clearTimeout(timer); }
+    if (n < tries) await new Promise(r => setTimeout(r, RETRY_MS));
+  }
+  return { ok: false, code: "network", message: "Couldn’t reach the server." };
+}
+
+function store(key, value) {
+  try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (e) { /* private browsing or storage full */ }
+}
+function stored(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+
+/** The person's ref goes in the address, so this page's address is their own link; it comes off for Find. */
+function setAddress(ref) {
+  const q = new URLSearchParams(location.search);
+  if (ref) q.set("p", ref); else q.delete("p");
+  history.replaceState(null, "", "?" + q.toString());
+}
+
+function header(title, sub) {
+  $("kicker").textContent = S.campusName || (CAMPUS ? CAMPUS + " Host Team" : "Host Team");
+  $("title").textContent = title;
+  document.title = title + " · Host Team";
+  $("sub").hidden = !sub;
+  $("sub").textContent = sub || "";
+}
+
+function fatal(text, retry) {
+  $("banner").hidden = true;
+  $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn" data-act="retry">Try Again</button>` : ""}</div>`;
+}
+
+// ---------- find your name ----------
+
+function showFind(note) {
+  S.view = "find"; S.ref = ""; S.my = null; S.note = note || "";
+  setAddress("");
+  header("Find Your Spot", "");
+  $("banner").hidden = true;
+  $("main").innerHTML = (S.note ? `<p class="banner" style="margin:0 0 12px" role="status">${esc(S.note)}</p>` : "")
+    + `<label class="sr" for="q">Your name</label><div class="search">${SEARCH_ICON}<input id="q" type="search" placeholder="Your first or last name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" value="${esc(S.q)}"></div>`
+    + `<div id="found"></div><p class="hint">Only people on this weekend’s schedule show here. Not here? Ask your leader.</p>`;
+  drawFound();
+  $("q").focus();
+  if (S.q) lookUp();
+}
+
+function drawFound() {
+  const el = $("found");
+  if (!el) return;
+  const q = S.q.trim();
+  if (q.replace(/[^A-Za-z0-9]/g, "").length < 2) { el.innerHTML = ""; return; }
+  if (S.findErr) { el.innerHTML = `<div class="card"><div class="center"><p>${esc(S.findErr)}</p><p><button class="btn" data-act="refind">Try Again</button></p></div></div>`; return; }
+  if (!S.found) { el.innerHTML = `<div class="card"><div class="looking"><div class="spin"></div>Looking…</div></div>`; return; }
+  if (!S.found.people.length) { el.innerHTML = `<div class="card"><div class="center"><p>No one on this weekend’s schedule matches “${esc(q)}”. Check the spelling, or ask your leader.</p></div></div>`; return; }
+  el.innerHTML = `<div class="card"><ul class="rows">` + S.found.people.map(p => {
+    const where = p.serving.map(x => x.team + " · " + x.day.slice(0, 3) + " " + x.time);
+    return `<li><button class="pick" data-ref="${esc(p.ref)}"><span class="tx"><b>${esc(p.name)}</b><span class="at">${esc(where.join(", "))}</span></span>${CHEV}</button></li>`;
+  }).join("") + `</ul></div>` + (S.found.more ? `<p class="hint">Keep typing to narrow it down.</p>` : "");
+}
+
+let typing = 0;
+function typed(v) {
+  S.q = v; S.found = null; S.findErr = "";
+  clearTimeout(typing);
+  drawFound();
+  if (v.replace(/[^A-Za-z0-9]/g, "").length >= 2) typing = setTimeout(lookUp, TYPE_MS);
+}
+
+async function lookUp() {
+  const q = S.q.trim(), n = ++S.seq;
+  if (q.replace(/[^A-Za-z0-9]/g, "").length < 2) return;
+  const r = await call({ route: "find", campus: CAMPUS, q }, 2);
+  if (n !== S.seq || S.view !== "find") return;   // they kept typing: only the latest answer shows
+  if (r.ok) { S.campusName = r.campusName || S.campusName; $("kicker").textContent = S.campusName || CAMPUS + " Host Team"; S.found = r; }
+  else S.findErr = r.code === "network" ? "Couldn’t look that up. Check your signal." : (r.message || "Couldn’t look that up.");
+  drawFound();
+  say(S.findErr || (r.people.length ? r.people.length + (r.people.length === 1 ? " name" : " names") + " found." : "No one found."));
+}
+
+// ---------- their weekend ----------
+
+async function loadMy(ref, quiet) {
+  if (!quiet) { S.view = "my"; $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading your spot…</div>`; }
+  const r = await call({ route: "my", campus: CAMPUS, p: ref });
+  if (r.ok) {
+    S.my = r; S.ref = ref; S.at = Date.now(); S.offline = false; S.campusName = r.campusName || "";
+    store(ME_KEY, ref);
+    store(PAGE_KEY(ref), JSON.stringify({ at: S.at, my: r }));
+    tidy();
+  } else if (r.code === "notfound") {
+    store(ME_KEY, ""); store(PAGE_KEY(ref), "");
+    return showFind("That link doesn’t match anyone on the schedule. Find your name instead.");
+  } else {
+    let kept = null;
+    try { kept = JSON.parse(stored(PAGE_KEY(ref)) || "null"); } catch (e) { kept = null; }
+    if (quiet && S.my) { S.offline = r.code === "network"; drawMy(); return; }
+    if (r.code !== "network" || !kept) return fatal(r.code === "network" ? "Your spot didn’t load. Check your signal." : (r.message || "Your spot didn’t load."), true);
+    S.my = kept.my; S.ref = ref; S.at = kept.at; S.offline = true; S.campusName = kept.my.campusName || "";
+  }
+  setAddress(ref);
+  drawMy();
+  if (!quiet) say((S.my.name ? firstName(S.my.name) + "’s weekend" : "Your weekend") + " loaded.");
+}
+
+/** Only the current person's page and the maps it shows stay on the phone (the Maps page keeps its own). */
+function tidy() {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith("wt-my:" + CAMPUS + ":") && k !== PAGE_KEY(S.ref)).forEach(k => localStorage.removeItem(k));
+  } catch (e) { /* no storage */ }
+}
+
+function drawMy() {
+  S.view = "my";
+  const m = S.my, name = firstName(m.name), svcs = m.services || [];
+  const days = [...new Set(svcs.map(x => x.service.day))];
+  header(name ? name + "’s Weekend" : "Your Weekend", !m.weekend ? "" : days.length === 1 ? dayLabel(m.weekend, days[0]) : "Weekend of " + weekendLabel(m.weekend));
+  $("banner").hidden = !S.offline;
+  $("banner").textContent = S.offline ? "No signal. This is your page from your last visit." : "";
+  let h = "";
+  if (!svcs.length) {
+    h = `<div class="card"><div class="center"><p>You’re not on the schedule ${m.weekend ? "for the weekend of " + esc(weekendLabel(m.weekend)) : "this weekend"}. If that’s a surprise, ask your leader.</p></div></div>`;
+  }
+  svcs.forEach((x, i) => { h += card(x, i, days.length > 1); });
+  h += `<div class="foot"><button class="lnk" data-act="notme">${name ? "Not " + esc(name) + "? " : ""}Find your name</button><span>Updated ${esc(clock(S.at))}</span></div>`;
+  $("main").innerHTML = h;
+  svcs.forEach(x => { if (x.map && on(x)) loadPic(x); });
+}
+
+/** Confirmed and No Response people are expected there; for them the spot, huddle and map show. */
+const on = x => x.status === "Confirmed" || x.status === "No Response";
+
+function card(x, i, withDay) {
+  const sp = x.spot;
+  let h = `<section class="card" aria-labelledby="svc${i}"><div class="hd"><h2 class="when" id="svc${i}">${esc(withDay ? x.service.day + " " + x.service.time : x.service.time)}</h2>`
+    + `<p class="team">${esc(x.team.name)}</p><p class="st"><i class="sd ${DOT[x.status] || "wait"}" aria-hidden="true"></i>${esc(WORD[x.status] || x.status)}</p>`
+    + (SAY[x.status] ? `<p class="say">${esc(SAY[x.status])}</p>` : "") + `</div><ul class="kv">`;
+  if (on(x)) {
+    h += `<li><span>Your Spot</span>` + (!sp ? `<em>Placed before the service</em>` : sp.how === "usual" ? `<em>Usually ${esc(sp.name)}</em>` : `<b>${esc(sp.name)}</b>`) + `</li>`;
+    if (sp && sp.description) h += `<li class="desc">${esc(sp.description)}</li>`;
+    if (x.service.huddle) h += `<li><span>Huddle</span><b>${esc(x.service.huddle)}</b></li>`;
+  }
+  // One name per line, so two names never break in the middle of one.
+  if (x.leaders.length) h += `<li><span>${x.leaders.length > 1 ? "Team Leaders" : "Team Leader"}</span><b>${x.leaders.map(esc).join("<br>")}</b></li>`;
+  if (x.coaches.length) h += `<li><span>${x.coaches.length > 1 ? "Coaches" : "Coach"}</span><b>${x.coaches.map(esc).join("<br>")}</b></li>`;
+  h += `</ul>`;
+  if (x.map && on(x)) {
+    const pic = S.pics[x.map] || (S.pics[x.map] = stored(PIC_KEY(x.map)));
+    const lbl = sp ? `Find ${sp.name} on the ${x.team.name} Map` : `${x.team.name} Map`;
+    h += `<div class="map"><p class="lbl">${MAP_ICON}${esc(lbl)}</p>`;
+    if (pic) {
+      const pin = sp && x.pin ? `<span style="position:absolute;left:${(x.pin.x * 100).toFixed(2)}%;top:${(x.pin.y * 100).toFixed(2)}%">${PIN}</span>` : "";
+      h += `<div class="pinw"><img src="${esc(pic)}" alt="${esc(x.team.name)} map${sp && x.pin ? ", with " + esc(sp.name) + " pinned" : ""}">${pin}</div><small>Pinch to zoom in.</small>`;
+    } else if (S.err[x.map]) h += `<p class="why">${esc(S.err[x.map])} <button class="lnk" data-retry="${esc(x.team.id)}">Try Again</button></p>`;
+    else h += `<div class="looking"><div class="spin"></div>Loading the map…</div>`;
+    h += `</div>`;
+  }
+  return h + `</section>`;
+}
+
+async function loadPic(x) {
+  if (S.pics[x.map] || S.asked[x.map]) return;
+  S.asked[x.map] = 1;
+  const r = await call({ route: "map", campus: CAMPUS, team: x.team.id });
+  if (r.ok && r.map && r.map.id === x.map) { S.pics[x.map] = r.map.data; store(PIC_KEY(x.map), r.map.data); }
+  else { S.err[x.map] = r.code === "network" ? "The map didn’t load. Check your signal." : r.ok ? "This map was taken down." : (r.message || "The map didn’t load."); }
+  if (S.view === "my") drawMy();
+}
+
+// ---------- start ----------
+
+function start() {
+  if (!CAMPUS) return fatal("This link is missing its campus. Ask Host Team staff for the My Spot link.");
+  const ref = S.ref || stored(ME_KEY);
+  if (ref) loadMy(ref); else showFind();
+}
+
+document.addEventListener("input", e => { if (e.target.id === "q") typed(e.target.value); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ref],[data-act],[data-retry]");
+  if (!b) return;
+  if (b.dataset.ref) return loadMy(b.dataset.ref);
+  if (b.dataset.act === "notme") { store(ME_KEY, ""); S.q = ""; return showFind(); }
+  if (b.dataset.act === "refind") { S.findErr = ""; drawFound(); return lookUp(); }
+  if (b.dataset.act === "retry") return start();
+  if (b.dataset.retry) { const x = S.my && S.my.services.find(s => s.team.id === b.dataset.retry); if (x) { delete S.err[x.map]; delete S.asked[x.map]; drawMy(); } }
+});
+// Back on the page after a while (a phone left on it all week): check quietly for a new roster or spot.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && S.view === "my" && S.ref && Date.now() - S.at > STALE_MS) loadMy(S.ref, true);
+});
+
+start();
+</script>
+</body>
+</html>
