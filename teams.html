@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Weekend Teams · Host Team</title>
 <style>
-/* The my.life.church look the Settings page uses: light gray page, heavy black titles, white cards, blue pills.
+/* Coach and leader pages use the my.life.church look (staff pages use Rock's admin look): light gray page, heavy black titles, white cards, blue pills.
    Christmas Teams rules: rows at least 48 px tall, works at 375 px wide, a "Last updated" time. */
 :root{
   --bg:#f7f7f7;--card:#fff;--ink:#111;--text:#2b2b2b;--muted:#77777c;--line:#dcdce0;--line-2:#e8e8eb;
@@ -66,6 +66,52 @@ footer p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
 .center{padding:56px 16px;text-align:center;color:var(--muted)}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* Placing people (part 4): positions list, tappable names, a bottom sheet to choose, and a save bar. */
+.posl{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line-2);border-radius:14px;overflow:hidden}
+.posl li{min-height:48px;padding:12px 16px}
+.posl li+li{border-top:1px solid var(--line-2)}
+.posl li.short{box-shadow:inset 4px 0 0 var(--bad)}
+.posl .top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.posl .top b{font-size:17px;font-weight:700;color:#000}
+.posl .cnt{margin-left:auto;font-size:15px;font-weight:700;color:var(--ok)}
+.posl li.short .cnt{color:var(--bad)}
+.posl .in{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.who-chip,.add{min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#f4f4f6;font:inherit;font-size:15px;font-weight:600;color:#000;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.who-chip.new{border-style:dashed;border-color:var(--blue);background:#f0fafd}
+.add{border-style:dashed;background:#fff;color:var(--blue-2)}
+.people li.tap{padding:0}
+.people .row{display:flex;flex-direction:column;justify-content:center;width:100%;min-height:48px;padding:12px 16px;border:none;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.people .row:active{background:#f1f1f3}
+.people .at{font-size:15px;font-weight:600;color:var(--blue-2);margin-top:2px}
+.people .at.none{font-weight:500;color:var(--muted)}
+.teams .t span.mf{color:var(--bad)}
+dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88vh;border-radius:18px 18px 0 0;background:#fff;color:var(--text);box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+@media (min-width:600px){dialog.sheet{margin:auto;border-radius:18px}}
+dialog.sheet::backdrop{background:rgba(0,0,0,.35)}
+.sh-head{position:sticky;top:0;z-index:1;background:#fff;display:flex;align-items:flex-start;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--line-2)}
+.sh-head div{flex:1;min-width:0}
+.sh-head h3{margin:0;font-size:22px;line-height:1.15;font-weight:900;color:#000;overflow-wrap:anywhere}
+.sh-head p{margin:3px 0 0;font-size:14px;color:var(--muted)}
+.sh-body{padding:14px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.sh-body .why{margin:0 0 12px;font-size:15px;color:var(--muted)}
+.opts{list-style:none;margin:0;padding:0}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.opt .tx{flex:1;min-width:0}
+.opt b{display:block;font-size:17px;font-weight:700;color:#000;overflow-wrap:anywhere}
+.opt .tx span{display:block;font-size:14px;color:var(--muted)}
+.opt .tx span.bad{color:var(--bad);font-weight:600}
+.opt .ck{flex:none;font-weight:900;color:var(--blue)}
+.opt[aria-pressed="true"]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#f0fafd}
+.opt:disabled{opacity:.5;cursor:default}
+.ask{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px}
+.ask b{color:#4d3600}
+.ask .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.08);padding:10px var(--gut) calc(10px + env(safe-area-inset-bottom,0px))}
+#bar .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+#bar p{flex:1 1 140px;margin:0;font-size:15px;font-weight:600;color:#000}
+#bar .acts{flex:none;display:flex;gap:8px;margin-left:auto}
+#bar p.bad{color:var(--bad)}
+body.has-bar footer{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
@@ -79,16 +125,21 @@ footer p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
 <nav id="nav" aria-label="Services" hidden></nav>
 <main id="main"><div class="center"><div class="spin"></div>Loading this weekend…</div></main>
 <footer id="foot" hidden></footer>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="bar" role="region" aria-label="Unsaved choices" hidden></div>
 <div class="sr" aria-live="polite" id="live"></div>
 <script>
 "use strict";
-// Read only (part 3). The script decides what each link may see: a coach their service, a leader their team, staff
-// everything. Students' names and reasons are never sent to anyone but staff. Placing people comes in part 4.
+// The script decides what each link may see: a coach their service, a leader their team, staff everything. Students'
+// names and reasons are never sent to anyone but staff.
+// Placing (part 4): tap a name or a position to choose; choices wait in S.draft until Save, and one Undo follows each
+// save. Must Fill positions under their minimum list first, and choosing a lower priority spot while one is short asks
+// "Fill X first?" but never blocks. The script checks every change again (scope, students, someone else's save).
 
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.3.0";
+const PAGE_VERSION = "0.4.0";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 
 const first = new URLSearchParams(location.search);
@@ -98,7 +149,8 @@ const GROUPS = [["Confirmed", "Confirmed"], ["No Response", "No Response"], ["De
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
-const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false, stale: false };
+const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false, stale: false,
+  draft: {}, last: null, note: "", noteBad: false, reload: false, saving: false, sheet: null };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -139,6 +191,19 @@ async function call(params) {
   }
 }
 
+/** Saves go once, never retried: a retry after a save that did land would be refused as someone else's change. */
+async function send(body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const res = await fetch(API, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+    clearTimeout(timer);
+    return await res.json();
+  } catch (e) {
+    clearTimeout(timer);
+    return { ok: false, code: "network", message: "Couldn’t reach the server. Your choices are still here; try Save again." };
+  }
+}
+
 async function load(quiet) {
   if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
   if (S.busy) return;
@@ -155,6 +220,7 @@ async function load(quiet) {
   }
   S.d = r; S.at = Date.now(); S.stale = false;
   pick();
+  prune();
   render();
   if (quiet) say("Updated.");
 }
@@ -181,6 +247,7 @@ function address() {
 function fatal(text, retry) {
   $("nav").hidden = true; $("foot").hidden = true;
   $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
+  S.draft = {}; S.last = null; S.note = ""; closeSheet(true); renderBar();
 }
 
 // ---------- what's on screen ----------
@@ -207,6 +274,8 @@ function render() {
     $("main").innerHTML = weeks() + listView(svc, d);
   }
   renderFoot();
+  renderBar();
+  if (S.sheet) drawSheet();
 }
 
 /** When a later weekend's roster is in too, chips to switch between them. */
@@ -228,7 +297,9 @@ function listView(svc, d) {
   svc.teams.forEach(t => {
     const c = t.counts, need = t.needed === "" ? null : Number(t.needed);
     const n = need ? `<span class="n${c.confirmed < need ? " short" : ""}">${c.confirmed} of ${need}</span>` : "";
-    h += `<li><button data-team="${esc(t.id)}"><span class="t"><b>${esc(t.name)}</b><span>${esc(countLine(c))}</span></span>${n}<span class="go" aria-hidden="true">›</span></button></li>`;
+    const left = d.weekend ? toPlace(svc, t) : 0;
+    const mf = left ? `<span class="mf">${esc(plural(left, "Must Fill spot", "Must Fill spots"))} to place</span>` : "";
+    h += `<li><button data-team="${esc(t.id)}"><span class="t"><b>${esc(t.name)}</b><span>${esc(countLine(c))}</span>${mf}</span>${n}<span class="go" aria-hidden="true">›</span></button></li>`;
   });
   return h + `</ul>`;
 }
@@ -241,6 +312,8 @@ function teamView(t, me) {
   if (c.out) h += `<span class="pill big bad">${c.out} out</span>`;
   if (c.open) h += `<span class="pill big">${plural(c.open, "open spot", "open spots")}</span>`;
   h += `</div>`;
+  const svc = cur(), canPlace = !!(S.d.weekend && t.positions.length);
+  if (canPlace) h += positionsView(svc, t);
   if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>`;
   GROUPS.forEach(([status, label]) => {
     const ps = t.people.filter(p => p.status === status);
@@ -249,13 +322,163 @@ function teamView(t, me) {
     ps.forEach(p => {
       if (status === "Open") { h += `<li><span class="nm open">Open spot</span></li>`; return; }
       const pills = (p.leader ? `<span class="pill ldr">Leader</span>` : "") + (p.student && p.name !== "Student" ? `<span class="pill stu">Student</span>` : "") + (p.renewal ? `<span class="pill due">Renewal due</span>` : "");
+      if (canPlace && placeable(p)) {
+        const id = at(svc, t, p), pos = t.positions.find(x => x.id === id), mine = !!S.draft[dkey(svc, t, p)];
+        h += `<li class="tap"><button class="row" data-person="${esc(p.ref)}"><span class="nm">${esc(p.name)}${pills}</span>`
+          + `<span class="at${pos ? "" : " none"}">${pos ? esc(pos.name) : "Not placed yet"}${mine ? " · Not saved" : ""}</span></button></li>`;
+        return;
+      }
       h += `<li><span class="nm">${esc(p.name)}${pills}</span>${p.reason ? `<span class="why">${esc(p.reason)}</span>` : ""}</li>`;
     });
     h += `</ul>`;
   });
   if (t.people.some(p => p.renewal)) h += `<p class="note">Renewal due: their background check needs renewing soon. A friendly reminder in person helps.</p>`;
   if (me.role !== "Staff" && t.people.some(p => p.student)) h += `<p class="note">Students’ names stay with Host Team staff.</p>`;
+  if (canPlace && t.people.some(placeable)) h += `<p class="note">Tap a name or a position to place people. Nothing saves until you tap Save.</p>`;
   return h;
+}
+
+// ---------- placing ----------
+
+const placeable = p => !!p.ref && (p.status === "Confirmed" || p.status === "No Response");
+const dkey = (svc, t, p) => svc.id + "|" + t.id + "|" + p.ref;
+/** Where a person is now, counting unsaved choices. A position that was turned off counts as not placed. */
+function at(svc, t, p) {
+  const d = S.draft[dkey(svc, t, p)], id = d ? d.to : p.position;
+  return t.positions.some(x => x.id === id) ? id : "";
+}
+function inPos(svc, t, id, except) { return t.people.filter(p => placeable(p) && p.ref !== except && at(svc, t, p) === id); }
+/** Must Fill positions under their minimum, leaving one person out (the one being moved). */
+function shortMust(svc, t, except) { return t.positions.filter(x => x.priority === "Must Fill" && x.min > 0 && inPos(svc, t, x.id, except).length < x.min); }
+function toPlace(svc, t) { return t.positions.reduce((n, x) => n + (x.priority === "Must Fill" ? Math.max(0, x.min - inPos(svc, t, x.id).length) : 0), 0); }
+
+function positionsView(svc, t) {
+  const short = new Set(shortMust(svc, t).map(x => x.id));
+  const list = t.positions.filter(x => short.has(x.id)).concat(t.positions.filter(x => !short.has(x.id)));
+  const left = toPlace(svc, t), anyMust = t.positions.some(x => x.priority === "Must Fill" && x.min > 0);
+  const sub = left ? plural(left, "Must Fill spot", "Must Fill spots") + " to place" : anyMust ? "Must Fill spots all placed" : "";
+  let h = `<h2>Positions${sub ? `<small>${esc(sub)}</small>` : ""}</h2><ul class="posl">`;
+  list.forEach(x => {
+    const ps = inPos(svc, t, x.id), bad = short.has(x.id);
+    const cnt = x.min ? `${ps.length} of ${x.min}` : ps.length ? plural(ps.length, "person", "people") : "";
+    h += `<li${bad ? ` class="short"` : ""}><div class="top"><b>${esc(x.name)}</b><span class="pill${bad ? " bad" : ""}">${esc(x.priority)}</span>${cnt ? `<span class="cnt">${esc(cnt)}</span>` : ""}</div><div class="in">`;
+    ps.forEach(p => { h += `<button class="who-chip${S.draft[dkey(svc, t, p)] ? " new" : ""}" data-person="${esc(p.ref)}">${esc(p.name)}</button>`; });
+    h += `<button class="add" data-pos="${esc(x.id)}" aria-label="Place someone as ${esc(x.name)}">+ Place</button></div></li>`;
+  });
+  return h + `</ul>`;
+}
+
+function choose(svc, t, p, to) {
+  const k = dkey(svc, t, p);
+  if (to === p.position) delete S.draft[k];
+  else S.draft[k] = { service: svc.id, team: t.id, ref: p.ref, from: p.position, to };
+  S.last = null; S.note = ""; S.reload = false;
+}
+
+/** After a reload, drops choices that no longer fit: the person is gone or out, someone else moved them, or the spot was turned off. */
+function prune() {
+  let dropped = 0;
+  Object.keys(S.draft).forEach(k => {
+    const c = S.draft[k], svc = S.d.services.find(s => s.id === c.service), t = svc && svc.teams.find(x => x.id === c.team);
+    const p = t && t.people.find(x => x.ref === c.ref);
+    if (!p || !placeable(p) || p.position !== c.from || (c.to && !t.positions.some(x => x.id === c.to))) { delete S.draft[k]; dropped++; }
+  });
+  if (dropped) { S.note = plural(dropped, "choice was", "choices were") + " dropped because someone else changed them or the roster changed."; S.noteBad = true; }
+}
+
+function sheetTeam() {
+  const svc = cur(), t = svc && svc.teams.find(x => x.id === S.team);
+  return t ? { svc, t } : null;
+}
+
+function drawSheet() {
+  const dlg = $("sheet"), here = sheetTeam();
+  if (!here) return closeSheet();
+  const { svc, t } = here, sh = S.sheet;
+  let head = "", body = "";
+  if (sh.person) {
+    const p = t.people.find(x => x.ref === sh.person);
+    if (!p || !placeable(p)) return closeSheet();
+    const now = at(svc, t, p);
+    head = `<h3 id="sheetTitle">${esc(p.name)}</h3><p>${esc(t.name)} · ${esc(p.status)}${p.student && S.d.me.role !== "Staff" ? " · Student" : ""}</p>`;
+    if (sh.ask) {
+      const want = t.positions.find(x => x.id === sh.ask), m = shortMust(svc, t, p.ref).filter(x => !p.student || x.students)[0];
+      if (want && m) {
+        body += `<div class="ask" role="alert"><b>Fill ${esc(m.name)} first?</b> It has ${inPos(svc, t, m.id, p.ref).length} of ${m.min}, and ${esc(want.name)} is ${esc(want.priority)}.`
+          + `<div class="row"><button class="btn main" data-to="${esc(m.id)}">Place at ${esc(m.name)}</button><button class="btn" data-to="${esc(want.id)}" data-force="1">${esc(want.name)} anyway</button></div></div>`;
+      }
+    }
+    body += `<ul class="opts"><li><button class="opt" data-to="" aria-pressed="${now === ""}"><span class="tx"><b>Not placed</b></span>${now === "" ? `<span class="ck" aria-hidden="true">✓</span>` : ""}</button></li>`;
+    t.positions.forEach(x => {
+      const n = inPos(svc, t, x.id, p.ref).length, no = p.student && !x.students, on = now === x.id;
+      const sub = no ? "Not open to students" : x.priority + (x.min ? ` · ${n} of ${x.min}` : n ? ` · ${n} placed` : "");
+      const bad = !no && x.priority === "Must Fill" && n < x.min;
+      body += `<li><button class="opt" data-to="${esc(x.id)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(x.name)}</b><span${bad ? ` class="bad"` : ""}>${esc(sub)}</span></span>${on ? `<span class="ck" aria-hidden="true">✓</span>` : ""}</button></li>`;
+    });
+    body += `</ul>`;
+  } else {
+    const x = t.positions.find(y => y.id === sh.pos);
+    if (!x) return closeSheet();
+    const n = inPos(svc, t, x.id).length;
+    head = `<h3 id="sheetTitle">${esc(x.name)}</h3><p>${esc(t.name)} · ${esc(x.priority)}${x.min ? ` · ${n} of ${x.min}` : ""}</p>`;
+    if (x.description) body += `<p class="why">${esc(x.description)}</p>`;
+    if (x.notes) body += `<p class="why">${esc(x.notes)}</p>`;
+    const m = x.priority !== "Must Fill" && shortMust(svc, t)[0];
+    if (m) body += `<div class="ask" role="note"><b>Fill ${esc(m.name)} first?</b> It has ${inPos(svc, t, m.id).length} of ${m.min}.<div class="row"><button class="btn" data-pos="${esc(m.id)}">Go to ${esc(m.name)}</button></div></div>`;
+    const ps = t.people.filter(placeable);
+    if (!ps.length) body += `<p class="why">Nobody on ${esc(t.name)} is scheduled to place yet.</p>`;
+    // People not placed yet first, then everyone placed somewhere else.
+    const order = ps.filter(p => !at(svc, t, p)).concat(ps.filter(p => at(svc, t, p)));
+    body += `<ul class="opts">`;
+    order.forEach(p => {
+      const now = at(svc, t, p), on = now === x.id, no = p.student && !x.students, was = t.positions.find(y => y.id === now);
+      const sub = no ? "Not open to students" : on ? "Placed here" : was ? "Now at " + was.name : "Not placed yet";
+      body += `<li><button class="opt" data-put="${esc(p.ref)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(p.name)}</b><span>${esc(sub)}</span></span>${on ? `<span class="ck" aria-hidden="true">✓</span>` : ""}</button></li>`;
+    });
+    body += `</ul>`;
+  }
+  dlg.innerHTML = `<div class="sh-head"><div>${head}</div><button class="btn" data-act="close">Done</button></div><div class="sh-body">${body}</div>`;
+  if (!dlg.open) dlg.showModal();
+}
+
+function openSheet(s) { S.sheet = s; drawSheet(); }
+function closeSheet(quiet) {
+  S.sheet = null;
+  const dlg = $("sheet");
+  if (dlg.open) dlg.close();
+  if (!quiet && S.d) render();
+}
+
+function renderBar() {
+  const bar = $("bar"), n = Object.keys(S.draft).length;
+  let text = S.note, bad = S.noteBad, btns = "";
+  if (n) {
+    text = text || plural(n, "change", "changes") + " not saved";
+    btns = `<button class="btn" data-act="discard"${S.saving ? " disabled" : ""}>Discard</button><button class="btn main" data-act="save"${S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Save"}</button>`;
+  } else if (S.last) {
+    btns = `<button class="btn" data-act="undo"${S.saving ? " disabled" : ""}>${S.saving ? "Undoing…" : "Undo"}</button>`;
+  }
+  if (S.reload) btns = `<button class="btn" data-act="reload">Reload</button>` + btns;
+  bar.hidden = !text && !btns;
+  document.body.classList.toggle("has-bar", !bar.hidden);
+  bar.innerHTML = bar.hidden ? "" : `<div class="in"><p${bad ? ` class="bad"` : ""}>${esc(text)}</p>${btns ? `<div class="acts">${btns}</div>` : ""}</div>`;
+}
+
+async function save(undo) {
+  if (S.saving) return;
+  const changes = undo ? S.last.map(c => ({ ...c, from: c.to, to: c.from })) : Object.values(S.draft);
+  if (!changes.length) return;
+  S.saving = true; S.note = ""; S.reload = false; renderBar();
+  const r = await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, changes, undo: !!undo });
+  S.saving = false;
+  if (!r.ok) {
+    S.note = r.message || "That didn’t save. Try again."; S.noteBad = true; S.reload = r.code === "stale";
+    renderBar(); say(S.note); return;
+  }
+  S.d = r; S.at = Date.now(); S.stale = false; S.noteBad = false;
+  if (undo) { S.last = null; S.note = "Undone."; }
+  else { S.draft = {}; S.last = changes; S.note = "Saved " + plural(r.saved, "change", "changes") + "."; }
+  pick(); render(); say(S.note);
 }
 
 function renderFoot() {
@@ -271,6 +494,25 @@ function renderFoot() {
 document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
+  const here = sheetTeam();
+  if (b.dataset.person !== undefined && here) { openSheet({ person: b.dataset.person }); return; }
+  if (b.dataset.pos !== undefined && here) { openSheet({ pos: b.dataset.pos }); return; }
+  if (b.dataset.to !== undefined && here && S.sheet && S.sheet.person) {
+    const { svc, t } = here, p = t.people.find(x => x.ref === S.sheet.person), to = b.dataset.to, want = t.positions.find(x => x.id === to);
+    if (!p) return;
+    if (to === at(svc, t, p)) { closeSheet(); return; }
+    // A lower priority spot while a Must Fill is short: ask first, but let them go ahead.
+    if (want && want.priority !== "Must Fill" && !b.dataset.force && shortMust(svc, t, p.ref).some(x => !p.student || x.students)) { S.sheet.ask = to; drawSheet(); return; }
+    choose(svc, t, p, to); closeSheet(); say(p.name + (want ? " to " + want.name : " not placed") + ". Not saved yet.");
+    return;
+  }
+  if (b.dataset.put !== undefined && here && S.sheet && S.sheet.pos) {
+    const { svc, t } = here, p = t.people.find(x => x.ref === b.dataset.put);
+    if (!p) return;
+    choose(svc, t, p, at(svc, t, p) === S.sheet.pos ? "" : S.sheet.pos);
+    render();
+    return;
+  }
   if (b.dataset.team) {
     S.team = b.dataset.team;
     history.pushState({ team: S.team }, "", address());
@@ -278,6 +520,7 @@ document.addEventListener("click", e => {
     return;
   }
   if (b.dataset.svc) { S.svc = b.dataset.svc; S.team = ""; history.replaceState(null, "", address()); render(); return; }
+  if (b.dataset.week && Object.keys(S.draft).length) { S.note = "Save or discard your choices before switching weekends."; S.noteBad = true; renderBar(); return; }
   if (b.dataset.week) { S.weekend = b.dataset.week === S.d.weekends[0] ? "" : b.dataset.week; S.team = S.d.me.role === "Leader" ? S.team : ""; load(); return; }
   const a = b.dataset.act;
   if (a === "back") {
@@ -287,10 +530,21 @@ document.addEventListener("click", e => {
   }
   if (a === "refresh") return load(true);
   if (a === "retry") return load();
+  if (a === "close") return closeSheet();
+  if (a === "save") return save(false);
+  if (a === "undo") return save(true);
+  if (a === "discard") { S.draft = {}; S.note = ""; S.reload = false; render(); say("Choices discarded."); return; }
+  if (a === "reload") { S.reload = false; S.note = ""; return load(true); }
 });
+
+$("sheet").addEventListener("close", () => { if (S.sheet) closeSheet(); });
+// Tapping the dimmed page behind the sheet closes it.
+$("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
+window.addEventListener("beforeunload", e => { if (Object.keys(S.draft).length) { e.preventDefault(); e.returnValue = ""; } });
 
 window.addEventListener("popstate", () => {
   if (!S.d) return;
+  closeSheet(true);
   const q = new URLSearchParams(location.search);
   S.svc = q.get("s") || S.svc; S.team = q.get("t") || "";
   if (S.d.me.role === "Leader") S.team = S.d.me.team;
@@ -298,7 +552,8 @@ window.addEventListener("popstate", () => {
 });
 
 // Refresh every few minutes while the page is on screen, and when it comes back to the front.
-const maybeRefresh = () => { if (S.d && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
+// Not while choices are waiting to be saved or the sheet is open: a refresh mid-choice would be confusing.
+const maybeRefresh = () => { if (S.d && !S.sheet && !Object.keys(S.draft).length && !S.saving && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
 setInterval(maybeRefresh, 30000);
 document.addEventListener("visibilitychange", maybeRefresh);
 
