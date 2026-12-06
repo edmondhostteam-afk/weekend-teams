@@ -394,7 +394,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.6";
+const PAGE_VERSION = "0.7.7";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -836,7 +836,7 @@ async function loadMap(t) {
 /** What a row says about a person besides their spot, as words on its second line (0.6.6: tags after the name sat at a
  *  different place on every row). "Student" only for staff, who see the name; everyone else already reads "Student 2". */
 function tagsOf(t, p, skipLeader) {
-  return [p.leader && !skipLeader ? "Leader" : "", p.student && staff() ? "Student" : "", p.renewal ? "Renewal due" : ""].filter(Boolean);
+  return [FIRST_WORD[firstOf(p)] || "", p.leader && !skipLeader ? "Leader" : "", p.student && staff() ? "Student" : "", p.renewal ? "Renewal due" : ""].filter(Boolean);
 }
 const tagLine = tags => tags.length ? `<span class="at none">${esc(tags.join(" · "))}</span>` : "";
 /** A request still with staff: the one colored mark, on its own line under the row's text. */
@@ -1168,6 +1168,13 @@ function usualOf(svc, t, p) {
   const js = jobsOf(dkey(svc, t, p), "usual"), id = js.length ? js[js.length - 1].to : p.usual;
   return t.positions.some(x => x.id === id) ? id : "";
 }
+/** Which weekend of serving this is for someone marked First Time Serving (1 to 3), or 0, counting a mark still saving
+ *  (v0.7.7). A line's ref is its own weekend, service, team and person, so the ref alone finds its choices. */
+function firstOf(p) {
+  const js = S.jobs.filter(j => S.d && j.weekend === S.d.weekend && j.kind === "first" && j.ref === p.ref);
+  return js.length ? (js[js.length - 1].to ? p.first || 1 : 0) : p.first || 0;
+}
+const FIRST_WORD = ["", "First time serving", "2nd time serving", "3rd time serving"];
 /** Why the script placed someone, while they're still where it put them: "Usual spot", "Rock leader" or "Only spot". */
 const AUTO_WHY = { usual: "Usual spot", leader: "Rock leader", only: "Only spot" };
 function autoWhy(svc, t, p) { return p.auto && p.autoWhy && at(svc, t, p) === p.position ? AUTO_WHY[p.autoWhy] || "" : ""; }
@@ -1296,7 +1303,8 @@ function spotsLive(svc, t) {
     people.forEach(({ p, to }) => {
       const on = hereOf(svc, t, p), nm = shown(t, p), late = !on && started && gap > 0;
       const tag = to ? "Usually here, no response" : on ? (p.status === WALK ? "Walk-up" : "") : p.status === "No Response" ? "No Response" : "";
-      const sub = [group ? "" : esc(x.name), tag ? esc(tag) : "", late ? `<span class="r">Not here</span>` : ""].filter(Boolean).join(" · ");
+      const first = FIRST_WORD[firstOf(p)] || "";
+      const sub = [group ? "" : esc(x.name), first ? esc(first) : "", tag ? esc(tag) : "", late ? `<span class="r">Not here</span>` : ""].filter(Boolean).join(" · ");
       bar.push(on ? "ok" : late ? "gap" : "");
       rows += `<li class="lr"><button class="ckr" role="checkbox" aria-checked="${on}" data-here="${esc(p.ref)}"${to ? ` data-to="${esc(to)}"` : ""}`
         + ` aria-label="${esc(nm + ", " + x.name + (on ? ", here" : late ? ", not here, needed" : ", not marked here"))}">`
@@ -1321,11 +1329,12 @@ function spotsLive(svc, t) {
 /** Queues one placement or usual spot change and starts saving it. Returns false if nothing changes. */
 function queue(kind, svc, t, p, to) {
   const key = dkey(svc, t, p), js = kind === "place" ? moves(key) : jobsOf(key, kind);
-  const shownNow = kind === "place" ? at(svc, t, p) : usualOf(svc, t, p);
+  // A First Time Serving mark is "Yes" or "" (v0.7.7).
+  const shownNow = kind === "place" ? at(svc, t, p) : kind === "first" ? (firstOf(p) ? "Yes" : "") : usualOf(svc, t, p);
   if (to === shownNow) return false;
   // "from" is what the script last told us (or the choice ahead of this one): the script refuses the save if someone
   // else has changed it since.
-  const raw = js.length ? js[js.length - 1].to : kind === "place" ? p.position : p.usual || "";
+  const raw = js.length ? js[js.length - 1].to : kind === "place" ? p.position : kind === "first" ? (p.first ? "Yes" : "") : p.usual || "";
   const waiting = js.find(j => j.kind === kind && j.state !== "saving" && !j.undo);
   if (waiting) {
     waiting.to = to; waiting.state = "queued";
@@ -1359,7 +1368,8 @@ async function run() {
   const r = job.kind === "here"
     ? await send({ route: "here", campus: CAMPUS, k: TOKEN, weekend: job.weekend, service: job.service, team: job.team, ref: job.ref, here: job.here,
       ...(job.to !== undefined ? { from: job.from, to: job.to } : {}), undo: !!job.undo })
-    : await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: job.weekend, changes: job.kind === "place" ? [c] : [], usual: job.kind === "usual" ? [c] : [], undo: !!job.undo });
+    : await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: job.weekend, changes: job.kind === "place" ? [c] : [], usual: job.kind === "usual" ? [c] : [],
+      first: job.kind === "first" ? [c] : [], undo: !!job.undo });
   const drop = () => { const i = S.jobs.indexOf(job); if (i >= 0) S.jobs.splice(i, 1); };
   if (r.ok) { drop(); setData(r); saved(job); }
   else if (r.code === "network") {
@@ -1392,6 +1402,7 @@ function teamName(j) { const { t } = personOf(j); return t ? t.name : "this team
 function landed(j) {
   const { p } = personOf(j);
   if (j.kind === "here") return !!p && !!p.here === j.here && (j.to === undefined || p.position === j.to);
+  if (j.kind === "first") return !!p && (p.first ? "Yes" : "") === j.to;
   return !!p && (j.kind === "place" ? p.position === j.to : (p.usual || "") === j.to);
 }
 /** What a save did, in words: "Blake Moss to Lobby." or "Blake Moss checked in at Lobby." */
@@ -1399,6 +1410,7 @@ function didWords(L, t) {
   const pos = t && t.positions.find(x => x.id === L.to);
   if (L.kind === "here") return L.name + (L.here ? " marked here" + (pos ? " at " + pos.name : "") : " not marked here") + ".";
   if (L.kind === "usual") return pos ? pos.name + " is " + L.name + "’s usual spot." : "No usual spot for " + L.name + ".";
+  if (L.kind === "first") return L.to ? L.name + " is marked first time serving." : L.name + " isn’t marked first time serving.";
   return L.name + (pos ? " to " + pos.name + "." : " not placed.");
 }
 
@@ -1448,6 +1460,10 @@ function prune() {
       if (!!p.here === j.here && (j.to === undefined || p.position === j.to)) return false;
       if (j.to !== undefined && p.position !== j.from) { dropped++; return false; }
       return true;
+    }
+    if (j.kind === "first") {
+      if (!p || !placeable(p)) { dropped++; return false; }
+      return (p.first ? "Yes" : "") !== j.to;
     }
     if (!p || !placeable(p) || (j.to && !t.positions.some(x => x.id === j.to))) { dropped++; return false; }
     if (j.kind === "place") {
@@ -1556,7 +1572,7 @@ function drawSheet() {
 function focusKey(dlg) {
   const a = document.activeElement;
   if (!a || !dlg.contains(a)) return "";
-  for (const k of ["data-cin", "data-wadd", "data-put", "data-usualfor", "data-to", "data-add", "data-tosvc", "data-take", "data-ask", "data-musual", "data-partner", "data-member", "data-act", "data-usual"]) {
+  for (const k of ["data-cin", "data-wadd", "data-put", "data-usualfor", "data-to", "data-add", "data-tosvc", "data-take", "data-ask", "data-musual", "data-partner", "data-member", "data-act", "data-usual", "data-first"]) {
     if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
   }
   return a.id ? "#" + a.id : "";
@@ -1622,9 +1638,13 @@ function personSheet(svc, t, sh) {
     const who = p.student && !staff() ? "this person" : name.split(" ")[0];
     const other = now && u && u !== now ? t.positions.find(x => x.id === u) : null;
     body += `<label class="usualbox"><input type="checkbox" data-usual="${esc(spot.id)}"${u === spot.id ? " checked" : ""}><span><b>${esc(spot.name)} is ${esc(who)}’s usual spot at ${esc(svcShort(svc))}</b>`
-      + `<span>${other ? "Now their usual spot is " + esc(other.name) + ". " : ""}${rec && rec.pos === spot.id ? "They were here the last " + rec.n + " times. " : ""}They’re placed there each weekend they confirm, unless someone places them by hand.</span></span></label>`
-      + `<div class="usualst">${statusLine(dkey(svc, t, p))}</div>`;
+      + `<span>${other ? "Now their usual spot is " + esc(other.name) + ". " : ""}${rec && rec.pos === spot.id ? "They were here the last " + rec.n + " times. " : ""}They’re placed there each weekend they confirm, unless someone places them by hand.</span></span></label>`;
   }
+  // First Time Serving (v0.7.7, Daniel's ask): marked by hand, and the tag shows by their name for 3 weekends.
+  const fn = firstOf(p);
+  body += `<label class="usualbox"><input type="checkbox" data-first="1"${fn ? " checked" : ""}><span><b>First time serving</b>`
+    + `<span>${fn > 1 ? "This is their " + ["", "", "2nd", "3rd"][fn] + " weekend serving. " : ""}Coaches and leaders see it by their name for their first 3 weekends.</span></span></label>`
+    + `<div class="usualst">${statusLine(dkey(svc, t, p))}</div>`;
   // My Spot (v0.7.0): the person's own page, with their spot, status, leaders and map, for the coach to text them.
   // The script sends no ref for a student unless staff are looking (their page shows the name coaches don't see).
   if (p.my && S.d.myLink) {
@@ -1744,7 +1764,7 @@ function spotSheet(svc, t, sh) {
       // Say each thing once (0.6.6): under Confirmed, Not Placed and No Response Yet the status isn't repeated, and under
       // Rock Leader neither is Leader. Leader and Student are words here, not tags after the name.
       const status = on ? autoWhy(svc, t, p) : was ? "Now at " + was.name : gi === 5 || gi === 6 ? "" : WORD[p.status];
-      const sub = no ? "Not open to students" : [p.leader && gi !== 2 ? "Leader" : "", p.student && staff() ? "Student" : "", pal ? "Serves with " + shown(t, pal) : "", status,
+      const sub = no ? "Not open to students" : [FIRST_WORD[firstOf(p)] || "", p.leader && gi !== 2 ? "Leader" : "", p.student && staff() ? "Student" : "", pal ? "Serves with " + shown(t, pal) : "", status,
         u && u.id !== x.id ? "Usually " + u.name : "", rp ? (rp.id === x.id ? "In this spot the last " + r.n + " times" : "Last " + r.n + " times: " + rp.name) : ""].filter(Boolean).join(" · ");
       // Under In This Spot the heading says they're in it, so no check; a tap still takes them out.
       const btn = `<button class="opt" data-put="${esc(p.ref)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span></button>`;
@@ -1981,6 +2001,14 @@ $("sheet").addEventListener("change", e => {
   if (!p) return;
   S.last = null;
   queue("usual", svc, t, p, box.checked ? box.dataset.usual : "");
+});
+$("sheet").addEventListener("change", e => {
+  const box = e.target.closest("[data-first]"), here = sheetTeam();
+  if (!box || !here || !S.sheet || !S.sheet.person) return;
+  const { svc, t } = here, p = t.people.find(x => x.ref === S.sheet.person);
+  if (!p) return;
+  S.last = null;
+  queue("first", svc, t, p, box.checked ? "Yes" : "");
 });
 $("sheet").addEventListener("input", e => {
   if (e.target.id === "askNote" && S.sheet) S.sheet.note = e.target.value;
