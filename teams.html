@@ -213,10 +213,29 @@ button.pill{font-family:inherit;cursor:pointer;min-height:var(--tap);padding:0 1
 .spot .top{display:flex;align-items:center;flex-wrap:wrap;gap:6px var(--sp-2)}
 .spot .top b{font-size:var(--fs-md);line-height:1.3;font-weight:600;color:var(--ink)}
 .spot .who{font-size:var(--fs-sm);color:var(--text);overflow-wrap:anywhere}
-.spot .who.none{color:var(--muted)}
+/* Who's in a spot (0.7.4, Daniel, Dec 5: filled and empty spots looked alike): each person is a solid tag and a spot
+   that still needs someone ends with a dashed Open tag. Shape, not color, so red stays for a short Must Fill spot. */
+.spot .who{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.spot .pn,.spot .open{display:inline-block;max-width:100%;font-size:var(--fs-sm);line-height:1.3;padding:3px 12px;border-radius:var(--r-pill);border:1.5px solid transparent}
+.spot .pn{background:var(--line);color:var(--ink);font-weight:500}
+.spot .open{border-style:dashed;border-color:var(--edge);color:var(--muted)}
 .spot .hint{font-size:var(--fs-sm);color:var(--muted)}
 .spot .cnt{flex:none;font-size:var(--fs-sm);font-weight:700;color:var(--text)}
 .spot .cnt.red{color:var(--red)}
+.spot .cnt.ok{color:var(--green)}
+/* Check-ins (0.7.4): a box beside each name under its spot, from the service's day. Ticked means here and in that spot. */
+.cklist{list-style:none;margin:calc(-1 * var(--sp-2)) 0 0;padding:0 18px var(--sp-2) calc(18px + .6 * var(--fs-md) + var(--sp-3))}
+.ckr{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--tap);padding:0;border:0;background:none;font:inherit;font-size:var(--fs-sm);text-align:left;color:var(--text);cursor:pointer}
+.ckr .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.ckr .tg{flex:none;color:var(--muted)}
+.bx{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:2px solid var(--edge);border-radius:7px;background:var(--card);color:#fff}
+[aria-checked="true"]>.bx{background:var(--ink);border-color:var(--ink)}
+.ckr:active .bx,.ckb:active .bx{background:var(--press)}
+.ckline{display:flex;align-items:center}
+.ckline>.row{padding-left:var(--sp-2)}
+.ckb{flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--tap);height:var(--tap);margin-left:var(--sp-2);padding:0;border:0;background:none;cursor:pointer}
+.walkname{display:flex;gap:var(--sp-2);margin-bottom:var(--sp-4)}
+.walkname input{flex:1;min-width:0;min-height:var(--tap);font:inherit;font-size:var(--fs-sm);padding:0 14px;border:1px solid var(--edge);border-radius:var(--r-box);background:var(--card)}
 /* The bottom sheet: gray, a grabber you can swipe down, white cards inside, and a pinned footer for actions */
 dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88vh;border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg);color:var(--text);box-shadow:0 -8px 30px rgba(0,0,0,.18);overflow:hidden}
 dialog.sheet[open]{display:flex;flex-direction:column}
@@ -343,7 +362,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.0";
+const PAGE_VERSION = "0.7.4";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -355,7 +374,7 @@ const CAMPUS = (first.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const TOKEN = first.get("k") || "";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // Rock's status -> the word coaches see (Design_Rules 5). "Scheduled Absence" is Rock's word; an empty line is Unfilled.
-const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined": "Declined", "Scheduled Absence": "Away", "Open": "Unfilled" };
+const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined": "Declined", "Scheduled Absence": "Away", "Open": "Unfilled", "Walk-up": "Walk-up" };
 
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
 const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
@@ -572,12 +591,14 @@ function shown(t, p) {
 }
 /** Which home tile a person counts under: confirmed, pending, declined (with away), or open. */
 const KIND = { "Confirmed": "confirmed", "No Response": "pending", "Declined": "declined", "Scheduled Absence": "away", "Open": "open" };
-const tileOf = p => { const k = KIND[p.status] || "declined"; return k === "away" ? "declined" : k; };
+const tileOf = p => { if (p.status === WALK) return ""; const k = KIND[p.status] || "declined"; return k === "away" ? "declined" : k; };
+const WALK = "Walk-up";
 const TILE_TITLE = { confirmed: "Confirmed", pending: "No Response", declined: "Declined or Away", open: "Unfilled" };
 
 function tally(t) {
   const c = { confirmed: 0, pending: 0, declined: 0, away: 0, open: 0 };
-  t.people.forEach(p => { c[KIND[p.status] || "declined"]++; });
+  // Walk-ups (0.7.4) weren't on the roster, so they aren't in its counts.
+  t.people.forEach(p => { if (p.status !== WALK) c[KIND[p.status] || "declined"]++; });
   return c;
 }
 
@@ -655,6 +676,13 @@ function countLine(c) {
  *  false) it's bold, because the row's red dot already means declined (0.6.10). */
 function planLine(svc, t, long) {
   if (!S.d.weekend || !t.positions.length) return "";
+  if (live(svc, t)) {
+    // At the service (0.7.4): who's here, who's still coming, and Must Fill places nobody here covers (the one red).
+    const c = coverOf(svc, t), bits = [esc(c.here + " here")];
+    if (c.notYet) bits.push(esc(c.notYet + " Confirmed not here yet"));
+    if (c.uncovered) bits.push(long ? `<span class="red">${esc(c.uncovered + " Must Fill not covered")}</span>` : `<strong>${esc(c.uncovered + " not covered")}</strong>`);
+    return bits.join(" · ");
+  }
   const pl = planOf(svc, t), parts = [];
   if (pl.unplaced.length) parts.push(long ? `<button class="lnk" data-act="toplace">${esc(pl.unplaced.length + " to place")}</button>` : esc(pl.unplaced.length + " to place"));
   if (pl.shortTotal) parts.push(long ? `<span class="red">${esc(pl.shortTotal + " Must Fill short")}</span>` : `<strong>${esc(pl.shortTotal + " short")}</strong>`);
@@ -712,7 +740,10 @@ function teamView(svc, t) {
     const count = status === "Confirmed" && need ? ps.length + " of " + need : String(ps.length);
     h += `<h2>${esc(label)}<small>${esc(count)}</small></h2><ul class="people">${ps.map(p => personRow(svc, t, p, canPlace)).join("")}</ul>` + studentNote(ps);
   });
-  const rest = t.people.filter(p => p.status !== "Confirmed" && p.status !== "No Response");
+  // Walk-ups checked in at this service (0.7.4): not on the roster, so a list of their own.
+  const walks = t.people.filter(p => p.status === WALK);
+  if (walks.length) h += `<h2>Walk-ups<small>${walks.length}</small></h2><ul class="people">${walks.map(p => personRow(svc, t, p, canPlace)).join("")}</ul>`;
+  const rest = t.people.filter(p => p.status !== "Confirmed" && p.status !== "No Response" && p.status !== WALK);
   if (rest.length) {
     const words = [...new Set(rest.map(p => WORD[p.status] || p.status))];
     const title = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0];
@@ -788,9 +819,16 @@ function personRow(svc, t, p, canPlace) {
   const where = pos ? pos.name + (why ? " · " + why : "") : upos ? "Usually " + upos.name : rpos ? "Last " + r.n + " times: " + rpos.name : "";
   // "Rock leader" already says Leader.
   const meta = [where].concat(tagsOf(t, p, why === AUTO_WHY.leader)).filter(Boolean).join(" · ");
-  return `<li><button class="row" data-person="${esc(p.ref)}"><span class="tx"><span class="nm">${name}</span>`
-    + `${meta ? `<span class="at${pos ? "" : " none"}">${esc(meta)}</span>` : ""}${waitChip(p)}</span>${CHEV}</button>${statusLine(dkey(svc, t, p))}</li>`;
+  const row = `<button class="row" data-person="${esc(p.ref)}"><span class="tx"><span class="nm">${name}</span>`
+    + `${meta ? `<span class="at${pos ? "" : " none"}">${esc(meta)}</span>` : ""}${waitChip(p)}</span>${CHEV}</button>`;
+  // On the service's day, someone without a spot gets a box: ticking it picks their spot and checks them in (0.7.4).
+  // Someone with a spot is checked in from the spot list, so their box shows once, there.
+  if (svc.checkin && !pos) return `<li><div class="ckline">${ckBox(p, name)}${row}</div>${statusLine(dkey(svc, t, p))}</li>`;
+  return `<li>${row}${statusLine(dkey(svc, t, p))}</li>`;
 }
+
+/** The box beside someone without a spot: it opens the spots to pick from, then checks them in there. */
+const ckBox = (p, name) => `<button class="ckb" data-checkin="${esc(p.ref)}" aria-label="Check in ${esc(name)}"><span class="bx"></span></button>`;
 
 /** Declined, Away and Unfilled rows. Reasons open on a tap (never printed on the list); Unfilled opens Who Else Could
  *  Fill This. The right column holds only status words, and a row with nothing to open keeps the arrow's space, so the
@@ -800,9 +838,13 @@ function outRow(svc, t, p) {
   if (p.status === "Open") {
     return `<li><button class="row" data-act="fill"><span class="tx"><span class="nm empty">Unfilled</span><span class="at none">Who Else Could Fill This?</span></span>${CHEV}</button></li>`;
   }
-  const tx = `<span class="tx"><span class="nm">${esc(shown(t, p))}</span>${tagLine(tagsOf(t, p))}</span><span class="stw">${esc(word)}</span>`;
-  if (p.ref && (p.reason || p.renewal)) return `<li><button class="row" data-why="${esc(p.ref)}">${tx}${CHEV}</button></li>`;
-  return `<li class="plain"><span class="line">${tx}${NOGO}</span></li>`;
+  const here = p.ref && hereOf(svc, t, p), spot = here && t.positions.find(x => x.id === at(svc, t, p));
+  // Came anyway and checked in (0.7.4): where they are, in the status column.
+  const tx = `<span class="tx"><span class="nm">${esc(shown(t, p))}</span>${tagLine(tagsOf(t, p))}</span><span class="stw">${esc(here ? "Here" + (spot ? " · " + spot.name : "") : word)}</span>`;
+  // On the service's day a Declined or Away volunteer who shows up can be checked in like anyone else.
+  const box = svc.checkin && p.ref && !here && S.d.weekend && t.positions.length ? ckBox(p, shown(t, p)) : "";
+  if (p.ref && (p.reason || p.renewal)) return box ? `<li><div class="ckline">${box}<button class="row" data-why="${esc(p.ref)}">${tx}${CHEV}</button></div></li>` : `<li><button class="row" data-why="${esc(p.ref)}">${tx}${CHEV}</button></li>`;
+  return box ? `<li><div class="ckline">${box}<span class="line row">${tx}${NOGO}</span></div></li>` : `<li class="plain"><span class="line">${tx}${NOGO}</span></li>`;
 }
 
 /** Under a row that just changed: Saving, Saved with Undo, or Didn't save with Try Again. */
@@ -1029,15 +1071,32 @@ async function saveMember(change, done) {
 
 // ---------- placing ----------
 
-const placeable = p => !!p.ref && (p.status === "Confirmed" || p.status === "No Response");
+// Placeable: Confirmed, No Response, a walk-up, or anyone checked in (a Declined volunteer who came anyway, 0.7.4).
+const placeable = p => !!p.ref && (p.status === "Confirmed" || p.status === "No Response" || p.status === WALK || !!p.here
+  || S.jobs.some(j => j.kind === "here" && j.ref === p.ref && j.here));
 const dkey = (svc, t, p) => svc.id + "|" + t.id + "|" + p.ref;
 const jkey = j => j.service + "|" + j.team + "|" + j.ref;
 /** Choices for this person (this weekend) not yet confirmed by the script. */
 function jobsOf(key, kind) { return S.jobs.filter(j => S.d && j.weekend === S.d.weekend && jkey(j) === key && (!kind || j.kind === kind)); }
+/** The choices that move someone: placements, and check-ins that pick a spot too (0.7.4). */
+const moves = key => jobsOf(key).filter(j => j.kind === "place" || (j.kind === "here" && j.to !== undefined));
 /** Where a person is now, counting choices still saving. A position that was turned off counts as not placed. */
 function at(svc, t, p) {
-  const js = jobsOf(dkey(svc, t, p), "place"), id = js.length ? js[js.length - 1].to : p.position;
+  const js = moves(dkey(svc, t, p)), id = js.length ? js[js.length - 1].to : p.position;
   return t.positions.some(x => x.id === id) ? id : "";
+}
+/** Whether someone is checked in, counting choices still saving (0.7.4). */
+function hereOf(svc, t, p) { const js = jobsOf(dkey(svc, t, p), "here"); return js.length ? js[js.length - 1].here : !!p.here; }
+/** Check-in mode for counts: the service's day has come and someone on the team is checked in. Before the first tick
+ *  the page reads as it does all week (the plan); after it, counts are who is here. */
+function live(svc, t) { return !!svc.checkin && t.people.some(p => p.ref && hereOf(svc, t, p)); }
+function hereIn(svc, t, id) { return inPos(svc, t, id).filter(p => hereOf(svc, t, p)); }
+/** Coverage at the service: who's here, Confirmed people not here yet, and Must Fill places nobody here covers. */
+function coverOf(svc, t) {
+  const here = t.people.filter(p => p.ref && hereOf(svc, t, p)).length;
+  const notYet = t.people.filter(p => p.ref && p.status === "Confirmed" && !hereOf(svc, t, p)).length;
+  const uncovered = t.positions.filter(x => x.priority === "Must Fill" && x.min > 0).reduce((a, x) => a + Math.max(0, x.min - hereIn(svc, t, x.id).length), 0);
+  return { here, notYet, uncovered };
 }
 /** A person's usual spot, counting choices still saving; "" if none (or it was turned off). */
 function usualOf(svc, t, p) {
@@ -1074,14 +1133,28 @@ function planOf(svc, t) {
   const short = new Map([...open].filter(([, n]) => n > 0));
   return { unplaced, short, shortTotal: [...short.values()].reduce((a, b) => a + b, 0) };
 }
-/** The order spots are listed in: Must Fill spots still short first, then the rest in priority order. */
+/** The order spots are listed in (0.7.4): the team's order from Settings, except that spots named alike with a letter or
+ * number at the end (Section A to J, Welcome Area 1 to 4) list in that order, where the first of them sits. Settings'
+ * order is fill priority (ushers fill B, A, C, G, F, H, E, I, D, J), which is right for placing but hard to scan in a
+ * lobby (Daniel, Dec 5, 2026: order the usher sections alphabetically). Until 0.7.4 short Must Fill spots also jumped
+ * to the top; the red count and the dashed Open tag show what's short without moving anything. */
 function spotOrder(svc, t) {
-  const short = new Set(shortMust(svc, t).map(x => x.id));
-  return t.positions.filter(x => short.has(x.id)).concat(t.positions.filter(x => !short.has(x.id)));
+  const stem = x => { const m = x.name.match(/^(.*\S)\s+([A-Za-z]|\d+)$/); return m ? m[1].toLowerCase() + "|" + x.priority : null; };
+  const groups = {}, out = [];
+  t.positions.forEach(x => { const k = stem(x); if (k) (groups[k] = groups[k] || []).push(x); });
+  t.positions.forEach(x => {
+    const k = stem(x), g = k && groups[k];
+    if (!g || g.length < 2) return out.push(x);
+    if (g[0] !== x) return;
+    out.push(...g.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })));
+  });
+  return out;
 }
-/** The next spot after this one that still needs people, for the sheet's Next button. */
+/** The next spot after this one that still needs people, for the sheet's Next button: in fill priority (Settings'
+ * order), coming back round to the top, so Next leads through B, A, C... even though the list reads A to J. */
 function nextSpot(svc, t, from) {
-  return spotOrder(svc, t).find(x => x.id !== from && x.min > 0 && inPos(svc, t, x.id).length < x.min);
+  const list = t.positions, i = list.findIndex(x => x.id === from);
+  return list.slice(i + 1).concat(list.slice(0, i + 1)).find(x => x.id !== from && x.min > 0 && inPos(svc, t, x.id).length < x.min);
 }
 const PRI = { "Must Fill": "must", "Important": "imp", "Nice to Have": "nice" };
 const priDot = x => `<span class="pd ${PRI[x.priority] || "imp"}" aria-hidden="true"></span>`;
@@ -1093,39 +1166,68 @@ function priKey(t) {
 }
 
 function spotsView(svc, t) {
-  const plan = planOf(svc, t);
+  const plan = planOf(svc, t), ck = !!svc.checkin, lv = live(svc, t);
   let h = `<h2>Spots</h2>${priKey(t)}<ul class="posl">`;
   spotOrder(svc, t).forEach(x => {
-    const ps = inPos(svc, t, x.id), red = plan.short.has(x.id);
-    const cnt = x.min ? `${ps.length} of ${x.min}` : ps.length ? String(ps.length) : "";
+    const ps = inPos(svc, t, x.id), hn = hereIn(svc, t, x.id).length;
+    // Once check-ins start, counts are who's here (0.7.4); before, who's placed.
+    const red = lv ? x.priority === "Must Fill" && x.min > 0 && hn < x.min : plan.short.has(x.id);
+    // A spot that has everyone it needs says so in green (0.7.4): the count is the row's one colored mark, red or green.
+    const full = !red && x.min > 0 && (lv ? hn : ps.length) >= x.min;
+    const cnt = lv ? (x.min ? `${hn} of ${x.min} here` : hn ? `${hn} here` : "") : x.min ? `${ps.length} of ${x.min}` : ps.length ? String(ps.length) : "";
     // A name whose choice is still saving, or didn't save, says so right in the spot.
     const mark = p => { const js = jobsOf(dkey(svc, t, p)); return js.some(j => j.state === "failed") ? ` <span class="nsv">Not saved</span>` : js.length ? ` <span class="svg">Saving…</span>` : ""; };
-    const who = ps.length ? ps.map(p => esc(shown(t, p)) + mark(p)).join(", ") : "Nobody yet";
+    // Solid tags are people, a dashed one is a spot still open (0.7.4): filled, half filled and empty spots read apart
+    // at a glance. The hidden commas keep it one sentence for screen readers.
+    const tags = ps.map(p => `<span class="pn">${esc(shown(t, p))}${mark(p)}</span>`);
+    if (!ps.length || ps.length < x.min) tags.push(`<span class="open">Open</span>`);
+    const who = tags.join(`<span class="sr">, </span>`);
     // Usually here but no response yet: the coach can hold the spot or nudge them.
     const waiting = t.people.filter(p => placeable(p) && p.status === "No Response" && !at(svc, t, p) && usualOf(svc, t, p) === x.id);
     const lead = leaderSpot(t) === x ? t.people.filter(p => placeable(p) && p.leader && p.status === "No Response" && !at(svc, t, p) && !waiting.includes(p)) : [];
+    // From the service's day the names move out of the button into a box each (0.7.4), so a tap on a name checks them
+    // in and a tap on the spot still opens it. Someone who usually serves here but hasn't answered gets a box too:
+    // ticking them checks them in and places them here.
+    const boxes = ck ? ps.map(p => ({ p, to: "" })).concat(waiting.map(p => ({ p, to: x.id }))) : [];
     h += `<li><button class="spot" data-pos="${esc(x.id)}"><span class="tx">${priDot(x)}<span class="top"><b>${esc(x.name)}</b><span class="sr">, ${esc(x.priority)}</span></span>`
-      + `<span class="who${ps.length ? "" : " none"}">${who}</span>`
-      + (waiting.length ? `<span class="hint">Usually here, no response yet: ${esc(waiting.map(p => shown(t, p)).join(", "))}</span>` : "")
+      + (ck && boxes.length ? "" : `<span class="who">${who}</span>`)
+      + (waiting.length && !ck ? `<span class="hint">Usually here, no response yet: ${esc(waiting.map(p => shown(t, p)).join(", "))}</span>` : "")
       + (lead.length ? `<span class="hint">Rock leader, no response yet: ${esc(lead.map(p => shown(t, p)).join(", "))}</span>` : "")
-      + `</span>${cnt ? `<span class="cnt${red ? " red" : ""}"${red ? ` aria-label="${esc(cnt)}, short"` : ""}>${esc(cnt)}</span>` : ""}${CHEV}</button></li>`;
+      + `</span>${cnt ? `<span class="cnt${red ? " red" : full ? " ok" : ""}"${red ? ` aria-label="${esc(cnt)}, short"` : full ? ` aria-label="${esc(cnt)}, full"` : ""}>${esc(cnt)}</span>` : ""}${CHEV}</button>`
+      + (boxes.length ? `<ul class="cklist">${boxes.map(({ p, to }) => {
+        const on = hereOf(svc, t, p), nm = shown(t, p), tag = to ? "Usually here, no response" : p.status === "No Response" ? "No response" : p.status === WALK ? "Walk-up" : "";
+        return `<li><button class="ckr" role="checkbox" aria-checked="${on}" data-here="${esc(p.ref)}"${to ? ` data-to="${esc(to)}"` : ""} aria-label="${esc(nm + (on ? ", here" : ", not checked in"))}">`
+          + `<span class="bx">${on ? ico("check", 18) : ""}</span><span class="nm">${esc(nm)}${mark(p)}</span>${tag ? `<span class="tg">${esc(tag)}</span>` : ""}</button></li>`;
+      }).join("")}</ul>` : "") + `</li>`;
   });
   return h + `</ul>`;
 }
 
 /** Queues one placement or usual spot change and starts saving it. Returns false if nothing changes. */
 function queue(kind, svc, t, p, to) {
-  const key = dkey(svc, t, p), js = jobsOf(key, kind);
+  const key = dkey(svc, t, p), js = kind === "place" ? moves(key) : jobsOf(key, kind);
   const shownNow = kind === "place" ? at(svc, t, p) : usualOf(svc, t, p);
   if (to === shownNow) return false;
   // "from" is what the script last told us (or the choice ahead of this one): the script refuses the save if someone
   // else has changed it since.
   const raw = js.length ? js[js.length - 1].to : kind === "place" ? p.position : p.usual || "";
-  const waiting = js.find(j => j.state !== "saving" && !j.undo);
+  const waiting = js.find(j => j.kind === kind && j.state !== "saving" && !j.undo);
   if (waiting) {
     waiting.to = to; waiting.state = "queued";
     if (waiting.to === waiting.from) S.jobs.splice(S.jobs.indexOf(waiting), 1);
   } else S.jobs.push({ kind, weekend: S.d.weekend, service: svc.id, team: t.id, ref: p.ref, from: raw, to, name: shown(t, p), state: "queued" });
+  S.last = null;
+  keepJobs(); run();
+  return true;
+}
+
+/** Queues a check-in (here true) or check-out, with a spot when to is given (0.7.4). Returns false if nothing changes. */
+function queueHere(svc, t, p, here, to) {
+  const key = dkey(svc, t, p), mv = moves(key);
+  if (to !== undefined && to === at(svc, t, p)) to = undefined;
+  if (hereOf(svc, t, p) === here && to === undefined) return false;
+  const from = to === undefined ? undefined : mv.length ? mv[mv.length - 1].to : p.position;
+  S.jobs.push({ kind: "here", weekend: S.d.weekend, service: svc.id, team: t.id, ref: p.ref, here, from, to, name: shown(t, p), state: "queued" });
   S.last = null;
   keepJobs(); run();
   return true;
@@ -1139,7 +1241,10 @@ async function run() {
   S.working = true; S.gen++; job.state = "saving";
   keepJobs(); paint();
   const c = { service: job.service, team: job.team, ref: job.ref, from: job.from, to: job.to };
-  const r = await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: job.weekend, changes: job.kind === "place" ? [c] : [], usual: job.kind === "usual" ? [c] : [], undo: !!job.undo });
+  const r = job.kind === "here"
+    ? await send({ route: "here", campus: CAMPUS, k: TOKEN, weekend: job.weekend, service: job.service, team: job.team, ref: job.ref, here: job.here,
+      ...(job.to !== undefined ? { from: job.from, to: job.to } : {}), undo: !!job.undo })
+    : await send({ route: "place", campus: CAMPUS, k: TOKEN, weekend: job.weekend, changes: job.kind === "place" ? [c] : [], usual: job.kind === "usual" ? [c] : [], undo: !!job.undo });
   const drop = () => { const i = S.jobs.indexOf(job); if (i >= 0) S.jobs.splice(i, 1); };
   if (r.ok) { drop(); setData(r); saved(job); }
   else if (r.code === "network") {
@@ -1169,16 +1274,31 @@ function personOf(j) {
   return { svc, t, p: t && t.people.find(x => x.ref === j.ref) };
 }
 function teamName(j) { const { t } = personOf(j); return t ? t.name : "this team"; }
-function landed(j) { const { p } = personOf(j); return !!p && (j.kind === "place" ? p.position === j.to : (p.usual || "") === j.to); }
+function landed(j) {
+  const { p } = personOf(j);
+  if (j.kind === "here") return !!p && !!p.here === j.here && (j.to === undefined || p.position === j.to);
+  return !!p && (j.kind === "place" ? p.position === j.to : (p.usual || "") === j.to);
+}
+/** What a save did, in words: "Blake Moss to Lobby." or "Blake Moss checked in at Lobby." */
+function didWords(L, t) {
+  const pos = t && t.positions.find(x => x.id === L.to);
+  if (L.kind === "here") return L.name + (L.here ? " checked in" + (pos ? " at " + pos.name : "") : " not checked in") + ".";
+  if (L.kind === "usual") return pos ? pos.name + " is " + L.name + "’s usual spot." : "No usual spot for " + L.name + ".";
+  return L.name + (pos ? " to " + pos.name + "." : " not placed.");
+}
 
 /** After a save: one Undo, right under the row, until the next tap or about 8 seconds. */
 function saved(job) {
-  const { t } = personOf(job), pos = t && t.positions.find(x => x.id === job.to);
+  const { t } = personOf(job);
   if (job.undo) { S.last = { key: jkey(job), undone: true }; say("Undone."); }
   else {
-    S.last = { key: jkey(job), kind: job.kind, service: job.service, team: job.team, ref: job.ref, from: job.from, to: job.to, name: job.name };
-    say("Saved. " + (job.kind === "usual" ? (pos ? pos.name + " is " + job.name + "’s usual spot." : "No usual spot for " + job.name + ".") : job.name + (pos ? " to " + pos.name + "." : " not placed.")));
+    S.last = { key: jkey(job), kind: job.kind, service: job.service, team: job.team, ref: job.ref, from: job.from, to: job.to, name: job.name, here: job.here };
+    say("Saved. " + didWords(S.last, t));
   }
+  armUndo();
+}
+/** Undo stays for about 8 seconds, or until the next tap. */
+function armUndo() {
   const L = S.last;
   clearTimeout(S.lastTimer);
   S.lastTimer = setTimeout(() => { if (S.last === L) { S.last = null; paint(); } }, UNDO_MS);
@@ -1189,7 +1309,9 @@ function undo() {
   if (!L || L.undone || L.undoing || !S.d) return;
   L.undoing = true;
   clearTimeout(S.lastTimer);
-  S.jobs.push({ kind: L.kind, weekend: S.d.weekend, service: L.service, team: L.team, ref: L.ref, from: L.to, to: L.from, name: L.name, state: "queued", undo: true });
+  // A check-in's Undo checks them out and, if it picked a spot, takes that back too.
+  if (L.kind === "here") S.jobs.push({ kind: "here", weekend: S.d.weekend, service: L.service, team: L.team, ref: L.ref, here: !L.here, from: L.to, to: L.to === undefined ? undefined : L.from, name: L.name, state: "queued", undo: true });
+  else S.jobs.push({ kind: L.kind, weekend: S.d.weekend, service: L.service, team: L.team, ref: L.ref, from: L.to, to: L.from, name: L.name, state: "queued", undo: true });
   keepJobs(); paint(); run();
 }
 
@@ -1206,6 +1328,12 @@ function prune() {
     if (j.state === "saving") return true;
     if (j.weekend !== S.d.weekend) return S.d.weekends.includes(j.weekend);
     const { t, p } = personOf(j);
+    if (j.kind === "here") {
+      if (!p || (j.to && !t.positions.some(x => x.id === j.to))) { dropped++; return false; }
+      if (!!p.here === j.here && (j.to === undefined || p.position === j.to)) return false;
+      if (j.to !== undefined && p.position !== j.from) { dropped++; return false; }
+      return true;
+    }
     if (!p || !placeable(p) || (j.to && !t.positions.some(x => x.id === j.to))) { dropped++; return false; }
     if (j.kind === "place") {
       if (p.position === j.to) return false;
@@ -1278,6 +1406,12 @@ function drawSheet() {
       head = `<h3 id="sheetTitle">${esc(shown(t, p))}</h3><p>${esc(WORD[p.status] || p.status)}</p>`;
       if (p.reason) body += `<p class="card">${esc(p.reason)}</p><p class="why">Only coaches and leaders see this.</p>`;
       if (p.renewal) body += `<h4>Renewal Due</h4><p class="card">${RENEWAL}</p>`;
+    } else if (sh.checkin) {
+      ({ head, body } = checkinSheet(svc, t, sh));
+      if (head === null) return closeSheet();
+    } else if (sh.walkup) {
+      ({ head, body } = walkupSheet(svc, t, sh));
+      if (head === null) return closeSheet();
     } else if (sh.person) {
       ({ head, body, foot } = personSheet(svc, t, sh));
       if (head === null) return closeSheet();
@@ -1307,7 +1441,7 @@ function drawSheet() {
 function focusKey(dlg) {
   const a = document.activeElement;
   if (!a || !dlg.contains(a)) return "";
-  for (const k of ["data-put", "data-usualfor", "data-to", "data-add", "data-tosvc", "data-take", "data-ask", "data-musual", "data-partner", "data-member", "data-act", "data-usual"]) {
+  for (const k of ["data-cin", "data-wadd", "data-put", "data-usualfor", "data-to", "data-add", "data-tosvc", "data-take", "data-ask", "data-musual", "data-partner", "data-member", "data-act", "data-usual"]) {
     if (a.hasAttribute(k)) return `[${k}="${CSS.escape(a.getAttribute(k))}"]`;
   }
   return a.id ? "#" + a.id : "";
@@ -1391,6 +1525,64 @@ function personSheet(svc, t, sh) {
   return { head, body, foot };
 }
 
+/** Checking in someone without a spot (0.7.4, Daniel's pick): pick where they are, and both save together. Must Fill
+ *  spots nobody here covers come first, with their here counts. */
+function checkinSheet(svc, t, sh) {
+  const p = t.people.find(x => x.ref === sh.checkin);
+  if (!p || !p.ref) return { head: null };
+  const name = shown(t, p), u = usualOf(svc, t, p), lv = live(svc, t);
+  const head = `<h3 id="sheetTitle">Check In ${esc(name)}</h3><p>Pick the spot they’re in</p>`;
+  const open = x => x.priority === "Must Fill" && x.min > 0 && hereIn(svc, t, x.id).length < x.min;
+  const list = t.positions.filter(open).concat(t.positions.filter(x => !open(x)));
+  let body = `${priKey(t)}<ul class="opts">`;
+  list.forEach(x => {
+    const hn = hereIn(svc, t, x.id).length, no = p.student && !x.students, red = !no && lv && open(x);
+    const cnt = no ? "" : x.min ? `${hn} of ${x.min} here` : hn ? `${hn} here` : "";
+    const sub = no ? "Not open to students" : u === x.id ? "Usual spot" : "";
+    body += `<li><button class="opt" data-cin="${esc(x.id)}"${no ? " disabled" : ""}><span class="tx dotx">${priDot(x)}<b>${esc(x.name)}<span class="sr">, ${esc(x.priority)}</span></b>`
+      + `${sub ? `<span>${esc(sub)}</span>` : ""}</span>${cnt ? `<span class="cnt${red ? " red" : ""}"${red ? ` aria-label="${esc(cnt)}, short"` : ""}>${esc(cnt)}</span>` : ""}${NOCK}</button></li>`;
+  });
+  return { head, body: body + `</ul>` };
+}
+
+/** Someone Else Is Here (0.7.4): a walk-up at this spot. Type their name, or pick a team member not scheduled this
+ *  weekend. They're checked in and placed here in one save, and After the Weekend shows staff anyone Rock missed. */
+function walkupSheet(svc, t, sh) {
+  const x = t.positions.find(y => y.id === sh.pos);
+  if (!x) return { head: null };
+  const head = `<h3 id="sheetTitle">Someone Else Is Here</h3><p>${esc(x.name + " · " + t.name)}</p>`;
+  let body = sh.err ? `<p class="sh-err" role="alert" style="margin-top:0">${esc(sh.err)}</p>` : "";
+  body += `<label class="lbl" for="walkName">Their name</label><div class="walkname"><input id="walkName" maxlength="60" autocomplete="off" value="${esc(sh.wname || "")}">`
+    + `<button class="btn main" data-act="wname"${sh.sending ? " disabled" : ""}>${sh.sending ? "Saving…" : "Check In"}</button></div>`;
+  body += `<h4>${esc(t.name)} Team, Not Scheduled</h4>`;
+  if (sh.loading) return { head, body: body + `<div class="center" style="padding:20px"><div class="spin"></div>Looking…</div>` };
+  if (!sh.list.length) return { head, body: body + `<p class="why">Everyone on ${esc(t.name)} is already scheduled this weekend.</p>` };
+  body += `<ul class="opts">` + sh.list.map(p => {
+    const sub = [p.student ? "Student" : "", p.usual === "here" ? "Usual spot" : "", p.last ? "Last served " + stamp(p.last) : ""].filter(Boolean).join(" · ");
+    return `<li><button class="opt" data-wadd="${esc(p.ref)}"${sh.sending ? " disabled" : ""}><span class="tx"><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>${CHEV}</button></li>`;
+  }).join("") + `</ul>`;
+  return { head, body };
+}
+
+async function sendWalkup(who) {
+  const sh = S.sheet, here = sheetTeam();
+  if (!sh || !here || !sh.walkup || sh.sending) return;
+  const { svc, t } = here;
+  if (!who.add && !String(who.name || "").trim()) { sh.err = "Type their name."; drawSheet(); return; }
+  sh.sending = true; sh.err = ""; drawSheet();
+  const r = await send({ route: "here", campus: CAMPUS, k: TOKEN, weekend: S.d.weekend, service: svc.id, team: t.id,
+    ...(who.add ? { add: who.add } : { name: who.name }), here: true, from: "", to: sh.pos });
+  if (S.sheet !== sh) return;
+  sh.sending = false;
+  if (!r.ok) { sh.err = r.code === "network" ? "Didn’t save. Check your signal and try again." : r.message || "That didn’t save."; drawSheet(); return; }
+  S.gen++; setData(r);
+  const now = sheetTeam(), p = now && now.t.people.find(q => q.ref === r.ref), name = p ? shown(now.t, p) : who.name;
+  S.last = { key: svc.id + "|" + t.id + "|" + r.ref, kind: "here", service: svc.id, team: t.id, ref: r.ref, here: true, from: "", to: sh.pos, name };
+  say("Saved. " + didWords(S.last, now && now.t));
+  armUndo();
+  closeSheet();
+}
+
 function spotSheet(svc, t, sh) {
   const x = t.positions.find(y => y.id === sh.pos);
   if (!x) return { head: null };
@@ -1454,6 +1646,9 @@ function spotSheet(svc, t, sh) {
   if (nx && (full || mustShort)) main = `<button class="btn main" data-pos="${esc(nx.id)}">Next: ${esc(nx.name)} (${inPos(svc, t, nx.id).length} of ${nx.min})</button>`;
   else if (!full && x.priority === "Must Fill" && !free) main = `<button class="btn main" data-act="fill" data-for="${esc(x.id)}">Who Else Could Fill This?</button>`;
   if (!full && x.priority === "Must Fill" && !free) body += `<p class="why">Nobody is left to place here.</p>`;
+  // At the service (0.7.4): someone who isn't on this list showed up to serve here.
+  if (svc.checkin) body += `<ul class="links" style="margin-top:var(--sp-4)"><li><button class="row" data-act="walkup"><span class="ic">${ico("userplus", 22)}</span>`
+    + `<span class="tx"><span class="nm">Someone Else Is Here</span><span class="at none">Check in someone who isn’t on the schedule here</span></span>${CHEV}</button></li></ul>`;
   const top = sheetStatus(svc, t) + (main ? `<div class="frow">${main}</div>` : "");
   return { head, body, top };
 }
@@ -1467,9 +1662,7 @@ function sheetStatus(svc, t) {
   if (S.jobs.some(mine)) return `<div class="st wait">Saving…</div>`;
   if (L && L.undone) return `<div class="st">Undone.</div>`;
   if (!L) return "";
-  const pos = t.positions.find(x => x.id === L.to);
-  const what = L.kind === "usual" ? (pos ? pos.name + " is " + L.name + "’s usual spot." : "No usual spot for " + L.name + ".") : L.name + (pos ? " to " + pos.name + "." : " not placed.");
-  return `<div class="st"><span>Saved: ${esc(what)}</span><button class="tbtn" data-act="undo">Undo</button></div>`;
+  return `<div class="st"><span>Saved: ${esc(didWords(L, t))}</span><button class="tbtn" data-act="undo">Undo</button></div>`;
 }
 
 // Opening a sheet redraws the page too, so an Undo line cleared by this tap goes from the rows behind it.
@@ -1576,6 +1769,30 @@ document.addEventListener("click", e => {
     });
     return;
   }
+  // Check-ins (0.7.4).
+  if (b.dataset.here !== undefined && here) {
+    const { svc, t } = here, p = t.people.find(x => x.ref === b.dataset.here);
+    if (!p) return;
+    if (b.dataset.to) queueHere(svc, t, p, true, b.dataset.to);
+    else queueHere(svc, t, p, !hereOf(svc, t, p));
+    return;
+  }
+  if (b.dataset.checkin !== undefined && here) return openSheet({ checkin: b.dataset.checkin });
+  if (b.dataset.cin !== undefined && here && sh && sh.checkin) {
+    const { svc, t } = here, p = t.people.find(x => x.ref === sh.checkin);
+    if (!p) return;
+    closeSheet(true);
+    queueHere(svc, t, p, true, b.dataset.cin);
+    return;
+  }
+  if (a === "walkup" && here && sh && sh.pos) {
+    const s = { walkup: true, pos: sh.pos, forPos: sh.pos, loading: true, list: [], wname: "" };
+    openSheet(s); loadFill(s);
+    const n = $("walkName"); if (n) n.focus();
+    return;
+  }
+  if (b.dataset.wadd !== undefined && sh && sh.walkup) return sendWalkup({ add: b.dataset.wadd });
+  if (a === "wname" && sh && sh.walkup) return sendWalkup({ name: sh.wname });
   if (b.dataset.why !== undefined && here) return openSheet({ why: b.dataset.why });
   if (b.dataset.person !== undefined && here) return openSheet({ person: b.dataset.person, back: sh && sh.toPlace ? "toPlace" : "" });
   if (b.dataset.pos !== undefined && here) return openSheet({ pos: b.dataset.pos });
@@ -1649,6 +1866,10 @@ $("sheet").addEventListener("change", e => {
 $("sheet").addEventListener("input", e => {
   if (e.target.id === "askNote" && S.sheet) S.sheet.note = e.target.value;
   if (e.target.id === "leaveNote" && S.sheet) S.sheet.leaveNote = e.target.value;
+  if (e.target.id === "walkName" && S.sheet) S.sheet.wname = e.target.value;
+});
+$("sheet").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.id === "walkName" && S.sheet && S.sheet.walkup) { e.preventDefault(); sendWalkup({ name: S.sheet.wname }); }
 });
 // Tapping the dimmed page behind the sheet closes it.
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
