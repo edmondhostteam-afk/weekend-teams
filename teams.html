@@ -225,7 +225,6 @@ button.pill{font-family:inherit;cursor:pointer;min-height:var(--tap);padding:0 1
 .spot .cnt.ok{color:var(--green)}
 /* Check-ins (0.7.4): a box beside each name under its spot, from the service's day. Ticked means here and in that spot.
    Coverage only: volunteers still check in at the Host Team check-in computers for a name tag (Daniel, Dec 5). */
-.cklist{list-style:none;margin:calc(-1 * var(--sp-2)) 0 0;padding:0 18px var(--sp-2) calc(18px + .6 * var(--fs-md) + var(--sp-3))}
 .ckr{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--tap);padding:0;border:0;background:none;font:inherit;font-size:var(--fs-sm);text-align:left;color:var(--text);cursor:pointer}
 .ckr .nm{flex:1;min-width:0;overflow-wrap:anywhere}
 .ckr .tg{flex:none;color:var(--muted)}
@@ -235,6 +234,38 @@ button.pill{font-family:inherit;cursor:pointer;min-height:var(--tap);padding:0 1
 .ckline{display:flex;align-items:center}
 .ckline>.row{padding-left:var(--sp-2)}
 .ckb{flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--tap);height:var(--tap);margin-left:var(--sp-2);padding:0;border:0;background:none;cursor:pointer}
+/* Spots on the service's day (0.7.6, Daniel, Dec 6, 2026: the 0.7.5 rows were three layers deep and mostly red, so a
+   coach couldn't see the gaps at a glance; docs/mockups/check-in-spots.html). One row per place: a mark on the left,
+   who on line one, the spot on line two. The marks: green check here, gray ring not here yet, dashed ring open. Red
+   only where a Must Fill spot is missing someone: a red dashed Open, or a red ring once the service has started. */
+.lbar{display:flex;gap:3px;height:8px;margin:0 0 var(--sp-3)}
+.lbar+.pkey{margin-top:0}
+.lbar i{flex:1;min-width:2px;border-radius:4px;background:var(--line)}
+.lbar i.ok{background:var(--dot-ok)}
+.lbar i.gap{background:var(--dot-no)}
+.lm{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;box-sizing:border-box;color:#fff}
+.lm svg{stroke-width:3}
+.lm.ok{background:var(--dot-ok)}
+.lm.no{border:2px solid var(--edge)}
+.lm.late{border:2px solid var(--red)}
+.lm.gap{border:2px dashed var(--red)}
+.lm.op{border:2px dashed var(--edge)}
+.pkey .lm{width:14px;height:14px;border-width:1.5px}
+.pkey .lm svg{width:10px;height:10px}
+.lvr{list-style:none;margin:0;padding:0}
+.lvr>li+li{border-top:1px solid var(--line)}
+.lv .lr{display:flex;align-items:center}
+.lv .ckr{flex:1;min-width:0;gap:14px;min-height:64px;padding:10px 4px 10px 16px;font-size:var(--fs-md);color:var(--text)}
+.lv .spot{gap:14px;padding:10px 18px 10px 16px}
+.lv .spot.hd{min-height:var(--row)}
+.lt{flex:1;min-width:0;display:flex;flex-direction:column}
+.lt b{font-size:var(--fs-md);line-height:1.3;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.lt>span{font-size:var(--fs-sm);line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.lt .r{color:var(--red)}
+.hd .lt b{font-size:var(--fs-sm)}
+.more{flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--tap);height:var(--tap);margin-right:10px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer}
+.more:active{background:var(--press)}
+.lv .hint{display:block;margin:0;padding:0 18px 12px 60px;font-size:var(--fs-sm);color:var(--muted)}
 .walkname{display:flex;gap:var(--sp-2);margin-bottom:var(--sp-4)}
 .walkname input{flex:1;min-width:0;min-height:var(--tap);font:inherit;font-size:var(--fs-sm);padding:0 14px;border:1px solid var(--edge);border-radius:var(--r-box);background:var(--card)}
 /* The bottom sheet: gray, a grabber you can swipe down, white cards inside, and a pinned footer for actions */
@@ -363,7 +394,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.5";
+const PAGE_VERSION = "0.7.6";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -426,7 +457,7 @@ function rosterAge() {
 
 const PATHS = {
   back: '<path d="M15 5l-7 7 7 7"/>', chev: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  check: '<path d="M20 6L9 17l-5-5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>', dots: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
   userplus: '<path d="M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="8.5" cy="7.5" r="3.5"/><path d="M19 8v6M22 11h-6"/>',
   users: '<path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7.5" r="3.5"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.8M16 4.2a3.5 3.5 0 0 1 0 6.6"/>',
@@ -1201,7 +1232,8 @@ function priKey(t) {
 }
 
 function spotsView(svc, t) {
-  const plan = planOf(svc, t), ck = !!svc.checkin, lv = live(svc, t);
+  if (svc.checkin) return spotsLive(svc, t);
+  const plan = planOf(svc, t), lv = live(svc, t);
   let h = `<h2>Spots</h2>${priKey(t)}<ul class="posl">`;
   spotOrder(svc, t).forEach(x => {
     const ps = inPos(svc, t, x.id), hn = hereIn(svc, t, x.id).length;
@@ -1223,24 +1255,67 @@ function spotsView(svc, t) {
     // Usually here but no response yet: the coach can hold the spot or nudge them.
     const waiting = t.people.filter(p => placeable(p) && p.status === "No Response" && !at(svc, t, p) && usualOf(svc, t, p) === x.id);
     const lead = leaderSpot(t) === x ? t.people.filter(p => placeable(p) && p.leader && p.status === "No Response" && !at(svc, t, p) && !waiting.includes(p)) : [];
-    // From the service's day the names move out of the button into a box each (0.7.4), so a tap on a name checks them
-    // in and a tap on the spot still opens it. Someone who usually serves here but hasn't answered gets a box too:
-    // ticking them checks them in and places them here.
-    const boxes = ck ? ps.map(p => ({ p, to: "" })).concat(waiting.map(p => ({ p, to: x.id }))) : [];
     h += `<li><button class="spot" data-pos="${esc(x.id)}"><span class="tx">${priDot(x)}<span class="top"><b>${esc(x.name)}</b><span class="sr">, ${esc(x.priority)}</span></span>`
-      + (ck && boxes.length ? "" : `<span class="who">${who}</span>`)
-      + (waiting.length && !ck ? `<span class="hint">Usually here, no response yet: ${esc(waiting.map(p => shown(t, p)).join(", "))}</span>` : "")
+      + `<span class="who">${who}</span>`
+      + (waiting.length ? `<span class="hint">Usually here, no response yet: ${esc(waiting.map(p => shown(t, p)).join(", "))}</span>` : "")
       + (lead.length ? `<span class="hint">Rock leader, no response yet: ${esc(lead.map(p => shown(t, p)).join(", "))}</span>` : "")
       + (extra ? `<span class="hint">${esc(extra + " more than needed")}</span>` : "")
       + leftHint(t, x)
       + `</span>${cnt ? `<span class="cnt${red ? " red" : full ? " ok" : ""}"${red ? ` aria-label="${esc(cnt)}, short"` : full ? ` aria-label="${esc(cnt)}, full"` : ""}>${esc(cnt)}</span>` : ""}${CHEV}</button>`
-      + (boxes.length ? `<ul class="cklist">${boxes.map(({ p, to }) => {
-        const on = hereOf(svc, t, p), nm = shown(t, p), tag = to ? "Usually here, no response" : p.status === "No Response" ? "No response" : p.status === WALK ? "Walk-up" : "";
-        return `<li><button class="ckr" role="checkbox" aria-checked="${on}" data-here="${esc(p.ref)}"${to ? ` data-to="${esc(to)}"` : ""} aria-label="${esc(nm + (on ? ", here" : ", not marked here"))}">`
-          + `<span class="bx">${on ? ico("check", 18) : ""}</span><span class="nm">${esc(nm)}${mark(p)}</span>${tag ? `<span class="tg">${esc(tag)}</span>` : ""}</button></li>`;
-      }).join("")}</ul>` : "") + `</li>`;
+      + `</li>`;
   });
   return h + `</ul>`;
+}
+
+/**
+ * The Spots list on the service's day (0.7.6, Daniel, Dec 6, 2026). One row per place, in the same order as all week:
+ * a tap on a name marks them here (or not), ⋯ opens their sheet to move them, and an Open row opens the spot to fill it.
+ * A spot that takes more than one person gets a small header row with its count, so its rows don't repeat the name.
+ * Red only for a real gap (gapAt): an Open row a Must Fill spot is missing, or, once the service has started, a ring for
+ * someone placed in a short Must Fill spot who isn't here. The counts are in the summary at the top, so this list has
+ * only a bar (one piece per row) and a key for the marks.
+ */
+function spotsLive(svc, t) {
+  const start = svcStart(svc), started = !!start && Date.now() >= start.getTime(), bar = [];
+  const mark = p => { const js = jobsOf(dkey(svc, t, p)); return js.some(j => j.state === "failed") ? ` <span class="nsv">Not saved</span>` : js.length ? ` <span class="svg">Saving…</span>` : ""; };
+  let body = "";
+  spotOrder(svc, t).forEach(x => {
+    const ps = inPos(svc, t, x.id), hn = hereIn(svc, t, x.id).length, gap = gapAt(svc, t, x);
+    // Usually here but no response yet: a row of their own, and ticking them places them here too.
+    const waiting = t.people.filter(p => placeable(p) && p.status === "No Response" && !at(svc, t, p) && usualOf(svc, t, p) === x.id);
+    const lead = leaderSpot(t) === x ? t.people.filter(p => placeable(p) && p.leader && p.status === "No Response" && !at(svc, t, p) && !waiting.includes(p)) : [];
+    const people = ps.map(p => ({ p, to: "" })).concat(waiting.map(p => ({ p, to: x.id })));
+    const need = Math.max(0, x.min - ps.length), opens = need ? 1 : people.length ? 0 : 1;
+    const group = x.min > 1 || people.length + opens > 1, extra = x.min > 0 && hn > x.min ? hn - x.min : 0;
+    let rows = "";
+    if (group) {
+      const cnt = x.min ? `${hn} of ${x.min} here` : `${hn} here`, full = x.min > 0 && hn === x.min;
+      rows += `<li><button class="spot hd" data-pos="${esc(x.id)}" aria-label="${esc(x.name + ", " + cnt)}"><span class="lt"><b>${esc(x.name)}</b></span>`
+        + `<span class="cnt${full ? " ok" : ""}">${esc(cnt)}</span>${CHEV}</button></li>`;
+    }
+    people.forEach(({ p, to }) => {
+      const on = hereOf(svc, t, p), nm = shown(t, p), late = !on && started && gap > 0;
+      const tag = to ? "Usually here, no response" : on ? (p.status === WALK ? "Walk-up" : "") : p.status === "No Response" ? "No Response" : "";
+      const sub = [group ? "" : esc(x.name), tag ? esc(tag) : "", late ? `<span class="r">Not here</span>` : ""].filter(Boolean).join(" · ");
+      bar.push(on ? "ok" : late ? "gap" : "");
+      rows += `<li class="lr"><button class="ckr" role="checkbox" aria-checked="${on}" data-here="${esc(p.ref)}"${to ? ` data-to="${esc(to)}"` : ""}`
+        + ` aria-label="${esc(nm + ", " + x.name + (on ? ", here" : late ? ", not here, needed" : ", not marked here"))}">`
+        + `<span class="lm ${on ? "ok" : late ? "late" : "no"}">${on ? ico("check", 18) : ""}</span>`
+        + `<span class="lt"><b>${esc(nm)}${mark(p)}</b>${sub ? `<span>${sub}</span>` : ""}</span></button>`
+        + `<button class="more" data-person="${esc(p.ref)}" aria-label="${esc("More for " + nm)}">${ico("dots", 22, true)}</button></li>`;
+    });
+    if (opens) {
+      const red = gap > 0, sub = group ? (need ? `${need} more needed` : "") : x.name;
+      bar.push(red ? "gap" : "");
+      rows += `<li class="lr"><button class="spot op" data-pos="${esc(x.id)}" aria-label="${esc(x.name + ", open" + (red ? ", " + x.priority + ", needed" : ""))}">`
+        + `<span class="lm ${red ? "gap" : "op"}"></span><span class="lt"><b${red ? ` class="r"` : ""}>Open</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>${CHEV}</button></li>`;
+    }
+    const hints = (lead.length ? `<span class="hint">Rock leader, no response yet: ${esc(lead.map(p => shown(t, p)).join(", "))}</span>` : "")
+      + (extra ? `<span class="hint">${esc(extra + " more than needed")}</span>` : "") + leftHint(t, x);
+    body += `<li><ul class="lvr">${rows}</ul>${hints}</li>`;
+  });
+  const key = `<p class="pkey" aria-hidden="true"><span><i class="lm ok">${ico("check", 10)}</i>Here</span><span><i class="lm no"></i>Not here yet</span><span><i class="lm gap"></i>Open</span></p>`;
+  return `<h2>Spots</h2><div class="lbar" aria-hidden="true">${bar.map(c => `<i${c ? ` class="${c}"` : ""}></i>`).join("")}</div>${key}<ul class="posl lv">${body}</ul>`;
 }
 
 /** Queues one placement or usual spot change and starts saving it. Returns false if nothing changes. */
