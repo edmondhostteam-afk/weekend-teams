@@ -83,9 +83,17 @@ h3.minor small{font-weight:500;margin-left:var(--sp-2)}
 .note{font-size:var(--fs-sm);color:var(--muted);margin:var(--sp-2) var(--sp-1) 0}
 .info{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
 .weeks{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:0 0 var(--sp-3)}
-/* The summary line answers "what's left to do here?" first (Design_Rules 8). Red only for the short part. */
-.sum{margin:0 0 var(--sp-3);font-size:var(--fs-md);font-weight:600;color:var(--ink)}
-/* "4 to place" opens the list of who's still without a spot. A link look in the line, a full 44px tap. */
+/* Spots | People (0.7.9, Daniel picked docs/mockups/spots-people-switch.html): the iOS segmented control the Life.Church
+   app uses. A light gray track with no outline (black is for the one main button, Design_Rules 6), the picked half
+   white and raised, dark text on both. Each half is a full 44px target and carries the count of the work it fixes
+   (docs/mockups/spots-people-counts.html): "2 short" in red on Spots, "2 to place" on People. At large text sizes a
+   count wraps under its word. */
+.seg{display:flex;padding:2px;margin:0 0 var(--sp-3);background:#e3e3e8;border-radius:var(--r-pill)}
+.seg button{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:6px;min-height:var(--tap);padding:2px var(--sp-3);border:0;border-radius:var(--r-pill);background:none;font:inherit;font-size:var(--fs-sm);font-weight:500;line-height:1.2;color:var(--text);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);font-weight:600;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.06)}
+.seg i{font-style:normal;font-weight:600;color:var(--muted)}
+.seg i.red{color:var(--red)}
+/* A link look inside a line of text (Try Again, back to Whole Team), still a full 44px tap. */
 .lnk{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:var(--tap);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .red{color:var(--red)}
 /* White pill shortcuts under the summary, like Check In and My Schedule in the app */
@@ -374,8 +382,9 @@ div.opt{cursor:default}
 <div class="sr" aria-live="polite" id="live"></div>
 <script>
 "use strict";
-// The script decides what each link may see: a coach their service, a leader their team, staff everything. Students'
-// names and reasons are never sent to anyone but staff; this page numbers students "Student 1", "Student 2" per team.
+// The script decides what each link may see: a coach their service, a leader their team, staff everything. Coaches and
+// leaders get a student's first name only (v0.7.9, Daniel, Dec 6, 2026; until then this page numbered them "Student 1");
+// last names and reasons are never sent to anyone but staff.
 //
 // Placing (0.6.2, Daniel's decision Dec 4): every placement saves the moment it's chosen, through the script's place
 // route, one change per request. A "Saved. Undo" line shows right under the row that changed and goes away at the next
@@ -390,11 +399,15 @@ div.opt{cursor:default}
 // them by hand that weekend. 0.6.5 adds two more the script places on its own (a Rock leader in the team's Leader
 // spot, everyone on a one-spot team), each with its reason in p.autoWhy, and p.recent: the spot someone had the last
 // few times, offered as their usual spot but never placed on its own.
+// Spots | People (0.7.9, Daniel, Dec 6, 2026: "to place is a great feature and might be better workflow for some
+// leaders"): a switch at the top of the team page. Spots is the page as it was, spot by spot. People leads with who
+// still needs a spot; a tap opens their sheet, and after a pick, Next goes to the next person without a spot. Each
+// phone remembers its pick (localStorage). Each half carries the count of the work it fixes ("2 short", "2 to place").
 
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.7";
+const PAGE_VERSION = "0.7.9";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -412,7 +425,9 @@ const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined
 const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
   gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null,
   // Assignment maps (v0.6.8): which team's map is open (closed on every visit), pictures by map ID, a failed load.
-  mapOpen: "", mapPics: {}, mapErr: "" };
+  mapOpen: "", mapPics: {}, mapErr: "",
+  // Spots | People (0.7.9): how the team page lists its work, remembered on this phone.
+  view: (() => { try { return localStorage.getItem("wt-view") === "people" ? "people" : "spots"; } catch (e) { return "spots"; } })() };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -427,6 +442,17 @@ const TH = (() => { let h = 5381; for (const ch of TOKEN) h = (h * 33 + ch.charC
 const JOBS_KEY = "wt-jobs:" + CAMPUS + ":" + TH, CACHE_KEY = "wt-cache:" + CAMPUS + ":" + TH;
 
 function ymd(s) { const p = String(s).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); }
+/** A wall clock time in Central time (the script's time zone, appsscript.json) as a moment, whatever zone the phone is
+ *  set to (v0.7.8: a phone on travel, or set to the wrong zone, turned people red at the wrong time). Day overflow is
+ *  fine (d + 1 for a Sunday). Daylight saving comes from the browser's own zone data. */
+const ZONE = "America/Chicago";
+function centralMs(y, mo, d, h, mi) {
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const p = {};
+  new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+    .formatToParts(new Date(guess)).forEach(x => { p[x.type] = +x.value; });
+  return guess + (guess - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute));
+}
 function weekendLabel(w) {
   const sat = ymd(w), sun = new Date(sat.getTime() + 86400000);
   const a = MONTHS[sat.getUTCMonth()] + " " + sat.getUTCDate();
@@ -449,7 +475,7 @@ function whenWords(t) {
 function rosterAge() {
   const e = S.d && S.d.updated && S.d.updated.exported, m = String(e || "").match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
   if (!m) return "";
-  const t = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+  const t = centralMs(+m[1], +m[2], +m[3], +m[4], +m[5]);
   return Date.now() - t > 86400000 ? "Roster from " + stamp(e) : "";
 }
 
@@ -614,13 +640,9 @@ function fatal(text, retry) {
 
 // ---------- what's on screen ----------
 
-/** A person's name as this link may see it: students are "Student 1", "Student 2" for anyone but staff. Numbered by
- *  their ref, not by where the list sorts them (v0.7.5), so "Student 3" stays Student 3 when someone's status changes. */
-function shown(t, p) {
-  if (!p.student || staff()) return p.name;
-  const refs = t.people.filter(q => q.student).map(q => q.ref || "").sort();
-  return "Student " + (refs.indexOf(p.ref || "") + 1);
-}
+/** A person's name as this link may see it. The script already sends a student's first name only to coaches and
+ *  leaders (v0.7.9; from 0.6 to 0.7.8 this numbered them "Student 1", "Student 2"). */
+function shown(t, p) { return p.name; }
 /** Which home tile a person counts under: confirmed, pending, declined (with away), or open. */
 const KIND = { "Confirmed": "confirmed", "No Response": "pending", "Declined": "declined", "Scheduled Absence": "away", "Open": "open" };
 const tileOf = p => { if (p.status === WALK) return ""; const k = KIND[p.status] || "declined"; return k === "away" ? "declined" : k; };
@@ -704,28 +726,39 @@ function countLine(c) {
     .filter(x => x[0] || x[3]).map(([n, dot, word]) => `<span class="scnt"><i class="sd ${dot}" aria-hidden="true"></i>${n}<span class="sr"> ${esc(word)}</span></span>`).join("");
 }
 
-/** "4 to place · 4 short": the real picture for a team. On the team page the short part is red; on a team row (long
- *  false) it's bold, because the row's red dot already means declined (0.6.10). */
-function planLine(svc, t, long) {
+/** "4 to place · 4 short": the real picture for a team, on its row on the service page. The short part is bold, not
+ *  red, because the row's red dot already means declined (0.6.10). The team page has no line since 0.7.9: its counts
+ *  sit on the Spots | People switch (segCounts). */
+function planLine(svc, t) {
   if (!S.d.weekend || !t.positions.length) return "";
   if (live(svc, t)) {
-    // At the service (0.7.4): who's here, who's still coming, and Must Fill places nobody here covers (the one red).
+    // At the service (0.7.4): who's here, who's still coming, and Must Fill places nobody here covers.
     const c = coverOf(svc, t), bits = [esc(c.here + " here")], un = planOf(svc, t).toPlace.length;
     if (c.notYet) bits.push(esc(c.notYet + " Confirmed not here yet"));
     // Still unplaced people stay in the line at the service (v0.7.5): that's work the coach can do now.
-    if (un) bits.push(long ? `<button class="lnk" data-act="toplace">${esc(un + " to place")}</button>` : esc(un + " to place"));
-    if (c.uncovered) bits.push(long ? `<span class="red">${esc(c.uncovered + " Must Fill not covered")}</span>` : `<strong>${esc(c.uncovered + " not covered")}</strong>`);
+    if (un) bits.push(esc(un + " to place"));
+    if (c.uncovered) bits.push(`<strong>${esc(c.uncovered + " not covered")}</strong>`);
     return bits.join(" · ");
   }
   const pl = planOf(svc, t), parts = [];
   // "To place" counts Confirmed people only (Daniel, Dec 6, v0.7.5): on a Friday most of a team hasn't answered yet,
   // and counting them read "55 to place" when 12 confirmed people were the real work. No Response people still list on
-  // the To Place sheet, under Confirmed, and the status counts already say how many haven't answered.
-  if (pl.toPlace.length) parts.push(long ? `<button class="lnk" data-act="toplace">${esc(pl.toPlace.length + " to place")}</button>` : esc(pl.toPlace.length + " to place"));
+  // People view, under Confirmed, and the status counts already say how many haven't answered.
+  if (pl.toPlace.length) parts.push(esc(pl.toPlace.length + " to place"));
   else if (pl.unplaced.length) parts.push("Everyone confirmed has a spot");
-  if (pl.shortTotal) parts.push(long ? `<span class="red">${esc(pl.shortTotal + " Must Fill short")}</span>` : `<strong>${esc(pl.shortTotal + " short")}</strong>`);
+  if (pl.shortTotal) parts.push(`<strong>${esc(pl.shortTotal + " short")}</strong>`);
   if (!parts.length && t.people.some(placeable)) parts.push("Everyone has a spot");
   return parts.join(" · ");
+}
+
+/** The count on each half of the Spots | People switch (0.7.9): the work that half fixes, or "" for none. All week,
+ *  Spots: Must Fill places still short even with everyone placed ("2 short", red); People: Confirmed people with no
+ *  spot ("2 to place"). Once someone is marked here on the service's day, Spots: Must Fill places nobody here covers
+ *  ("5 open", red); People: Confirmed people not marked here yet ("1 not here"). */
+function segCounts(svc, t) {
+  if (live(svc, t)) { const c = coverOf(svc, t); return { spots: c.uncovered ? c.uncovered + " open" : "", people: c.notYet ? c.notYet + " not here" : "" }; }
+  const pl = planOf(svc, t);
+  return { spots: pl.shortTotal ? pl.shortTotal + " short" : "", people: pl.toPlace.length ? pl.toPlace.length + " to place" : "" };
 }
 
 function listView(svc, d) {
@@ -736,7 +769,7 @@ function listView(svc, d) {
   let h = svc.huddle ? `<p class="info">${ico("clock", 18)}Huddle ${esc(svc.huddle)}</p>` : "";
   h += stats(all) + `<h2>Teams</h2><ul class="teams">`;
   svc.teams.forEach(t => {
-    const c = tally(t), need = t.needed === "" ? null : Number(t.needed), plan = planLine(svc, t, false);
+    const c = tally(t), need = t.needed === "" ? null : Number(t.needed), plan = planLine(svc, t);
     const n = need ? `<span class="n" aria-label="${c.confirmed} confirmed of ${need} needed">${c.confirmed} of ${need}</span>` : "";
     h += `<li><button data-team="${esc(t.id)}"><span class="ic">${ico(TEAM_ICON[t.id] || "users", 22)}</span><span class="t"><b>${esc(t.name)}</b><span class="cnts">${countLine(c)}</span>`
       + `${plan ? `<span class="plan">${plan}</span>` : ""}</span>${n}${CHEV}</button></li>`;
@@ -747,10 +780,16 @@ function listView(svc, d) {
 function teamView(svc, t) {
   const need = t.needed === "" ? null : Number(t.needed), canPlace = !!(S.d.weekend && t.positions.length);
   let h = "";
-  // 1. The summary line, then requests to staff (a pill that opens them). Who Else Could Fill This? waits at the bottom,
-  //    after the people already scheduled, so the coach looks at those first (Daniel, Dec 4, 2026).
-  const plan = canPlace ? planLine(svc, t, true) : "";
-  if (plan) h += `<p class="sum">${plan}</p>`;
+  // 1. The Spots | People switch (0.7.9) with each side's count, then requests to staff (a pill that opens them). Who
+  //    Else Could Fill This? waits at the bottom, after the people already scheduled, so the coach looks at those
+  //    first (Daniel, Dec 4, 2026). Until 0.7.9 a summary line ("2 to place · 2 Must Fill short") sat here; under the
+  //    switch half of it always described the other side (Daniel, Dec 6), so each count moved onto its half.
+  const people = canPlace && S.view === "people";
+  if (canPlace) {
+    const n = segCounts(svc, t);
+    h += `<div class="seg" role="group" aria-label="Show">${[["spots", "Spots", n.spots, true], ["people", "People", n.people, false]].map(([v, label, cnt, red]) =>
+      `<button data-view="${v}" aria-pressed="${S.view === v}">${label}${cnt ? `<span class="sr">,</span> <i${red ? ` class="red"` : ""}>${esc(cnt)}</i>` : ""}</button>`).join("")}</div>`;
+  }
   const open = t.requests.filter(r => r.status === "Open").length;
   let pills = "";
   if (open) pills += `<button class="scb wait" data-act="reqs">${ico("clock", 18)}${esc(open + " waiting on staff")}</button>`;
@@ -758,37 +797,51 @@ function teamView(svc, t) {
   if (pills) h += `<div class="sc">${pills}</div>`;
   // The team's map, closed until someone wants it (Daniel, Dec 5, 2026: the usher sections map).
   if (t.map) h += mapCard(t);
-  // 2. Spots.
-  if (canPlace) h += spotsView(svc, t);
+  // 2. Spots, unless People is picked.
+  if (canPlace && !people) h += spotsView(svc, t);
   // Whole Team (everyone ever scheduled here) sits beside it, as rows that go somewhere.
   const go = (act, icon, label, sub) => `<li><button class="row" data-act="${act}"><span class="ic">${ico(icon, 22)}</span><span class="tx"><span class="nm">${label}</span><span class="at none">${sub}</span></span>${CHEV}</button></li>`;
   const fill = `<ul class="links">${S.d.weekend ? go("fill", "userplus", "Who Else Could Fill This?", "Team members not scheduled this weekend") : ""}`
     + go("whole", "users", "Whole Team", "Usual spots and who serves together") + `</ul>`;
   if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>` + fill;
-  // 3. People: Confirmed (with their spot), No Response, then the rest grouped smaller at the end.
-  let noted = false;
-  const studentNote = list => {
-    if (noted || staff() || !list.some(p => p.student)) return "";
-    noted = true;
-    return `<p class="note">Students’ names stay with Host Team staff.</p>`;
-  };
-  [["Confirmed", "Confirmed"], ["No Response", "No Response"]].forEach(([status, label]) => {
+  // 3. People: Confirmed (with their spot), No Response, then the rest grouped smaller at the end. In People view
+  //    (0.7.9) the Confirmed are split by whether they have a spot, and the ones who don't come first.
+  if (people) h += peopleView(svc, t);
+  else [["Confirmed", "Confirmed"], ["No Response", "No Response"]].forEach(([status, label]) => {
     const ps = t.people.filter(p => p.status === status);
     if (!ps.length) return;
     const count = status === "Confirmed" && need ? ps.length + " of " + need : String(ps.length);
-    h += `<h2>${esc(label)}<small>${esc(count)}</small></h2><ul class="people">${ps.map(p => personRow(svc, t, p, canPlace)).join("")}</ul>` + studentNote(ps);
+    h += `<h2>${esc(label)}<small>${esc(count)}</small></h2><ul class="people">${ps.map(p => personRow(svc, t, p, canPlace)).join("")}</ul>`;
   });
   // Walk-ups checked in at this service (0.7.4): not on the roster, so a list of their own.
   const walks = t.people.filter(p => p.status === WALK);
-  if (walks.length) h += `<h2>Walk-ups<small>${walks.length}</small></h2><ul class="people">${walks.map(p => personRow(svc, t, p, canPlace)).join("")}</ul>`;
+  if (walks.length) h += `<h2>Walk-ups<small>${walks.length}</small></h2><ul class="people">${walks.map(p => personRow(svc, t, p, canPlace, people)).join("")}</ul>`;
   const rest = t.people.filter(p => p.status !== "Confirmed" && p.status !== "No Response" && p.status !== WALK);
   if (rest.length) {
     const words = [...new Set(rest.map(p => WORD[p.status] || p.status))];
     const title = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0];
-    h += `<h3 class="minor">${esc(title)}<small>${rest.length}</small></h3><ul class="people small">${rest.map(p => outRow(svc, t, p)).join("")}</ul>` + studentNote(rest);
+    h += `<h3 class="minor">${esc(title)}<small>${rest.length}</small></h3><ul class="people small">${rest.map(p => outRow(svc, t, p)).join("")}</ul>`;
   }
   // 4. Who Else Could Fill This?, last.
   return h + fill;
+}
+
+/**
+ * People view (0.7.9): Confirmed, Needs a Spot; Confirmed, Has a Spot (the spot under the name); then No
+ * Response (their spot if they have one). Walk-ups and the Declined, Away and Unfilled group follow as in Spots. A tap
+ * opens the person's sheet, which leads on to the next person without a spot. On the service's day a box beside each
+ * name marks them here: someone with a spot is marked in place; someone without one picks a spot first, as in Spots.
+ */
+function peopleView(svc, t) {
+  const conf = t.people.filter(p => p.ref && p.status === "Confirmed"), nr = t.people.filter(p => p.ref && p.status === "No Response");
+  const needs = conf.filter(p => !at(svc, t, p)), has = conf.filter(p => at(svc, t, p));
+  const list = ps => `<ul class="people">${ps.map(p => personRow(svc, t, p, true, true)).join("")}</ul>`;
+  let h = "";
+  // Each heading names the status (Daniel, Dec 6): "Needs a Spot" alone could read as everyone.
+  if (needs.length) h += `<h2 id="needs">Confirmed, Needs a Spot<small>${needs.length}</small></h2>` + list(needs);
+  if (has.length) h += `<h2>Confirmed, Has a Spot<small>${has.length}</small></h2>` + list(has);
+  if (nr.length) h += `<h2>No Response<small>${nr.length}</small></h2>` + list(nr);
+  return h;
 }
 
 // ---------- the team's assignment map (v0.6.8) ----------
@@ -834,16 +887,16 @@ async function loadMap(t) {
 }
 
 /** What a row says about a person besides their spot, as words on its second line (0.6.6: tags after the name sat at a
- *  different place on every row). "Student" only for staff, who see the name; everyone else already reads "Student 2". */
+ *  different place on every row). */
 function tagsOf(t, p, skipLeader) {
-  return [FIRST_WORD[firstOf(p)] || "", p.leader && !skipLeader ? "Leader" : "", p.student && staff() ? "Student" : "", p.renewal ? "Renewal due" : ""].filter(Boolean);
+  return [FIRST_WORD[firstOf(p)] || "", p.leader && !skipLeader ? "Leader" : "", p.student ? "Student" : "", p.renewal ? "Renewal due" : ""].filter(Boolean);
 }
 const tagLine = tags => tags.length ? `<span class="at none">${esc(tags.join(" · "))}</span>` : "";
 /** A request still with staff: the one colored mark, on its own line under the row's text. */
 const waitChip = p => p.ask ? `<span class="chips1"><span class="pill wait">${esc(ASK[p.ask])}: waiting on staff</span></span>` : "";
 const NOGO = `<span class="go no" aria-hidden="true"></span>`;
 
-function personRow(svc, t, p, canPlace) {
+function personRow(svc, t, p, canPlace, peopleList) {
   const name = esc(shown(t, p));
   if (!(canPlace && placeable(p))) {
     // Nothing to place: a plain row, unless Renewal due needs explaining (then the row opens it).
@@ -862,6 +915,12 @@ function personRow(svc, t, p, canPlace) {
   // On the service's day, someone without a spot gets a box: ticking it picks their spot and checks them in (0.7.4).
   // Someone with a spot is checked in from the spot list, so their box shows once, there.
   if (svc.checkin && !pos) return `<li><div class="ckline">${ckBox(p, name)}${row}</div>${statusLine(dkey(svc, t, p))}</li>`;
+  // People view has no spot list, so there the box shows by everyone (0.7.9), ticked once they're here.
+  if (svc.checkin && peopleList) {
+    const on = hereOf(svc, t, p);
+    const box = `<button class="ckb" role="checkbox" aria-checked="${on}" data-here="${esc(p.ref)}" aria-label="${name} is here"><span class="bx">${on ? ico("check", 18) : ""}</span></button>`;
+    return `<li><div class="ckline">${box}${row}</div>${statusLine(dkey(svc, t, p))}</li>`;
+  }
   return `<li>${row}${statusLine(dkey(svc, t, p))}</li>`;
 }
 
@@ -1040,15 +1099,13 @@ function wholeSheet(svc, t) {
   let h = `<p class="why">Everyone ever scheduled here, not just this weekend. Tap a name to set their usual spot or who they serve with.</p>`;
   if (sh.err) return h + `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
   if (sh.loading || !w) return h + `<div class="center" style="padding:20px"><div class="spin"></div>Loading…</div>`;
-  // A team of students (Student Leader - Middle School) has names a coach can't see: say so, not "nobody".
   // Nobody to tap: the empty line replaces the intro rather than following a "Tap a name" with no names.
-  if (!w.people.length) return `<p class="why">${w.studentsHidden ? plural(w.studentsHidden, "student has", "students have") + " been scheduled here. Students’ names stay with Host Team staff." : "Nobody has been scheduled here yet."}</p>`;
+  if (!w.people.length) return `<p class="why">Nobody has been scheduled here yet.</p>`;
   h += `<ul class="opts">` + w.people.map(m => {
     const partner = m.partner && memberOf(m.partner);
-    const sub = [m.leader ? "Leader" : "", m.student && !/^Student\b/.test(m.name) ? "Student" : "", m.usual ? "Usually " + posName(m.usual) : "", partner ? "Serves with " + partner.name : "", "Scheduled " + plural(m.times, "weekend", "weekends")].filter(Boolean).join(" · ");
+    const sub = [m.leader ? "Leader" : "", m.student ? "Student" : "", m.usual ? "Usually " + posName(m.usual) : "", partner ? "Serves with " + partner.name : "", "Scheduled " + plural(m.times, "weekend", "weekends")].filter(Boolean).join(" · ");
     return `<li><button class="opt" data-member="${esc(m.ref)}"><span class="tx"><b>${esc(m.name)}</b><span>${esc(sub)}</span>${leavePill(m)}</span>${CHEV}</button></li>`;
   }).join("") + `</ul>`;
-  if (w.studentsHidden) h += `<p class="note">Students’ names stay with Host Team staff.</p>`;
   return h;
 }
 
@@ -1139,14 +1196,13 @@ function hereOf(svc, t, p) { const js = jobsOf(dkey(svc, t, p), "here"); return 
  *  the page reads as it does all week (the plan); after it, counts are who is here. */
 function live(svc, t) { return !!svc.checkin && t.people.some(p => p.ref && hereOf(svc, t, p)); }
 function hereIn(svc, t, id) { return inPos(svc, t, id).filter(p => hereOf(svc, t, p)); }
-/** When the service starts on this weekend's page (its day and time), or null if the time can't be read. */
+/** When the service starts on this weekend's page (its day and time, Central), or null if the time can't be read. The
+ *  weekend is its Saturday; Sunday is the day after and Friday the day before, like svcDate_ in Teams.gs. */
 function svcStart(svc) {
   const m = String(svc.time || "").match(/^(\d{1,2}):(\d{2})\s*([AP])M$/i), w = S.d && S.d.weekend;
   if (!m || !w) return null;
-  const d = new Date(w + "T00:00:00");
-  if (/^sun/i.test(svc.day)) d.setDate(d.getDate() + 1);
-  d.setHours((+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0), +m[2], 0, 0);
-  return d;
+  const [y, mo, d] = w.split("-").map(Number), shift = /^sun/i.test(svc.day) ? 1 : /^fri/i.test(svc.day) ? -1 : 0;
+  return new Date(centralMs(y, mo, d + shift, (+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0), +m[2]));
 }
 /** Places a Must Fill spot is missing at the service. Until it starts (v0.7.5), someone placed there who isn't here yet
  *  still counts as coming, so one early tick doesn't turn every spot red at 9:45; once it starts, only who's here counts. */
@@ -1511,10 +1567,7 @@ function drawSheet() {
   } else if (!here) return closeSheet(true);
   else {
     const { svc, t } = here;
-    if (sh.toPlace) {
-      head = `<h3 id="sheetTitle">To Place</h3><p>${esc(t.name + " · " + svcLong(svc))}</p>`;
-      body = toPlaceSheet(svc, t);
-    } else if (sh.fill) {
+    if (sh.fill) {
       const x = sh.forPos && t.positions.find(y => y.id === sh.forPos);
       head = `<h3 id="sheetTitle">Who Else Could Fill This?</h3><p>${esc(x ? x.name + " · " + t.name : t.name + " · " + svcLong(svc))}</p>`;
       body = fillSheet(t);
@@ -1544,7 +1597,7 @@ function drawSheet() {
       ({ head, body } = walkupSheet(svc, t, sh));
       if (head === null) return closeSheet();
     } else if (sh.person) {
-      ({ head, body, foot } = personSheet(svc, t, sh));
+      ({ head, body, foot, top } = personSheet(svc, t, sh));
       if (head === null) return closeSheet();
     } else if (sh.pos) {
       ({ head, body, top } = spotSheet(svc, t, sh));
@@ -1594,30 +1647,26 @@ function tileSheet(svc, kind) {
   return `<p class="why">Tap someone to open their team.</p>` + (h || `<p class="why">Nobody right now.</p>`);
 }
 
-/** Who's still without a spot on this team: Confirmed, then No Response. A row opens the person, and after they're
- *  placed this list comes back while anyone is left. */
-function toPlaceSheet(svc, t) {
-  const left = planOf(svc, t).unplaced;
-  if (!left.length) return `<p class="why">Everyone has a spot.</p>`;
-  let h = `<p class="why">Tap someone to pick their spot.</p>`;
-  [["Confirmed", "Confirmed"], ["No Response", "No Response"]].forEach(([status, label]) => {
-    const ps = left.filter(p => p.status === status);
-    if (ps.length) h += `<h4>${esc(label)}</h4><ul class="people">${ps.map(p => personRow(svc, t, p, true)).join("")}</ul>`;
-  });
-  return h;
+/** The next person still without a spot after this one, in People view's order (Needs a Spot, then No Response), coming
+ *  back round to the top: the person sheet's Next (0.7.9; until then a To Place sheet listed them). */
+function nextPerson(svc, t, from) {
+  const left = planOf(svc, t).unplaced, list = left.filter(p => p.status === "Confirmed").concat(left.filter(p => p.status !== "Confirmed"));
+  const order = t.people.filter(p => p.ref), i = order.findIndex(p => p.ref === from);
+  return list.find(p => order.indexOf(p) > i) || list.find(p => p.ref !== from) || null;
 }
 
 function personSheet(svc, t, sh) {
   const p = t.people.find(x => x.ref === sh.person);
   if (!p || !placeable(p)) return { head: null };
   const now = at(svc, t, p), name = shown(t, p);
-  const head = `<h3 id="sheetTitle">${esc(name)}</h3><p>${esc(WORD[p.status])}${p.student && !staff() ? " · Student" : ""}</p>`;
+  const head = `<h3 id="sheetTitle">${esc(name)}</h3><p>${esc(WORD[p.status])}${p.student ? " · Student" : ""}</p>`;
   let body = p.renewal ? `<p class="why"><b>Renewal due.</b> ${RENEWAL}</p>` : "";
   const short = planOf(svc, t).short;
   // The same rows as the Spots list (0.6.6): the dot, the name, the count at the right, red only on a short count.
   body += `${priKey(t)}<ul class="opts"><li><button class="opt" data-to="" aria-pressed="${now === ""}"><span class="tx dotx"><span class="pd"></span><b>Not placed</b></span>${now === "" ? CHECK : NOCK}</button></li>`;
   spotOrder(svc, t).forEach(x => {
-    const n = inPos(svc, t, x.id, p.ref).length, no = p.student && !x.students, on = now === x.id;
+    // The count leaves this person out, except on the spot they're in (0.7.9: "0 of 2" beside their own check read wrong).
+    const on = now === x.id, n = inPos(svc, t, x.id, p.ref).length + (on ? 1 : 0), no = p.student && !x.students;
     const cnt = no ? "" : x.min ? `${n} of ${x.min}` : n ? `${n} placed` : "";
     const red = !no && short.has(x.id) && !on;
     body += `<li><button class="opt" data-to="${esc(x.id)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx dotx">${priDot(x)}<b>${esc(x.name)}<span class="sr">, ${esc(x.priority)}</span></b>`
@@ -1635,7 +1684,7 @@ function personSheet(svc, t, sh) {
   // had the last few times, so making it their usual spot is one tap).
   const u = usualOf(svc, t, p), rec = recentOf(svc, t, p), spot = t.positions.find(x => x.id === (now || u || (rec && rec.pos)));
   if (spot) {
-    const who = p.student && !staff() ? "this person" : name.split(" ")[0];
+    const who = name.split(" ")[0];
     const other = now && u && u !== now ? t.positions.find(x => x.id === u) : null;
     body += `<label class="usualbox"><input type="checkbox" data-usual="${esc(spot.id)}"${u === spot.id ? " checked" : ""}><span><b>${esc(spot.name)} is ${esc(who)}’s usual spot at ${esc(svcShort(svc))}</b>`
       + `<span>${other ? "Now their usual spot is " + esc(other.name) + ". " : ""}${rec && rec.pos === spot.id ? "They were here the last " + rec.n + " times. " : ""}They’re placed there each weekend they confirm, unless someone places them by hand.</span></span></label>`;
@@ -1646,7 +1695,7 @@ function personSheet(svc, t, sh) {
     + `<span>${fn > 1 ? "This is their " + ["", "", "2nd", "3rd"][fn] + " weekend serving. " : ""}Coaches and leaders see it by their name for their first 3 weekends.</span></span></label>`
     + `<div class="usualst">${statusLine(dkey(svc, t, p))}</div>`;
   // My Spot (v0.7.0): the person's own page, with their spot, status, leaders and map, for the coach to text them.
-  // The script sends no ref for a student unless staff are looking (their page shows the name coaches don't see).
+  // The script sends no ref for a student unless staff are looking (their page shows the full name coaches don't see).
   if (p.my && S.d.myLink) {
     const link = S.d.myLink + "&p=" + encodeURIComponent(p.my), cp = sh.myCopy;
     body += `<div class="leave mybox"><b>${esc(name.split(" ")[0])}’s My Spot Link</b><span>Their own page: their spot, status, leaders and map. Text it to them.</span>`
@@ -1657,7 +1706,14 @@ function personSheet(svc, t, sh) {
   const foot = p.ask ? `<p class="fnote">${esc(ASK_WAIT[p.ask])}</p>`
     : `<p class="flabel">Ask staff</p><div class="frow"><button class="btn" data-ask="Move" data-ref="${esc(p.ref)}" aria-label="Ask staff to move ${esc(name)}">Move</button>`
       + `<button class="btn" data-ask="Remove" data-ref="${esc(p.ref)}" aria-label="Ask staff to remove ${esc(name)} from this weekend">Remove from This Weekend</button></div>`;
-  return { head, body, foot };
+  // From People view (0.7.9): once they have a spot, what the tap did with its Undo, then Next to the next person still
+  // without one, pinned at the top like the spot sheet's Next.
+  let top = "";
+  if (sh.back === "people" && now) {
+    const nx = nextPerson(svc, t, p.ref);
+    top = sheetStatus(svc, t) + (nx ? `<div class="frow"><button class="btn main" data-person="${esc(nx.ref)}">Next: ${esc(shown(t, nx))}</button></div>` : "");
+  }
+  return { head, body, foot, top };
 }
 
 /** Checking in someone without a spot (0.7.4, Daniel's pick): pick where they are, and both save together. Must Fill
@@ -1764,7 +1820,7 @@ function spotSheet(svc, t, sh) {
       // Say each thing once (0.6.6): under Confirmed, Not Placed and No Response Yet the status isn't repeated, and under
       // Rock Leader neither is Leader. Leader and Student are words here, not tags after the name.
       const status = on ? autoWhy(svc, t, p) : was ? "Now at " + was.name : gi === 5 || gi === 6 ? "" : WORD[p.status];
-      const sub = no ? "Not open to students" : [FIRST_WORD[firstOf(p)] || "", p.leader && gi !== 2 ? "Leader" : "", p.student && staff() ? "Student" : "", pal ? "Serves with " + shown(t, pal) : "", status,
+      const sub = no ? "Not open to students" : [FIRST_WORD[firstOf(p)] || "", p.leader && gi !== 2 ? "Leader" : "", p.student ? "Student" : "", pal ? "Serves with " + shown(t, pal) : "", status,
         u && u.id !== x.id ? "Usually " + u.name : "", rp ? (rp.id === x.id ? "In this spot the last " + r.n + " times" : "Last " + r.n + " times: " + rp.name) : ""].filter(Boolean).join(" · ");
       // Under In This Spot the heading says they're in it, so no check; a tap still takes them out.
       const btn = `<button class="opt" data-put="${esc(p.ref)}" aria-pressed="${on}"${no ? " disabled" : ""}><span class="tx"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span></button>`;
@@ -1805,6 +1861,12 @@ function sheetStatus(svc, t) {
 }
 
 // Opening a sheet redraws the page too, so an Undo line cleared by this tap goes from the rows behind it.
+/** Spots | People (0.7.9): remembered on this phone for every team. */
+function setView(v) {
+  S.view = v === "people" ? "people" : "spots";
+  try { localStorage.setItem("wt-view", S.view); } catch (e) { /* no storage: it lasts until the page closes */ }
+  render();
+}
 function openSheet(s) { S.sheet = s; if (S.d) render(); else drawSheet(); }
 function closeSheet(quiet) {
   S.sheet = null;
@@ -1844,7 +1906,10 @@ document.addEventListener("click", e => {
     if (open) loadMap(here.t);
     return;
   }
-  if (a === "toplace" && here) return openSheet({ toPlace: true });
+  if (b.dataset.view && here) {
+    if (b.dataset.view !== S.view) { setView(b.dataset.view); say(b.dataset.view === "people" ? "Showing people" : "Showing spots"); }
+    return;
+  }
   if (a === "whole" && here) {
     // From a member: back to the list as it is. From the page: load it fresh.
     if (sh && sh.member && wholeHere(here.svc, here.t)) return openSheet({ whole: true });
@@ -1933,7 +1998,7 @@ document.addEventListener("click", e => {
   if (b.dataset.wadd !== undefined && sh && sh.walkup) return sendWalkup({ add: b.dataset.wadd });
   if (a === "wname" && sh && sh.walkup) return sendWalkup({ name: sh.wname });
   if (b.dataset.why !== undefined && here) return openSheet({ why: b.dataset.why });
-  if (b.dataset.person !== undefined && here) return openSheet({ person: b.dataset.person, back: sh && sh.toPlace ? "toPlace" : "" });
+  if (b.dataset.person !== undefined && here) return openSheet({ person: b.dataset.person, back: S.view === "people" ? "people" : "" });
   if (b.dataset.pos !== undefined && here) return openSheet({ pos: b.dataset.pos });
   if (b.dataset.to !== undefined && here && sh && sh.person) {
     const { svc, t } = here, p = t.people.find(x => x.ref === sh.person), to = b.dataset.to, want = t.positions.find(x => x.id === to);
@@ -1941,12 +2006,12 @@ document.addEventListener("click", e => {
     if (to === at(svc, t, p)) { closeSheet(); return; }
     // A lower priority spot while a Must Fill is short: ask first, but let them go ahead.
     if (want && want.priority !== "Must Fill" && !b.dataset.force && shortMust(svc, t, p.ref).some(x => !p.student || x.students)) { sh.first = to; sh.scrollWarn = true; drawSheet(); return; }
-    // Opened from To Place: back to that list while anyone is still without a spot. The sheet stays open and only
-    // its contents change (closing and reopening would let the late "close" event shut the new one).
-    if (sh.back === "toPlace") {
-      S.sheet = { toPlace: true };
+    // From People view (0.7.9): the sheet stays open with Saved, Undo and Next while anyone else is still without a
+    // spot. Only its contents change (closing and reopening would let the late "close" event shut the new one).
+    if (sh.back === "people") {
+      sh.first = "";
       queue("place", svc, t, p, to);
-      if (!planOf(svc, t).unplaced.length) closeSheet(); else drawSheet();
+      if (!to || !planOf(svc, t).unplaced.length) closeSheet(); else drawSheet();
       return;
     }
     closeSheet(true);
