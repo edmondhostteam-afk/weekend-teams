@@ -407,7 +407,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.9";
+const PAGE_VERSION = "0.7.10";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -801,7 +801,7 @@ function teamView(svc, t) {
   if (canPlace && !people) h += spotsView(svc, t);
   // Whole Team (everyone ever scheduled here) sits beside it, as rows that go somewhere.
   const go = (act, icon, label, sub) => `<li><button class="row" data-act="${act}"><span class="ic">${ico(icon, 22)}</span><span class="tx"><span class="nm">${label}</span><span class="at none">${sub}</span></span>${CHEV}</button></li>`;
-  const fill = `<ul class="links">${S.d.weekend ? go("fill", "userplus", "Who Else Could Fill This?", "Team members not scheduled this weekend") : ""}`
+  const fill = `<ul class="links">${S.d.weekend ? go("fill", "userplus", "Who Else Could Fill This?", "Team members not serving this service") : ""}`
     + go("whole", "users", "Whole Team", "Usual spots and who serves together") + `</ul>`;
   if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>` + fill;
   // 3. People: Confirmed (with their spot), No Response, then the rest grouped smaller at the end. In People view
@@ -1040,25 +1040,48 @@ async function loadFill(sh) {
   drawSheet();
 }
 
-function fillSheet(t) {
+/** Someone serving another service the same day (0.7.10): "Serving 8:30 AM", and the team when it’s another. */
+const servingWords = p => "Serving " + p.serving.time + (p.serving.team ? " on " + p.serving.team : "");
+/** Who Else Could Fill This? and Someone Else Is Here (0.7.10): people serving another service the same day come first,
+ *  under their own heading (Christmas Fill This Spot listed them first: they're already in the building). The rest
+ *  are team members not scheduled this weekend. With nobody serving today, the list has no headings, as before. */
+function servingGroups(svc, list, row, restLabel) {
+  const on = list.filter(p => p.serving), off = list.filter(p => !p.serving), ul = ps => `<ul class="opts">${ps.map(row).join("")}</ul>`;
+  if (!on.length) return (restLabel.always ? `<h4>${esc(restLabel.text)}</h4>` : "") + ul(off);
+  return `<h4>Serving another service ${svc.checkin ? "today" : esc(svc.day)}</h4>` + ul(on) + (off.length ? `<h4>${esc(restLabel.text)}</h4>` + ul(off) : "");
+}
+
+function fillSheet(svc, t) {
   const sh = S.sheet, x = sh.forPos && t.positions.find(y => y.id === sh.forPos);
-  let body = `<p class="why">${esc(t.name)} team members not scheduled this weekend, ${x ? "people who usually serve here" : "regulars at this service"} first. Pick one to ask staff to add them.</p>`;
+  let body = `<p class="why">${esc(t.name)} team members not serving this service, ${x ? "people who usually serve here" : "regulars at this service"} first. Pick one to ask staff to add them.</p>`;
   if (sh.loading) return body + `<div class="center" style="padding:20px"><div class="spin"></div>Looking…</div>`;
   if (sh.err) return body + `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
   if (!sh.list.length) return body + `<p class="why">Everyone on ${esc(t.name)} is already scheduled this weekend.</p>`;
-  body += `<ul class="opts">`;
-  sh.list.forEach(p => {
+  return body + servingGroups(svc, sh.list, p => {
     // From a spot, the spot's history leads: "Usual spot", "Usual spot at another service" or "Served here 3 times".
     const spot = !x ? "" : p.noStudents ? "Not open to students" : p.usual === "here" ? "Usual spot" : p.usual === "other" ? "Usual spot at another service"
       : p.times ? "Served here " + (p.times === 1 ? "once" : p.times + " times") : "";
-    const sub = [p.student ? "Student" : "", spot, p.prefers ? "Usually serves this service" : "", p.last ? "Last served " + stamp(p.last) : ""].filter(Boolean).join(" · ");
+    // Serving today leads with where they are; "Usually serves this service" and their last serve say less then.
+    const sub = (p.serving ? [p.student ? "Student" : "", servingWords(p), spot]
+      : [p.student ? "Student" : "", spot, p.prefers ? "Usually serves this service" : "", p.last ? "Last served " + stamp(p.last) : ""]).filter(Boolean).join(" · ");
     const inner = `<span class="tx"><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}${p.asked ? `<span class="chips1"><span class="pill wait">Waiting on staff</span></span>` : ""}</span>`;
     // Already asked: full-strength text with Waiting on staff under it, just not tappable.
-    body += p.asked ? `<li><div class="opt">${inner}${NOGO}</div></li>` : `<li><button class="opt" data-add="${esc(p.ref)}">${inner}${CHEV}</button></li>`;
-  });
-  body += `</ul>`;
-  if (sh.total > sh.list.length) body += `<p class="why">Showing ${sh.list.length} of ${sh.total}.</p>`;
-  return body;
+    return p.asked ? `<li><div class="opt">${inner}${NOGO}</div></li>` : `<li><button class="opt" data-add="${esc(p.ref)}">${inner}${CHEV}</button></li>`;
+  }, { text: "Not scheduled this weekend" })
+    + (sh.total > sh.list.length ? `<p class="why">Showing ${sh.list.length} of ${sh.total}.</p>` : "");
+}
+
+/** Someone serving another service today, tapped in Who Else Could Fill This? from a spot on the service's day (0.7.10):
+ *  ask them first, then mark them here as a walk-up at that spot (the same save as Someone Else Is Here). */
+function staySheet(svc, t, sh) {
+  const x = t.positions.find(y => y.id === sh.pos), p = sh.stayer;
+  if (!x || !p) return { head: null };
+  const head = `<h3 id="sheetTitle">${esc(p.name)}</h3><p>${esc(servingWords(p))}</p>`;
+  let body = sh.err ? `<p class="sh-err" role="alert" style="margin-top:0">${esc(sh.err)}</p>` : "";
+  body += `<p class="card">Ask ${esc(p.name.split(" ")[0])} first: staying means a second service today. If they’ll stay, mark them here. Staff see it with the walk-ups and add the ${esc(svc.time)} in Rock.</p>`
+    + `<p class="why">They check in again at the Host Team computers for this service’s name tag.</p>`;
+  const foot = `<div class="frow"><button class="btn main" data-act="stay"${sh.sending ? " disabled" : ""}>${sh.sending ? "Saving…" : "Mark Here at " + esc(x.name)}</button></div>`;
+  return { head, body, foot };
 }
 
 function askSheet() {
@@ -1570,7 +1593,7 @@ function drawSheet() {
     if (sh.fill) {
       const x = sh.forPos && t.positions.find(y => y.id === sh.forPos);
       head = `<h3 id="sheetTitle">Who Else Could Fill This?</h3><p>${esc(x ? x.name + " · " + t.name : t.name + " · " + svcLong(svc))}</p>`;
-      body = fillSheet(t);
+      body = fillSheet(svc, t);
     } else if (sh.ask) {
       head = `<h3 id="sheetTitle">${esc({ Add: "Add", Move: "Move", Remove: "Remove" }[sh.ask.kind] + " " + sh.ask.name)}</h3><p>Ask staff</p>`;
       body = askSheet();
@@ -1595,6 +1618,9 @@ function drawSheet() {
       if (head === null) return closeSheet();
     } else if (sh.walkup) {
       ({ head, body } = walkupSheet(svc, t, sh));
+      if (head === null) return closeSheet();
+    } else if (sh.stay) {
+      ({ head, body, foot } = staySheet(svc, t, sh));
       if (head === null) return closeSheet();
     } else if (sh.person) {
       ({ head, body, foot, top } = personSheet(svc, t, sh));
@@ -1748,19 +1774,19 @@ function walkupSheet(svc, t, sh) {
   body += `<p class="why" style="margin-top:0">Send them to the Host Team check-in area first for their name tag, badge and lanyard.</p>`;
   body += `<label class="lbl" for="walkName">Their name</label><div class="walkname"><input id="walkName" maxlength="60" autocomplete="off" value="${esc(sh.wname || "")}">`
     + `<button class="btn main" data-act="wname"${sh.sending ? " disabled" : ""}>${sh.sending ? "Saving…" : "Mark Here"}</button></div>`;
-  body += `<h4>${esc(t.name)} Team, Not Scheduled</h4>`;
-  if (sh.loading) return { head, body: body + `<div class="center" style="padding:20px"><div class="spin"></div>Looking…</div>` };
-  if (!sh.list.length) return { head, body: body + `<p class="why">Everyone on ${esc(t.name)} is already scheduled this weekend.</p>` };
-  body += `<ul class="opts">` + sh.list.map(p => {
-    const sub = [p.student ? "Student" : "", p.usual === "here" ? "Usual spot" : "", p.last ? "Last served " + stamp(p.last) : ""].filter(Boolean).join(" · ");
+  const rest = { text: t.name + " Team, Not Scheduled", always: true };
+  if (sh.loading) return { head, body: body + `<h4>${esc(rest.text)}</h4><div class="center" style="padding:20px"><div class="spin"></div>Looking…</div>` };
+  if (!sh.list.length) return { head, body: body + `<h4>${esc(rest.text)}</h4><p class="why">Everyone on ${esc(t.name)} is already scheduled this weekend.</p>` };
+  body += servingGroups(svc, sh.list, p => {
+    const sub = [p.student ? "Student" : "", p.serving ? servingWords(p) : "", p.usual === "here" ? "Usual spot" : "", p.serving || !p.last ? "" : "Last served " + stamp(p.last)].filter(Boolean).join(" · ");
     return `<li><button class="opt" data-wadd="${esc(p.ref)}"${sh.sending ? " disabled" : ""}><span class="tx"><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>${CHEV}</button></li>`;
-  }).join("") + `</ul>`;
+  }, rest);
   return { head, body };
 }
 
 async function sendWalkup(who) {
   const sh = S.sheet, here = sheetTeam();
-  if (!sh || !here || !sh.walkup || sh.sending) return;
+  if (!sh || !here || !(sh.walkup || sh.stay) || sh.sending) return;
   const { svc, t } = here;
   if (!who.add && !String(who.name || "").trim()) { sh.err = "Type their name."; drawSheet(); return; }
   sh.sending = true; sh.err = ""; drawSheet();
@@ -1956,9 +1982,12 @@ document.addEventListener("click", e => {
   }
   if (b.dataset.add !== undefined && here && sh && sh.fill) {
     const p = sh.list.find(x => x.ref === b.dataset.add), x = sh.forPos && here.t.positions.find(y => y.id === sh.forPos);
-    if (p) openSheet({ ask: { kind: "Add", ref: p.ref, name: p.name }, note: x ? "Can cover " + x.name : "" });
+    // Serving another service today, from a spot, on the service's day: mark them here (0.7.10). Otherwise ask staff.
+    if (p && p.serving && x && here.svc.checkin) openSheet({ stay: p.ref, stayer: p, pos: x.id });
+    else if (p) openSheet({ ask: { kind: "Add", ref: p.ref, name: p.name }, note: x ? "Can cover " + x.name : "" });
     return;
   }
+  if (a === "stay" && sh && sh.stay) return sendWalkup({ add: sh.stay });
   if (b.dataset.ask && here) {
     const p = here.t.people.find(x => x.ref === b.dataset.ref);
     if (p) openSheet({ ask: { kind: b.dataset.ask, ref: p.ref, name: shown(here.t, p) }, note: "", to: "" });
