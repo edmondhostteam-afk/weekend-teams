@@ -1,4 +1,4 @@
-/* Weekend Teams staff pages (settings.html, requests.html): the shared look, in one file so a change is made once.
+/* Weekend Hub staff pages (settings.html, requests.html): the shared look, in one file so a change is made once.
    Follows Life.Church's RMS (Rock) admin look, from Daniel's screenshots of rms.life.church (Dec 4, 2026): a dark
    rounded icon rail, a white top bar with a heavy title, blue breadcrumbs and a campus pill, tabs with a gray active
    background and a dark underline, white panels, near-black primary buttons, rounded status pills, and the
@@ -152,6 +152,16 @@ label.check input{width:20px;height:20px;margin:0;accent-color:var(--dark)}
 .pill.p-mf{background:var(--dark);color:#fff}
 .pill.p-imp{background:var(--line-2);color:var(--label)}
 .pill.p-nth{background:#fff;color:var(--label);box-shadow:inset 0 0 0 1px var(--field)}
+/* Request type pills (v0.8.0, Daniel's ask: colors for the types). One color per group, always with its icon, and none
+   of them red, amber, green or blue, which stay status colors (rules section 4). Leaving is solid so it can't pass for
+   a plain neutral pill. 4.5:1 or better on each fill. */
+.pill.t{display:inline-flex;align-items:center;gap:6px}
+.pill.t i{font-size:11px}
+.pill.t-sched{background:#d3f1ee;color:#0f6a61}
+.pill.t-leave{background:#44505f;color:#fff}
+.pill.t-lead{background:#ece6fb;color:#5a35ae}
+.pill.t-train{background:#f4e8da;color:#7b4719}
+.pill.t-care{background:#fce4ef;color:#a01a5a}
 .dotmark{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--info);vertical-align:middle}
 
 /* Tables: fixed column widths set by a colgroup, so a header pill or a long label never widens one column, and

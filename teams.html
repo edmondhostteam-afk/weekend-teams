@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f2f2f7">
 <meta name="referrer" content="no-referrer">
-<title>Weekend Teams · Host Team</title>
+<title>Weekend Hub · Host Team</title>
 <style>
 /* Coach and leader pages follow the Life.Church app's light mode (Daniel picked it Dec 4, 2026, from
    docs/mockups/teams-styles.html, style B): a gray page, big black titles, white rounded cards with rows and chevrons,
@@ -371,7 +371,7 @@ div.opt{cursor:default}
 <body>
 <div class="topbar"><span id="topL"></span><button class="avatar" id="avatar" data-act="me" hidden></button></div>
 <header id="head">
-  <h1 id="title">Weekend Teams</h1>
+  <h1 id="title">Weekend Hub</h1>
   <p class="sub"><span id="kicker">Host Team</span><span id="dot" hidden> · </span><span id="who"></span></p>
 </header>
 <div class="banner" id="banner" role="status" hidden></div>
@@ -407,7 +407,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.10";
+const PAGE_VERSION = "0.7.11";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -672,7 +672,7 @@ function render() {
   const d = S.d, me = d.me, svc = cur(), team = svc && S.team ? svc.teams.find(t => t.id === S.team) : null;
   const week = d.weekend ? "Weekend of " + weekendLabel(d.weekend) : "No roster yet", age = rosterAge();
   $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
-  document.title = (team ? team.name : svc ? svcLong(svc) : "Weekend Teams") + " · Host Team";
+  document.title = (team ? team.name : svc ? svcLong(svc) : "Weekend Hub") + " · Host Team";
 
   // Staff can switch services; a coach or leader sees only their own.
   const nav = $("nav");
@@ -684,7 +684,7 @@ function render() {
   av.hidden = false; av.textContent = initials(me.name); av.setAttribute("aria-label", "Your link: " + me.name);
   $("topL").innerHTML = team && me.role !== "Leader" ? `<button class="circle" data-act="back" aria-label="All Teams">${ico("back", 22)}</button>` : "";
   $("dot").hidden = false;
-  if (!svc) { $("title").textContent = "Weekend Teams"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderBanner(); renderBar(); return; }
+  if (!svc) { $("title").textContent = "Weekend Hub"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderBanner(); renderBar(); return; }
   if (team) {
     $("title").textContent = team.name;
     $("who").textContent = [svcLong(svc), week, age].filter(Boolean).join(" · ");

@@ -14,17 +14,74 @@
 /* Rock Requests page only. Sizes and colors come from staff.css tokens (spacing --s1..--s7, type --fs-*, radii,
    status pairs), so nothing here invents a new value. */
 
-/* Request cards */
-.req .top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2)}
-.req .top b{font-size:var(--fs-l);font-weight:700;color:var(--ink)}
-.req .where{margin:var(--s1) 0 0;font-size:var(--fs-m);color:var(--text)}
-.req .asked{margin:0;font-size:var(--fs-s);color:var(--muted)}
-.req blockquote{margin:var(--s3) 0 0;padding:var(--s2) var(--s3);border-left:3px solid var(--line);border-radius:0 var(--r-c) var(--r-c) 0;background:var(--soft);font-size:var(--fs-m);color:var(--text)}
-.req .links{display:flex;flex-wrap:wrap;gap:0 var(--s4);margin-top:var(--s1)}
-.req .acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
-.req .why{margin-top:var(--s3);max-width:480px}
-.req .help{margin:var(--s2) 0 0}
-.req.picked{border-color:var(--dark);box-shadow:0 0 0 1px var(--dark)}
+
+/* The queue (v0.8.0, Daniel's option B): filters, then one card at a time. From the Christmas Workbench: numbered steps
+   with a button to the exact Rock page, a check that saves as you go, finished steps as green pills, and a last step
+   to tell their leader. Layout from docs/mockups/request-cards.html. */
+.fbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3);margin:0 0 var(--s3)}
+.fbar .field{width:190px}
+.fbar .pg{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
+.fbar .of{font-weight:700;color:var(--ink);min-width:64px;text-align:center}
+.rq{background:#fff;border:1px solid var(--line);border-radius:var(--r-p);margin:0 0 var(--s3)}
+.rq-head{padding:var(--s4) var(--s5) var(--s3);border-bottom:1px solid var(--line)}
+.rq-head .t{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s3) var(--s4)}
+.rq-head .t>div{flex:1 1 320px;min-width:0}
+.rq-head h2{margin:0;font-size:var(--fs-xl);font-weight:800;color:var(--ink);line-height:1.2}
+.rq-head .where{margin:var(--s1) 0 0;font-size:var(--fs-m);color:var(--text)}
+.rq-head .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rq-head .asked{margin:var(--s3) 0 0;font-size:var(--fs-s);color:var(--muted)}
+.rq-head blockquote{margin:var(--s2) 0 0;padding:var(--s2) var(--s3);border-left:3px solid var(--line);border-radius:0 var(--r-c) var(--r-c) 0;background:var(--soft);font-size:var(--fs-m);color:var(--text)}
+.rq-head .links{display:flex;flex-wrap:wrap;gap:0 var(--s4);margin-top:var(--s1)}
+.assign{width:220px}
+.done-row{display:flex;flex-wrap:wrap;gap:0 var(--s2);padding:var(--s2) var(--s5) 0}
+/* A finished step is a green pill you can tap to take the check back off; the button is the 44px target. */
+.undo-step{display:inline-flex;align-items:center;min-height:var(--h);padding:0;border:0;background:none;font:inherit;cursor:pointer}
+.undo-step .pill{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-s);padding:4px 12px;white-space:normal;text-align:left}
+.undo-step:hover .pill{box-shadow:inset 0 0 0 1px var(--okline)}
+.steps{list-style:none;margin:0;padding:var(--s2) var(--s5) var(--s1)}
+.steps>li{display:grid;grid-template-columns:32px 1fr auto;gap:4px var(--s3);align-items:start;padding:14px 0;border-top:1px solid var(--line-2)}
+.steps>li:first-child{border-top:0}
+.num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--ink);font-weight:700;font-size:var(--fs-s);margin-top:2px}
+.steps h4{margin:0;font-size:var(--fs-m);font-weight:700;color:var(--ink);line-height:1.6}
+.steps p{margin:2px 0 0;font-size:15px;color:var(--muted)}
+.steps .tick,.steps .msgbox,.steps .who-to{grid-column:2/4}
+.rk{display:inline-flex;align-items:center;gap:6px;min-height:var(--h);padding:4px 14px;border:1px solid var(--field);border-radius:999px;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap;background:#fff}
+.rk:hover{background:var(--soft);text-decoration:none}
+.rk i{font-size:12px;color:var(--label)}
+.msgbox{margin-top:var(--s2)}
+.msgbox textarea{min-height:110px}
+.msgbox .btn{margin-top:var(--s2)}
+.who-to{display:grid;grid-template-columns:1fr auto;gap:var(--s2) var(--s3);align-items:center;margin-top:var(--s2)}
+.who-to .nm{font-weight:600;color:var(--ink)}
+.who-to .nm span{display:block;font-weight:400;font-size:var(--fs-s);color:var(--muted)}
+.who-to .acts{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;justify-content:flex-end}
+.rq-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:#fcfcfd;border-radius:0 0 var(--r-p) var(--r-p)}
+.rq-foot .left{color:var(--muted);font-size:15px}
+.rq-foot .right{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--s2)}
+.rq-why{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2);padding:0 var(--s5) var(--s4);background:#fcfcfd;border-radius:0 0 var(--r-p) var(--r-p)}
+.rq-why .field{flex:1 1 320px}
+.rq-err{margin:0;padding:0 var(--s5) var(--s3);color:var(--bad);font-weight:600}
+
+/* New Request */
+.newrq{max-width:760px}
+.newrq .back{margin:0 0 var(--s2)}
+.newrq h3{margin-top:0}
+.newrq .sect{margin:var(--s4) 0 0}
+.newrq .sect>b{display:block;margin:0 0 var(--s2);font-size:var(--fs-s);font-weight:600;color:var(--label)}
+.matches{border:1px solid var(--line);border-radius:var(--r-p);margin-top:var(--s2);overflow:hidden}
+.matches button{display:block;width:100%;min-height:var(--h);padding:var(--s2) var(--s3);border:0;border-top:1px solid var(--line-2);background:#fff;font:inherit;text-align:left;cursor:pointer}
+.matches button:first-child{border-top:0}
+.matches button:hover{background:var(--soft)}
+.matches b{color:var(--ink)}.matches span{display:block;font-size:var(--fs-s);color:var(--muted)}
+.chosen{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-p);background:var(--soft)}
+.chosen div{flex:1}.chosen b{color:var(--ink)}.chosen span{display:block;color:var(--muted);font-size:15px}
+.typepick{border:1px solid var(--line);border-radius:var(--r-p);overflow:hidden;margin:0;padding:0}
+.typepick .g{padding:var(--s2) var(--s4);background:var(--soft);font-size:var(--fs-s);font-weight:700;color:var(--label)}
+.typepick label.check{display:flex;width:100%;padding:var(--s1) var(--s4);border-top:1px solid var(--line-2)}
+.newrq .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s3)}
+.prev ol{margin:0;padding-left:22px}.prev li{margin:6px 0;color:var(--text)}
+.newrq .go-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s5)}
+.newrq .go-row p{margin:0;color:var(--bad);font-weight:600}
 /* A link that stands on its own is a full 44px target, not just its line of text */
 .go,.tolink{display:inline-flex;align-items:center;min-height:var(--h)}
 .reach{display:flex;flex-wrap:wrap;gap:0 var(--s4)}
@@ -77,13 +134,22 @@ tr.now td{font-weight:700}
   .flow .short .w{display:none}
   .flow .ph{display:inline;color:var(--muted);font-weight:400}
   .flow tbody tr:hover td{background:none}   /* a tap leaves hover on; patchy gray cells look like a bug */
+  .fbar .field{width:auto;flex:1 1 140px}
+  .fbar .pg{margin-left:0}
+  .rq-head,.steps,.rq-foot,.rq-why,.done-row,.rq-err{padding-left:var(--s3);padding-right:var(--s3)}
+  .assign{width:100%}
+  .steps>li{grid-template-columns:32px 1fr}
+  .steps>li>.rk{grid-column:2;justify-self:start}
+  .who-to{grid-template-columns:1fr}
+  .who-to .acts{justify-content:flex-start}
+  .rq-foot .right{margin-left:0}
 }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
 </head>
 <body>
-<aside class="rail" aria-label="Weekend Teams pages">
-  <span class="mark" aria-hidden="true">WT</span>
+<aside class="rail" aria-label="Weekend Hub pages">
+  <span class="mark" aria-hidden="true">WH</span>
   <a id="railSettings" href="settings.html" title="Settings" hidden><i class="fa-solid fa-gear" aria-hidden="true"></i><span class="sr">Settings</span></a>
   <a id="railTeams" href="teams.html" title="Team Pages" hidden><i class="fa-solid fa-people-group" aria-hidden="true"></i><span class="sr">Team Pages</span></a>
   <a href="#" aria-current="page" title="Rock Requests"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span class="sr">Rock Requests</span></a>
@@ -103,16 +169,18 @@ tr.now td{font-weight:700}
 <script>
 "use strict";
 // Rock Requests (part 5), for staff and admin volunteer links. Coaches and leaders ask on their team page for someone
-// to be added, moved or removed in Rock; here staff make the change in Rock and mark it Done, or Can't Do with a
-// reason the coach sees. Also background check renewals (Reminded checkoffs, a reminder text to copy) and this
-// weekend's checklist. Choices wait until Save, with one Undo after each save (the Workbench rule). Admin links see a
-// student only as "A student" and leave those requests to staff; the script checks that too.
+// to be added, moved or removed in Rock, and staff start bigger ones here (v0.8.0: change service or team, off the
+// team, leaders, usher training, span of care). Open Requests is one card at a time (Daniel's option B, Dec 8): each
+// card walks through the Rock changes step by step, ends by telling their leader, and is assigned to a staff member.
+// A step's check saves when it's ticked (the Workbench rule for steps); Mark Done and Can't Do save at once with one
+// Undo in the save bar. Background check Reminded checkoffs still wait for Save. Admin links see a student only as
+// "A student" and leave those requests to staff; the script checks that too.
 // No alert(), confirm() or prompt(): the page also runs inside a claude.ai artifact frame, which refuses them.
 
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.5";
+const PAGE_VERSION = "0.8.0";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const qs = new URLSearchParams(location.search);
@@ -128,12 +196,42 @@ const CANT = "Can’t Do";
 // "Leave Team" comes from a coach's Whole Team list (teams.html): off the team in Rock for good, not one weekend.
 const KIND = { Add: "Add", Move: "Move", Remove: "Remove", "Leave Team": "Leave Team" };
 const ICON = n => `<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
+// Request types are colored by group, always with the group's icon (staff.css, Design_Rules section 4).
+const GROUP_LOOK = { "Schedule": ["t-sched", "calendar-days"], "Leaving": ["t-leave", "door-open"], "Leading": ["t-lead", "star"],
+  "Training": ["t-train", "graduation-cap"], "Span of Care": ["t-care", "hand-holding-heart"] };
+const typePill = t => { const g = GROUP_LOOK[t.group] || GROUP_LOOK.Schedule; return `<span class="pill t ${g[0]}">${ICON(g[1])}${esc(t.name)}</span>`; };
+// What the notice says each kind of change was, after the person's name.
+const DONE_WORDS = {
+  add: r => `is added to ${r.team} at ${r.service}${wkOf(r)}`,
+  move: r => `is moved from ${r.service} to ${r.to} on ${r.team}${wkOf(r)}`,
+  remove: r => `is off ${r.team} at ${r.service}${wkOf(r)}`,
+  "change-service": r => `is moving from ${r.service} to ${r.to} on ${r.team}`,
+  "change-team": r => `is moving from ${r.team} to ${(r.details && r.details.toTeam) || "a new team"}`,
+  "leave-team": r => `is off the ${r.team} team at ${r.service}`,
+  "off-team": () => `is off Host Team, with their groups, schedule and span of care taken care of`,
+  "onboard-leader": r => `is set up as ${(r.details && r.details.role) || r.team + " Leader"}`,
+  "onboard-coach": r => `is set up as ${(r.details && r.details.role) || "a Host Team Coach"}`,
+  "step-down": r => `has stepped down as a leader on ${r.team}`,
+  "usher-training": () => `has finished usher training`,
+  "care-add": () => `is in span of care`,
+  "care-remove": () => `is out of span of care`
+};
+const wkOf = r => r.weekend ? " for the weekend of " + weekendLabel(r.weekend) : "";
+// New Request's extra fields, by the types that need them.
+const NEEDS_TO_SERVICE = ["change-service", "change-team"], NEEDS_START = ["change-service", "change-team", "onboard-leader", "onboard-coach"];
 // Each tab keeps a heading for screen readers and page structure; on screen the tab already names the panel.
 const srHead = title => `<h2 class="sr">${esc(title)}</h2>`;
 
-// req: request ID -> { to, reason }; rem: Rock person ID -> "Reminded" | "Not Yet". Nothing saves until Save.
-// copy: the Rock person ID whose reminder text shows in a box because the clipboard refused it.
-const S = { d: null, me: null, tab: (location.hash || "").slice(1), req: {}, rem: {}, saving: false, ok: null, bad: null, undo: null, at: 0, busy: false, copy: null };
+// rem: Rock person ID -> "Reminded" | "Not Yet", waiting for Save. copy: the Rock person ID whose reminder text shows in
+// a box because the clipboard refused it.
+const S = { d: null, me: null, tab: (location.hash || "").slice(1), rem: {}, saving: false, ok: null, bad: null, undo: null, at: 0, busy: false, copy: null };
+// The queue. f: the filters (who it's assigned to: "mine", "all", "none" or a name; a type ID; a service ID), kept on
+// this computer; cur and idx: the card on screen; skip: cards moved to the end for now; view: "queue" or "new"; nr: New
+// Request's choices; msg: an edited notice, by card; cant: the card whose Can't Do reason is open, and its text;
+// chain: step saves go one after another, so the last answer has them all; ticking: how many are on their way.
+const Q = { f: { who: "", type: "", svc: "" }, cur: "", idx: 0, skip: [], view: "queue", nr: null, msg: {}, cant: null, chain: Promise.resolve(), ticking: 0, err: "" };
+const FILTER_KEY = "wh-queue-" + CAMPUS;
+try { Object.assign(Q.f, JSON.parse(localStorage.getItem(FILTER_KEY) || "{}")); } catch (e) { /* only remembers the picks */ }
 // After the Weekend loads on its own (route=after) the first time its tab opens: d, loading, err, at, planned (shown).
 const AFTER = { d: null, loading: false, err: "", at: 0, planned: false, want: "", all: {} };
 // A list in After the Weekend longer than this shows its first AFTER_SHOW people and a Show All button (v0.7.5): No
@@ -196,8 +294,16 @@ async function load(quiet) {
 
 function took(r) {
   S.d = r; S.me = r.me; S.at = Date.now();
+  r.assignees = r.assignees || []; r.requestTypes = r.requestTypes || []; r.people = r.people || [];
+  r.services = r.services || []; r.teams = r.teams || []; r.stepTitles = r.stepTitles || [];
+  // Mine first, when this link's name is a staff member who takes cards; a filter for someone no longer listed goes back to Everyone.
+  const mine = r.assignees.includes(r.me.name), w = Q.f.who;
+  if (!w || (w === "mine" && !mine) || (w !== "mine" && w !== "all" && w !== "none" && !r.assignees.includes(w))) Q.f.who = mine ? "mine" : "all";
+  const open = id => r.requests.some(q => q.id === id && q.status === "Open");
+  Q.skip = Q.skip.filter(open);
+  Object.keys(Q.msg).forEach(id => { if (!open(id)) delete Q.msg[id]; });
+  if (Q.cant && !open(Q.cant.id)) Q.cant = null;
   // Drop choices that no longer fit what's there now.
-  Object.keys(S.req).forEach(id => { const x = r.requests.find(q => q.id === id); if (!x || !x.canHandle || x.status === "Cancelled") delete S.req[id]; });
   Object.keys(S.rem).forEach(pid => { if (!r.renewals.some(x => x.pid === pid)) delete S.rem[pid]; });
   if (S.copy && !r.renewals.some(x => x.pid === S.copy)) S.copy = null;
 }
@@ -209,13 +315,10 @@ function fatal(text, retry) {
 
 // ---------- what's on screen ----------
 
+/** What waits for Save: Reminded checkoffs only (requests save as they're handled, v0.8.0). */
 function changes() {
-  const reqs = Object.keys(S.req).map(id => {
-    const x = S.d.requests.find(q => q.id === id), c = S.req[id];
-    return { id, from: x.status, to: c.to, reason: c.to === CANT ? c.reason || "" : "", oldReason: x.reason || "" };
-  }).filter(c => c.to !== c.from || (c.to === CANT && c.reason !== c.oldReason));
   const rems = Object.keys(S.rem).map(pid => ({ pid, from: S.d.renewals.find(x => x.pid === pid).reminder, to: S.rem[pid] })).filter(c => c.to !== c.from);
-  return { requests: reqs, reminders: rems };
+  return { requests: [], reminders: rems };
 }
 
 function render() {
@@ -235,7 +338,14 @@ function render() {
   $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${badge[k] !== undefined ? `<span class="count">${badge[k]}</span>` : ""}</button>`).join("");
   if (S.tab === "after" && !AFTER.loading && (!AFTER.d || Date.now() - AFTER.at > REFRESH_MS) && !AFTER.err) loadAfter();
   const body = { requests: viewRequests, renewals: viewRenewals, weekend: viewWeekend, after: viewAfter }[S.tab]();
+  // A save's answer can land while someone is typing a notice or a name: put the cursor back where it was.
+  const a = document.activeElement, fk = a && a.dataset ? ["msg", "nr", "cantwhy"].find(k => a.dataset[k] !== undefined) : null;
+  const keep = fk ? { k: fk, v: a.dataset[fk], s: a.selectionStart, e: a.selectionEnd } : null;
   $("main").innerHTML = `<section class="panel"><div class="panel-body">${body}</div></section>`;
+  if (keep) {
+    const b = document.querySelector(`[data-${keep.k}="${CSS.escape(keep.v)}"]`);
+    if (b) { b.focus(); try { b.setSelectionRange(keep.s, keep.e); } catch (x) { /* a date or select */ } }
+  }
   renderBar();
   // The clipboard refused Copy Text, so the reminder sits in a box, selected, ready for Cmd+C.
   const box = document.querySelector("[data-copybox]");
@@ -266,6 +376,8 @@ function renderBar() {
 }
 
 function what(r) {
+  // A card started in the hub (v0.8.0) names its types.
+  if (r.types && r.types.length && !KIND[r.kind]) return r.types.map(t => t.name).join(", ") + ": " + r.team + " at " + r.service;
   if (r.kind === "Leave Team") return "Remove from the " + r.team + " team at " + r.service + " in Rock";
   return r.kind === "Add" ? "Add to " + r.team + " at " + r.service : r.kind === "Move" ? "Move from " + r.service + " to " + r.to + " (" + r.team + ")" : "Remove from " + r.team + " at " + r.service;
 }
@@ -291,40 +403,182 @@ function reach(r, body) {
   return h;
 }
 
+/** Open requests this link can see, with the filters applied (over: filters to change, for the counts). */
+function queue(over) {
+  const f = Object.assign({}, Q.f, over || {}), me = S.me.name;
+  const list = S.d.requests.filter(r => r.status === "Open").filter(r =>
+    (f.who === "all" || (f.who === "mine" ? r.assignedTo === me : f.who === "none" ? !r.assignedTo : r.assignedTo === f.who)) &&
+    (!f.type || (r.types || []).some(t => t.id === f.type)) && (!f.svc || r.serviceId === f.svc));
+  // Skipped cards wait at the end, in the order they were skipped.
+  return list.filter(r => !Q.skip.includes(r.id)).concat(Q.skip.map(id => list.find(r => r.id === id)).filter(Boolean));
+}
+
+/** The card on screen: the one picked before if it's still in the list, else whatever is now at its place. */
+function current(list) {
+  if (!list.length) { Q.cur = ""; Q.idx = 0; return null; }
+  let i = list.findIndex(r => r.id === Q.cur);
+  if (i < 0) i = Math.min(Q.idx, list.length - 1);
+  Q.idx = i; Q.cur = list[i].id;
+  return list[i];
+}
+
 function viewRequests() {
-  const d = S.d, open = d.requests.filter(r => r.status === "Open"), done = d.requests.filter(r => r.status !== "Open");
-  let h = `${srHead("Open Requests")}<p class="help">Make each change in Rock, then mark it Done or Can’t Do.</p>`;
-  if (!open.length) h += `<p class="empty">No open requests. Nice work.</p>`;
-  open.forEach(r => {
-    const c = S.req[r.id], on = to => !!c && c.to === to;
-    // The chosen answer gets a check as well as the dark fill, so it doesn't rely on color alone.
-    const choice = (to, label) => `<button class="btn" data-req="${esc(r.id)}" data-to="${to}" aria-pressed="${on(to)}">${on(to) ? ICON("check") : ""}${label}</button>`;
-    h += `<div class="card req${c ? " picked" : ""}"><div class="top">${kindPill(r.kind)}<b>${esc(r.name)}</b>${r.student && r.canHandle ? `<span class="pill">Student</span>` : ""}</div>
-      <p class="where">${esc(cardWhere(r))}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
-      <p class="asked">Asked by ${esc(r.askedBy)}, ${esc(stamp(r.askedAt))}</p>
-      ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ""}
-      <div class="links">${r.rock ? `<a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}${r.roster ? `<a class="go" href="${esc(r.roster)}" target="_blank" rel="noopener">Schedule Roster</a>` : ""}${reach(r)}</div>`;
-    if (!r.canHandle) h += `<p class="help">Requests about students are for Host Team staff.</p>`;
-    else {
-      h += `<div class="acts">${choice("Done", "Done")}${choice(CANT, CANT)}
-        ${c ? `<button class="btn link" data-req="${esc(r.id)}" data-to="Open">Clear</button>` : ""}</div>`;
-      if (c && c.to === CANT) h += `<label class="field why"><span>Why? The coach sees this.</span><input type="text" maxlength="200" data-reason="${esc(r.id)}" value="${esc(c.reason || "")}"></label>`;
-    }
-    h += `</div>`;
+  if (Q.view === "new" && S.me.role === "Staff") return viewNew();
+  const d = S.d, staff = S.me.role === "Staff", all = d.requests.filter(r => r.status === "Open");
+  let h = `${srHead("Open Requests")}<p class="help">Make each change in Rock and check it off. Checks save as you go.</p>`;
+  const list = queue(), r = current(list), me = S.me.name;
+  const opt = (v, label, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(label)}</option>`;
+  const n = over => queue(over).length;
+  let who = "";
+  if (d.assignees.includes(me)) who += opt("mine", "Mine (" + n({ who: "mine" }) + ")", Q.f.who === "mine");
+  d.assignees.filter(x => x !== me).forEach(x => { who += opt(x, x + " (" + n({ who: x }) + ")", Q.f.who === x); });
+  if (n({ who: "none" }) || Q.f.who === "none") who += opt("none", "Nobody (" + n({ who: "none" }) + ")", Q.f.who === "none");
+  who += opt("all", "Everyone (" + n({ who: "all" }) + ")", Q.f.who === "all");
+  const types = d.requestTypes.filter(t => all.some(x => (x.types || []).some(y => y.id === t.id)) || t.id === Q.f.type);
+  const svcs = [];
+  all.forEach(x => { if (x.serviceId && !svcs.some(v => v.id === x.serviceId)) svcs.push({ id: x.serviceId, label: x.service }); });
+  if (Q.f.svc && !svcs.some(v => v.id === Q.f.svc)) svcs.push({ id: Q.f.svc, label: (d.services.find(v => v.id === Q.f.svc) || {}).label || Q.f.svc });
+  h += `<div class="fbar">
+    <label class="field"><span>Assigned To</span><select data-qf="who">${who}</select></label>
+    <label class="field"><span>Type</span><select data-qf="type">${opt("", "All types", !Q.f.type)}${types.map(t => opt(t.id, t.name + " (" + n({ type: t.id }) + ")", Q.f.type === t.id)).join("")}</select></label>
+    <label class="field"><span>Service</span><select data-qf="svc">${opt("", "All services", !Q.f.svc)}${svcs.map(v => opt(v.id, v.label, Q.f.svc === v.id)).join("")}</select></label>
+    ${list.length > 1 ? `<div class="pg"><button class="btn icon" data-act="qprev" aria-label="Previous request"${Q.idx === 0 ? " disabled" : ""}>${ICON("chevron-left")}</button><span class="of" aria-live="polite">${Q.idx + 1} of ${list.length}</span><button class="btn icon" data-act="qnext" aria-label="Next request"${Q.idx >= list.length - 1 ? " disabled" : ""}>${ICON("chevron-right")}</button></div>` : ""}
+    ${staff ? `<button class="btn${list.length > 1 ? "" : " right"}" data-act="new">${ICON("plus")}New Request</button>` : ""}
+  </div>`;
+  if (!all.length) h += `<p class="empty">No open requests. Nice work.</p>`;
+  else if (!r) h += `<p class="empty">Nothing open matches these filters. ${esc(plural(all.length, "request is", "requests are"))} open in all. <button class="btn link" data-act="qall">Show Everyone’s</button></p>`;
+  else h += viewCard(r, list.length);
+  return h + viewHandled();
+}
+
+/** One request as a card: who and what, then each Rock step, then telling their leader. */
+function viewCard(r, count) {
+  const d = S.d, can = r.canHandle !== false, steps = r.steps || [], tell = r.notify || [];
+  const pills = (r.types && r.types.length ? r.types.map(typePill).join("") : kindPill(r.kind)) +
+    (r.student && can ? `<span class="pill">Student</span>` : "") +
+    (r.needs || []).map(x => `<span class="pill ${x.tone === "bad" ? "bad" : "wait"}">${x.tone === "bad" ? ICON("circle-exclamation") + " " : ""}${esc(x.text)}</span>`).join("");
+  const assign = can && d.assignees.length ? `<label class="field assign"><span>Assigned To</span><select data-assign="${esc(r.id)}">
+      ${r.assignedTo ? "" : `<option value="" selected>Nobody yet</option>`}${d.assignees.map(x => `<option${x === r.assignedTo ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : "";
+  let h = `<section class="rq" aria-label="${esc(r.name)}"><div class="rq-head"><div class="t"><div>
+      <h2>${esc(r.name)}</h2><p class="where">${esc(r.team)} · ${esc(r.service)}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
+      <div class="pills top">${pills}</div></div>${assign}</div>
+    <p class="asked">Asked by ${esc(r.askedBy)}, ${esc(stamp(r.askedAt))}</p>
+    ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ""}
+    <div class="links">${r.rock ? `<a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}${reach(r)}</div></div>`;
+  if (!can) return h + `<p class="help rq-err">Requests about students are for Host Team staff.</p></section>`;
+
+  const done = steps.filter(x => x.done), left = steps.filter(x => !x.done);
+  if (done.length) h += `<div class="done-row">${done.map(x => `<button class="undo-step" data-undostep="${esc(x.id)}" data-req="${esc(r.id)}" aria-label="${esc(x.check || x.title)}, done${x.by ? " by " + esc(x.by) : ""}. Take the check off"><span class="pill ok">${ICON("check")}${esc(x.check || x.title)}${x.by ? " · " + esc(x.by.split(" ")[0]) + (x.at ? ", " + esc(stamp(x.at).replace(/,.*/, "")) : "") : ""}</span></button>`).join("")}</div>`;
+  h += `<ol class="steps">`;
+  let k = 0;
+  left.forEach(x => {
+    k++;
+    h += `<li><span class="num" aria-hidden="true">${k}</span><div><h4>${esc(x.title)}</h4>${x.help ? `<p>${esc(x.help)}</p>` : ""}</div>
+      ${x.link ? `<a class="rk" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.linkLabel || "Open in Rock")} ${ICON("arrow-up-right-from-square")}</a>` : "<span></span>"}
+      <label class="check tick"><input type="checkbox" data-step="${esc(x.id)}" data-req="${esc(r.id)}">${esc(x.check || "Done")}</label></li>`;
   });
-  if (done.length) {
-    h += `<h3>Handled in the Last Two Weeks</h3><div class="grid-wrap flow"><table class="fixed">
-      <colgroup><col><col class="c-status"><col class="c-by"><col class="c-act"></colgroup>
-      <thead><tr><th scope="col">Request</th><th scope="col">Status</th><th scope="col">Handled By</th><th scope="col"><span class="sr">Change</span></th></tr></thead><tbody>`;
-    done.forEach(r => {
-      const c = S.req[r.id];
-      h += `<tr><td><span class="nm">${esc(r.name)}</span><span class="sub">${esc(what(r))}</span>${r.reason ? `<span class="sub">${esc(r.reason)}</span>` : ""}</td>
-        <td>${statusPill(c ? c.to : r.status)}</td><td>${esc(r.handledBy)}<span class="sub">${esc(stamp(r.handledAt))}</span></td>
-        <td>${r.canHandle && r.status !== "Cancelled" ? `<button class="btn small" data-req="${esc(r.id)}" data-to="${c ? r.status : "Open"}">${c ? "Cancel Reopen" : "Reopen"}</button>` : ""}</td></tr>`;
-    });
-    h += `</tbody></table></div>`;
+  if (tell.length) {
+    k++;
+    const msg = Q.msg[r.id] !== undefined ? Q.msg[r.id] : notice(r);
+    h += `<li><span class="num" aria-hidden="true">${k}</span><div><h4>Tell Them It’s Done</h4><p>Text or email each person, then check Told. Each message starts with “Hi” and their first name.</p></div><span></span>
+      <div class="msgbox"><label class="field"><span>Message</span><textarea data-msg="${esc(r.id)}" rows="4" maxlength="600">${esc(msg)}</textarea></label>
+        <button class="btn small" data-copymsg="${esc(r.id)}">${ICON("copy")}Copy Message</button></div>
+      <div class="who-to">${tell.map(t => {
+        const body = (t.name ? "Hi " + t.name.split(" ")[0] + "! " : "Hi! ") + msg;
+        const links = (t.phone ? `<a class="btn small" href="sms:${esc(telOf(t.phone))}?&body=${esc(encodeURIComponent(body))}">Text</a>` : "") +
+          (t.email ? `<a class="btn small" href="mailto:${esc(t.email)}?subject=${esc(encodeURIComponent("Host Team: " + r.name))}&body=${esc(encodeURIComponent(body))}">Email</a>` : "");
+        return `<div class="nm">${esc(t.name || t.label)}<span>${esc(t.name ? t.label : "Find them on the Leadership Board")}${t.done && t.by ? " · Told by " + esc(t.by.split(" ")[0]) + (t.at ? ", " + esc(stamp(t.at).replace(/,.*/, "")) : "") : ""}</span></div>
+          <div class="acts">${links}<label class="check"><input type="checkbox" data-step="${esc(t.id)}" data-req="${esc(r.id)}"${t.done ? " checked" : ""}>Told</label></div>`;
+      }).join("")}</div></li>`;
   }
-  return h;
+  h += `</ol>`;
+  if (Q.err) h += `<p class="rq-err">${esc(Q.err)}</p>`;
+  const todo = left.length + tell.filter(t => !t.done).length, off = S.saving ? " disabled" : "";
+  h += `<div class="rq-foot"><span class="left">${todo ? esc(plural(todo, "step", "steps")) + " left" : "Every step is done"}</span><div class="right">
+      ${count > 1 ? `<button class="btn" data-act="skip"${off}>Skip</button>` : ""}
+      <button class="btn" data-act="cant" aria-expanded="${!!(Q.cant && Q.cant.id === r.id)}"${off}>${CANT}</button>
+      <button class="btn main" data-act="done"${todo || S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Mark Done" + (count > 1 ? " and Next" : "")}</button></div></div>`;
+  if (Q.cant && Q.cant.id === r.id) {
+    h += `<div class="rq-why"><label class="field"><span>Why? ${r.notify && r.notify.some(t => t.id === "told-asker") ? "The coach sees this." : "It’s kept with the request."}</span>
+      <input type="text" maxlength="200" data-cantwhy="${esc(r.id)}" value="${esc(Q.cant.reason)}"></label>
+      <button class="btn" data-act="cant-cancel">Cancel</button><button class="btn" data-act="cant-save"${off}>Save ${CANT}</button></div>`;
+  }
+  return h + `</section>`;
+}
+
+/** The drafted notice, from the card's types: "Pat Gomez is moving from ... It’s all done in Rock. Thanks! Daniel" */
+function notice(r) {
+  const words = (r.types || []).map(t => DONE_WORDS[t.id] ? DONE_WORDS[t.id](r) : "").filter(Boolean);
+  const start = r.details && r.details.start ? " starting " + day(r.details.start) : "";
+  return `${r.name} ${words.length ? words.join(", and ") : "is all set"}${start}. It’s all done in Rock. Thanks! ${S.me.name.split(" ")[0]}`;
+}
+
+/** Handled in the last two weeks, newest first, with Reopen. */
+function viewHandled() {
+  const done = S.d.requests.filter(r => r.status !== "Open");
+  if (!done.length) return "";
+  let h = `<h3>Handled in the Last Two Weeks</h3><div class="grid-wrap flow"><table class="fixed">
+    <colgroup><col><col class="c-status"><col class="c-by"><col class="c-act"></colgroup>
+    <thead><tr><th scope="col">Request</th><th scope="col">Status</th><th scope="col">Handled By</th><th scope="col"><span class="sr">Change</span></th></tr></thead><tbody>`;
+  done.forEach(r => {
+    h += `<tr><td><span class="nm">${esc(r.name)}</span><span class="sub">${esc(what(r))}</span>${r.reason ? `<span class="sub">${esc(r.reason)}</span>` : ""}</td>
+      <td>${statusPill(r.status)}</td><td>${esc(r.handledBy)}<span class="sub">${esc(stamp(r.handledAt))}</span></td>
+      <td>${r.canHandle && r.status !== "Cancelled" ? `<button class="btn small" data-reopen="${esc(r.id)}"${S.saving ? " disabled" : ""}>Reopen</button>` : ""}</td></tr>`;
+  });
+  return h + `</tbody></table></div>`;
+}
+
+// ---------- New Request (staff) ----------
+
+function newRequest() { return { q: "", key: "", types: [], toService: "", toTeam: "", role: "", start: "", note: "", assign: "", picked: false, err: "", busy: false }; }
+const svcName = id => (S.d.services.find(v => v.id === id) || {}).label || id;
+const teamName = id => (S.d.teams.find(v => v.id === id) || {}).name || id;
+
+/** Who New Request gives the card to, until someone picks: the first type's default, else this staff member. */
+function nrAssign(nr) {
+  if (nr.picked) return nr.assign;
+  const d = S.d, t = nr.types.map(id => d.requestTypes.find(x => x.id === id)).find(x => x && x.defaultStaff);
+  return t ? t.defaultStaff : d.assignees.includes(S.me.name) ? S.me.name : d.assignees[0] || "";
+}
+
+function viewNew() {
+  const d = S.d, nr = Q.nr, who = d.people.find(p => p.key === nr.key), opt = (v, label, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(label)}</option>`;
+  let h = `<div class="newrq"><p class="back"><button class="btn link" data-act="nr-back">${ICON("chevron-left")}Back to Open Requests</button></p><h3>New Request</h3>`;
+  h += `<div class="sect">`;
+  if (!who) {
+    const q = nr.q.trim().toLowerCase(), hits = q.length < 2 ? [] : d.people.filter(p => p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || p.name.toLowerCase().startsWith(q)).slice(0, 8);
+    h += `<label class="field"><span>Who is it for?</span><input type="text" data-nr="q" value="${esc(nr.q)}" placeholder="Start typing a name" autocomplete="off" spellcheck="false"></label>`;
+    if (hits.length) h += `<div class="matches">${hits.map(p => `<button data-nrpick="${esc(p.key)}"><b>${esc(p.name)}</b><span>${esc(teamName(p.team))} · ${esc(svcName(p.service))}${p.student ? " · Student" : ""}</span></button>`).join("")}</div>`;
+    else if (q.length >= 2) h += `<p class="help">Nobody by that name has served on a team this year.</p>`;
+  } else {
+    h += `<b>Who it’s for</b><div class="chosen"><div><b>${esc(who.name)}</b><span>${esc(teamName(who.team))} · ${esc(svcName(who.service))}</span></div><button class="btn small" data-act="nr-change">Change</button></div>`;
+  }
+  h += `</div><div class="sect"><b id="nrTypes">What needs to change</b><fieldset class="typepick" aria-labelledby="nrTypes">`;
+  d.groups.forEach(g => {
+    const ts = d.requestTypes.filter(t => t.hub && t.group === g);
+    if (!ts.length) return;
+    h += `<div class="g">${esc(g)}</div>${ts.map(t => `<label class="check"><input type="checkbox" data-nrtype="${esc(t.id)}"${nr.types.includes(t.id) ? " checked" : ""}>${typePill(t)}</label>`).join("")}`;
+  });
+  h += `</fieldset></div>`;
+  const has = ids => ids.some(id => nr.types.includes(id)), cur = who ? who.service : "", curTeam = who ? who.team : "";
+  let more = "";
+  if (has(NEEDS_TO_SERVICE)) more += `<label class="field"><span>${nr.types.includes("change-service") ? "Moving to" : "At"}</span><select data-nr="toService">${nr.types.includes("change-service") ? opt("", "Pick a service", !nr.toService) : opt("", svcName(cur) + " (same service)", !nr.toService)}${d.services.filter(v => v.id !== cur).map(v => opt(v.id, v.label, nr.toService === v.id)).join("")}</select></label>`;
+  if (nr.types.includes("change-team")) more += `<label class="field"><span>New team</span><select data-nr="toTeam">${opt("", "Pick a team", !nr.toTeam)}${d.teams.filter(t => t.id !== curTeam).map(t => opt(t.id, t.name, nr.toTeam === t.id)).join("")}</select></label>`;
+  if (has(["onboard-leader", "onboard-coach"])) more += `<label class="field"><span>Leader role</span><input type="text" data-nr="role" maxlength="60" value="${esc(nr.role)}" placeholder="${esc(nr.types.includes("onboard-coach") ? "Host Team Coach" : (curTeam ? teamName(curTeam) : "Team") + " Leader")}"></label>`;
+  if (has(NEEDS_START)) more += `<label class="field"><span>Starting</span><input type="date" data-nr="start" value="${esc(nr.start)}"></label>`;
+  if (more) h += `<div class="sect row2">${more}</div>`;
+  h += `<div class="sect row2"><label class="field"><span>Assigned To</span><select data-nr="assign">${d.assignees.map(x => opt(x, x, nrAssign(nr) === x)).join("")}</select></label></div>`;
+  h += `<div class="sect"><label class="field"><span>Note for whoever does it (optional)</span><textarea data-nr="note" maxlength="300" rows="3">${esc(nr.note)}</textarea></label></div>`;
+  if (nr.types.length) {
+    const fill = t => t.replace(/\{team\}/g, curTeam ? teamName(curTeam) : "their team").replace(/\{toTeam\}/g, nr.toTeam ? teamName(nr.toTeam) : "the new team")
+      .replace(/\{service\}/g, cur ? svcName(cur) : "current").replace(/\{toService\}/g, nr.toService ? svcName(nr.toService) : "new")
+      .replace(/\{role\}/g, nr.role || (nr.types.includes("onboard-coach") ? "Host Team Coach" : (curTeam ? teamName(curTeam) : "Team") + " Leader")).replace(/\{\w+\}/g, "");
+    const seen = {}, titles = d.stepTitles.filter(x => x.types.some(t => nr.types.includes(t)) && !seen[x.title] && (seen[x.title] = 1)).map(x => fill(x.title));
+    h += `<div class="sect prev"><b>Steps</b><ol>${titles.map(t => `<li>${esc(t)}</li>`).join("")}<li>Tell Them It’s Done</li></ol></div>`;
+  }
+  const ready = !!who && nr.types.length > 0;
+  h += `<div class="go-row"><button class="btn main" data-act="nr-create"${ready && !nr.busy ? "" : " disabled"}>${nr.busy ? "Creating…" : "Create Request"}</button>${nr.err ? `<p role="alert">${esc(nr.err)}</p>` : !ready ? `<span class="help">Pick who it’s for and what needs to change.</span>` : ""}</div>`;
+  return h + `</div>`;
 }
 
 function dueText(r) { return r.days < 0 ? "Expired " + day(r.expires) + " (" + plural(-r.days, "day", "days") + " ago)" : r.days === 0 ? "Expires today" : "Expires " + day(r.expires) + " (in " + plural(r.days, "day", "days") + ")"; }
@@ -475,21 +729,78 @@ function viewAfter() {
 
 // ---------- saving ----------
 
+/** Done, Can't Do and Reopen save at once (v0.8.0), with one Undo in the save bar. next: the card to show after. */
+async function handle(r, to, reason, okText) {
+  if (S.saving) return;
+  S.saving = true; S.ok = null; S.undo = null; S.bad = null; Q.err = ""; render();
+  await Q.chain;   // a step still saving would answer after this and bring the card back
+  const out = await call("POST", null, { route: "desk", campus: CAMPUS, k: TOKEN, requests: [{ id: r.id, from: r.status, to, reason: reason || "" }], reminders: [], undo: false });
+  S.saving = false;
+  if (!out.ok) { S.bad = { text: out.message || "That didn’t save.", reload: out.code === "stale" }; render(); say(S.bad.text); return false; }
+  S.undo = { requests: [{ id: r.id, from: to, to: r.status, reason: r.reason || "" }], reminders: [] };
+  S.ok = okText;
+  took(out); render(); say(okText);
+  return true;
+}
+
+/** Ticks or unticks a step. It shows at once; the saves go one after another, and the last answer redraws the card. */
+function tick(id, sid, done) {
+  const r = S.d.requests.find(q => q.id === id), st = r && (r.steps || []).concat(r.notify || []).find(x => x.id === sid);
+  if (!st) return;
+  st.done = done; st.by = done ? S.me.name : ""; st.at = "";
+  S.ok = null; S.undo = null; S.bad = null; Q.err = "";
+  Q.ticking++; render();
+  say((done ? "Checked: " : "Unchecked: ") + (st.check || st.label || st.title) + ". Saving.");
+  Q.chain = Q.chain.then(async () => {
+    const out = await call("POST", null, { route: "card", campus: CAMPUS, k: TOKEN, step: { id, step: sid, done } });
+    Q.ticking--;
+    if (!out.ok) { Q.err = (out.message || "That check didn’t save.") + " The card shows what’s saved now."; say(Q.err); Q.ticking = 0; return load(true); }
+    if (!Q.ticking) { took(out); render(); say("Saved."); }
+  });
+}
+
+async function assign(id, to) {
+  const r = S.d.requests.find(q => q.id === id);
+  S.ok = null; S.undo = null; S.bad = null; Q.err = "";
+  const out = await call("POST", null, { route: "card", campus: CAMPUS, k: TOKEN, assign: { id, from: r.assignedTo || "", to } });
+  if (!out.ok) { S.bad = { text: out.message || "That didn’t save.", reload: out.code === "stale" }; render(); say(S.bad.text); return; }
+  S.ok = "Assigned " + r.name + " to " + to + ".";
+  took(out); render(); say(S.ok);
+}
+
+async function create() {
+  const nr = Q.nr, who = S.d.people.find(p => p.key === nr.key);
+  if (nr.types.includes("change-service") && !nr.toService) { nr.err = "Pick the service they’re moving to."; return render(); }
+  if (nr.types.includes("change-team") && !nr.toTeam) { nr.err = "Pick the team they’re moving to."; return render(); }
+  nr.busy = true; nr.err = ""; render();
+  const out = await call("POST", null, { route: "card", campus: CAMPUS, k: TOKEN, create: { key: nr.key, types: nr.types, toService: nr.toService,
+    toTeam: nr.toTeam, role: nr.role.trim(), start: nr.start, note: nr.note.trim(), assign: nrAssign(nr) } });
+  nr.busy = false;
+  if (!out.ok) { nr.err = out.message || "That didn’t save."; render(); say(nr.err); return; }
+  took(out);
+  // Show the new card, even if the filters would hide it.
+  Q.view = "queue"; Q.nr = null; Q.cur = out.created;
+  if (!queue().some(r => r.id === out.created)) { Q.f = { who: "all", type: "", svc: "" }; keepFilters(); }
+  S.ok = "Started a request for " + who.name + "."; S.undo = null; S.bad = null;
+  render(); say(S.ok); window.scrollTo(0, 0);
+}
+
+function keepFilters() { try { localStorage.setItem(FILTER_KEY, JSON.stringify(Q.f)); } catch (e) { /* only remembers the picks */ } }
+
 async function save(undo) {
   if (S.saving) return;
   const c = undo ? S.undo : changes();
   if (!c.requests.length && !c.reminders.length) return;
-  const blank = c.requests.find(x => x.to === CANT && !String(x.reason).trim());
-  if (blank && !undo) { S.bad = { text: "Say why each Can’t Do can’t be done. The coach sees it." }; S.ok = null; render(); say(S.bad.text); return; }
   S.saving = true; renderBar();
   const r = await call("POST", null, { route: "desk", campus: CAMPUS, k: TOKEN, requests: c.requests, reminders: c.reminders, undo: !!undo });
   S.saving = false;
   if (!r.ok) { S.bad = { text: r.message || "That didn’t save.", reload: r.code === "stale" }; S.ok = null; render(); say(S.bad.text); return; }
   S.bad = null;
-  if (undo) { S.undo = null; S.ok = "Undone."; }
+  // Undoing a card's Done or Can't Do brings that card back on screen.
+  if (undo) { if (c.requests.length) Q.cur = c.requests[0].id; S.undo = null; S.ok = "Undone."; }
   else {
-    S.req = {}; S.rem = {};
-    S.undo = { requests: c.requests.map(x => ({ id: x.id, from: x.to, to: x.from, reason: x.oldReason })), reminders: c.reminders.map(x => ({ pid: x.pid, from: x.to, to: x.from })) };
+    S.rem = {};
+    S.undo = { requests: [], reminders: c.reminders.map(x => ({ pid: x.pid, from: x.to, to: x.from })) };
     S.ok = "Saved " + plural(r.saved, "change", "changes") + ".";
   }
   took(r); render(); say(S.ok);
@@ -502,16 +813,27 @@ function changed() { S.ok = null; S.undo = null; S.bad = null; S.copy = null; re
 
 function showTab(t) { S.tab = t; S.copy = null; history.replaceState(null, "", "#" + t); render(); }
 
+/** Moves the queue to another card. */
+function goTo(i) { const list = queue(); if (!list[i]) return; Q.idx = i; Q.cur = list[i].id; Q.cant = null; Q.err = ""; render(); }
+
 document.addEventListener("click", async e => {
   const go = e.target.closest("a[data-go]");
   if (go) { e.preventDefault(); showTab(go.dataset.go); window.scrollTo(0, 0); return; }
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.tab) return showTab(b.dataset.tab);
-  if (b.dataset.req) {
-    const id = b.dataset.req, x = S.d.requests.find(q => q.id === id), to = b.dataset.to;
-    if (to === x.status) delete S.req[id]; else S.req[id] = { to, reason: (S.req[id] && S.req[id].reason) || "" };
-    return changed();
+  if (b.dataset.undostep) return tick(b.dataset.req, b.dataset.undostep, false);
+  if (b.dataset.reopen) {
+    const r = S.d.requests.find(q => q.id === b.dataset.reopen);
+    if (await handle(r, "Open", "", "Reopened " + r.name + ".")) { Q.cur = r.id; render(); window.scrollTo(0, 0); }
+    return;
+  }
+  if (b.dataset.nrpick) { Q.nr.key = b.dataset.nrpick; Q.nr.q = ""; Q.nr.err = ""; return render(); }
+  if (b.dataset.copymsg) {
+    const box = document.querySelector(`[data-msg="${CSS.escape(b.dataset.copymsg)}"]`);
+    try { await navigator.clipboard.writeText(box.value); say("Copied the message."); b.innerHTML = `${ICON("check")}Copied`; }
+    catch (x) { box.focus(); box.select(); say("Couldn’t copy. The message is selected; press Command C or Control C to copy it."); }
+    return;
   }
   if (b.dataset.copy) {
     const r = S.d.renewals.find(x => x.pid === b.dataset.copy), text = reminderText(r);
@@ -524,10 +846,32 @@ document.addEventListener("click", async e => {
     }
     return;
   }
-  const a = b.dataset.act;
+  const a = b.dataset.act, card = S.d && S.d.requests.find(q => q.id === Q.cur);
+  if (a === "qprev") return goTo(Q.idx - 1);
+  if (a === "qnext") return goTo(Q.idx + 1);
+  if (a === "qall") { Q.f = { who: "all", type: "", svc: "" }; keepFilters(); Q.idx = 0; Q.cur = ""; return render(); }
+  if (a === "skip" && card) {
+    Q.skip = Q.skip.filter(id => id !== card.id).concat(card.id);
+    const list = queue();
+    Q.cur = list[Math.min(Q.idx, list.length - 1)].id;
+    if (Q.cur === card.id) { Q.idx = 0; Q.cur = list[0].id; }
+    Q.cant = null; Q.err = ""; render(); say("Skipped " + card.name + " for now."); return;
+  }
+  if (a === "cant" && card) { Q.cant = Q.cant && Q.cant.id === card.id ? null : { id: card.id, reason: "" }; render(); const w = document.querySelector("[data-cantwhy]"); if (w) w.focus(); return; }
+  if (a === "cant-cancel") { Q.cant = null; return render(); }
+  if (a === "cant-save" && card) {
+    if (!Q.cant.reason.trim()) { Q.err = "Say why it can’t be done."; render(); say(Q.err); return; }
+    const reason = Q.cant.reason.trim();
+    return handle(card, CANT, reason, "Saved " + CANT + " for " + card.name + ".").then(ok => { if (ok) Q.cant = null; render(); });
+  }
+  if (a === "done" && card) return handle(card, "Done", "", "Marked " + card.name + " done.");
+  if (a === "new") { Q.view = "new"; Q.nr = newRequest(); S.ok = null; S.undo = null; render(); window.scrollTo(0, 0); const q = document.querySelector('[data-nr="q"]'); if (q) q.focus(); return; }
+  if (a === "nr-back") { Q.view = "queue"; Q.nr = null; return render(); }
+  if (a === "nr-change") { Q.nr.key = ""; render(); const q = document.querySelector('[data-nr="q"]'); if (q) q.focus(); return; }
+  if (a === "nr-create") return create();
   if (a === "save") return save(false);
   if (a === "undo") return save(true);
-  if (a === "discard") { S.req = {}; S.rem = {}; S.bad = null; render(); say("Changes discarded."); return; }
+  if (a === "discard") { S.rem = {}; S.bad = null; render(); say("Changes discarded."); return; }
   if (a === "reload") { S.bad = null; return load(true); }
   if (a === "retry") return load();
   if (a === "hidecopy") { S.copy = null; render(); }
@@ -539,6 +883,17 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.afterweek !== undefined) { AFTER.d = null; loadAfter(t.value); render(); return; }
+  if (t.dataset.qf) { Q.f[t.dataset.qf] = t.value; keepFilters(); Q.idx = 0; Q.cur = ""; Q.cant = null; Q.err = ""; return render(); }
+  if (t.dataset.assign) { if (t.value) assign(t.dataset.assign, t.value); return; }
+  if (t.dataset.step) return tick(t.dataset.req, t.dataset.step, t.checked);
+  if (t.dataset.nrtype) {
+    const nr = Q.nr, id = t.dataset.nrtype;
+    nr.types = t.checked ? nr.types.concat(id) : nr.types.filter(x => x !== id);
+    nr.err = ""; return render();
+  }
+  // Selects and the date redraw (the steps preview and the default assignee follow them); typed fields don't, below.
+  if (t.dataset.nr && t.tagName === "SELECT") { Q.nr[t.dataset.nr] = t.value; if (t.dataset.nr === "assign") Q.nr.picked = true; Q.nr.err = ""; return render(); }
+  if (t.dataset.nr === "start") { Q.nr.start = t.value; return; }
   if (t.dataset.rem) {
     const r = S.d.renewals.find(x => x.pid === t.dataset.rem), to = t.checked ? "Reminded" : "Not Yet";
     if (to === r.reminder) delete S.rem[r.pid]; else S.rem[r.pid] = to;
@@ -547,12 +902,16 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("input", e => {
   const t = e.target;
-  // Typing a reason answers the "Say why" message, so the bar goes back to counting changes.
-  if (t.dataset.reason && S.req[t.dataset.reason]) { S.req[t.dataset.reason].reason = t.value; if (S.bad && !S.bad.reload) S.bad = null; renderBar(); }
+  if (t.dataset.msg) { Q.msg[t.dataset.msg] = t.value; return; }
+  if (t.dataset.cantwhy && Q.cant) { Q.cant.reason = t.value; return; }
+  // The name search redraws the matches as you type; the role and note just keep what's typed.
+  if (t.dataset.nr === "q") { Q.nr.q = t.value; return render(); }
+  if (t.dataset.nr && t.dataset.nr !== "start" && t.tagName !== "SELECT") Q.nr[t.dataset.nr] = t.value;
 });
 window.addEventListener("beforeunload", e => { const c = changes(); if (c.requests.length || c.reminders.length) { e.preventDefault(); e.returnValue = ""; } });
 // Refresh every few minutes while the page is on screen, unless choices are waiting to be saved.
-const maybeRefresh = () => { const c = S.d && changes(); if (S.d && !S.saving && !c.requests.length && !c.reminders.length && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
+// Not while a step is saving or a New Request is half filled in.
+const maybeRefresh = () => { const c = S.d && changes(); if (S.d && !S.saving && !Q.ticking && Q.view !== "new" && !c.reminders.length && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
 setInterval(maybeRefresh, 30000);
 document.addEventListener("visibilitychange", maybeRefresh);
 
