@@ -60,6 +60,11 @@
 .rq-foot .right{margin-left:auto;display:flex;flex-wrap:wrap;gap:var(--s2)}
 .rq-why{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s2);padding:0 var(--s5) var(--s4);background:#fcfcfd;border-radius:0 0 var(--r-p) var(--r-p)}
 .rq-why .field{flex:1 1 320px}
+/* A New Volunteer whose form answer needs a service and team picked (part 6): the pickers stand in for the steps. */
+.place{padding:var(--s4) var(--s5);border-top:1px solid var(--line)}
+.place p{margin:0 0 var(--s3)}
+.place .row{align-items:flex-end}
+.place .field{flex:1 1 200px}
 .rq-err{margin:0;padding:0 var(--s5) var(--s3);color:var(--bad);font-weight:600}
 
 /* New Request */
@@ -136,10 +141,10 @@ tr.now td{font-weight:700}
   .flow tbody tr:hover td{background:none}   /* a tap leaves hover on; patchy gray cells look like a bug */
   .fbar .field{width:auto;flex:1 1 140px}
   .fbar .pg{margin-left:0}
-  .rq-head,.steps,.rq-foot,.rq-why,.done-row,.rq-err{padding-left:var(--s3);padding-right:var(--s3)}
+  .rq-head,.steps,.rq-foot,.rq-why,.done-row,.rq-err,.place{padding-left:var(--s3);padding-right:var(--s3)}
   .assign{width:100%}
   .steps>li{grid-template-columns:32px 1fr}
-  .steps>li>.rk{grid-column:2;justify-self:start}
+  .steps>li>.rk,.steps>li>.brd{grid-column:2;justify-self:start}
   .who-to{grid-template-columns:1fr}
   .who-to .acts{justify-content:flex-start}
   .rq-foot .right{margin-left:0}
@@ -180,7 +185,7 @@ tr.now td{font-weight:700}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.8.0";
+const PAGE_VERSION = "0.8.2";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const qs = new URLSearchParams(location.search);
@@ -214,7 +219,8 @@ const DONE_WORDS = {
   "step-down": r => `has stepped down as a leader on ${r.team}`,
   "usher-training": () => `has finished usher training`,
   "care-add": () => `is in span of care`,
-  "care-remove": () => `is out of span of care`
+  "care-remove": () => `is out of span of care`,
+  "new-volunteer": r => `finished orientation and starts on ${r.team} at ${r.service}`
 };
 const wkOf = r => r.weekend ? " for the weekend of " + weekendLabel(r.weekend) : "";
 // New Request's extra fields, by the types that need them.
@@ -445,6 +451,7 @@ function viewRequests() {
     ${list.length > 1 ? `<div class="pg"><button class="btn icon" data-act="qprev" aria-label="Previous request"${Q.idx === 0 ? " disabled" : ""}>${ICON("chevron-left")}</button><span class="of" aria-live="polite">${Q.idx + 1} of ${list.length}</span><button class="btn icon" data-act="qnext" aria-label="Next request"${Q.idx >= list.length - 1 ? " disabled" : ""}>${ICON("chevron-right")}</button></div>` : ""}
     ${staff ? `<button class="btn${list.length > 1 ? "" : " right"}" data-act="new">${ICON("plus")}New Request</button>` : ""}
   </div>`;
+  if (d.formNote) h += `<p class="rq-err">${esc(d.formNote)} New Volunteer cards show once it opens.</p>`;
   if (!all.length) h += `<p class="empty">No open requests. Nice work.</p>`;
   else if (!r) h += `<p class="empty">Nothing open matches these filters. ${esc(plural(all.length, "request is", "requests are"))} open in all. <button class="btn link" data-act="qall">Show Everyone’s</button></p>`;
   else h += viewCard(r, list.length);
@@ -460,31 +467,39 @@ function viewCard(r, count) {
   const assign = can && d.assignees.length ? `<label class="field assign"><span>Assigned To</span><select data-assign="${esc(r.id)}">
       ${r.assignedTo ? "" : `<option value="" selected>Nobody yet</option>`}${d.assignees.map(x => `<option${x === r.assignedTo ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : "";
   let h = `<section class="rq" aria-label="${esc(r.name)}"><div class="rq-head"><div class="t"><div>
-      <h2>${esc(r.name)}</h2><p class="where">${esc(r.team)} · ${esc(r.service)}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
+      <h2>${esc(r.name)}</h2><p class="where">${r.pick ? "Service and team not picked yet" : esc(r.team) + " · " + esc(r.service)}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
       <div class="pills top">${pills}</div></div>${assign}</div>
-    <p class="asked">Asked by ${esc(r.askedBy)}, ${esc(stamp(r.askedAt))}</p>
+    <p class="asked">${r.form ? "From the Ready to Serve form" + (r.onRoster ? ". They’re on the " + esc(r.team) + " roster already." : "") : "Asked by " + esc(r.askedBy) + ", " + esc(stamp(r.askedAt))}</p>
     ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ""}
     <div class="links">${r.rock ? `<a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}${reach(r)}</div></div>`;
   if (!can) return h + `<p class="help rq-err">Requests about students are for Host Team staff.</p></section>`;
 
+  if (r.pick) return h + viewPick(r) + `<div class="rq-foot"><span class="left"></span><div class="right">
+      ${count > 1 ? `<button class="btn" data-act="skip"${S.saving ? " disabled" : ""}>Skip</button>` : ""}
+      <button class="btn" data-act="cant" aria-expanded="${!!(Q.cant && Q.cant.id === r.id)}"${S.saving ? " disabled" : ""}>${CANT}</button></div></div>` + viewCant(r) + `</section>`;
   const done = steps.filter(x => x.done), left = steps.filter(x => !x.done);
   if (done.length) h += `<div class="done-row">${done.map(x => `<button class="undo-step" data-undostep="${esc(x.id)}" data-req="${esc(r.id)}" aria-label="${esc(x.check || x.title)}, done${x.by ? " by " + esc(x.by) : ""}. Take the check off"><span class="pill ok">${ICON("check")}${esc(x.check || x.title)}${x.by ? " · " + esc(x.by.split(" ")[0]) + (x.at ? ", " + esc(stamp(x.at).replace(/,.*/, "")) : "") : ""}</span></button>`).join("")}</div>`;
   h += `<ol class="steps">`;
   let k = 0;
   left.forEach(x => {
     k++;
-    h += `<li><span class="num" aria-hidden="true">${k}</span><div><h4>${esc(x.title)}</h4>${x.help ? `<p>${esc(x.help)}</p>` : ""}</div>
-      ${x.link ? `<a class="rk" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.linkLabel || "Open in Rock")} ${ICON("arrow-up-right-from-square")}</a>` : "<span></span>"}
+    // The Leadership Board step says what Update the Board changes (part 4); staff click it, or update by hand and check it.
+    const brd = x.board && x.board.can && d.canBoard ? `<button class="btn small brd" data-board="${esc(r.id)}"${S.saving ? " disabled" : ""}>${ICON("table-cells")}Update the Board</button>` : "";
+    h += `<li><span class="num" aria-hidden="true">${k}</span><div><h4>${esc(x.title)}</h4>${x.board ? `<p class="plan">${esc(x.board.text)}</p>` : x.help ? `<p>${esc(x.help)}</p>` : ""}</div>
+      ${x.link ? `<a class="rk" href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.linkLabel || "Open in Rock")} ${ICON("arrow-up-right-from-square")}</a>` : brd || "<span></span>"}
       <label class="check tick"><input type="checkbox" data-step="${esc(x.id)}" data-req="${esc(r.id)}">${esc(x.check || "Done")}</label></li>`;
   });
   if (tell.length) {
     k++;
     const msg = Q.msg[r.id] !== undefined ? Q.msg[r.id] : notice(r);
-    h += `<li><span class="num" aria-hidden="true">${k}</span><div><h4>Tell Them It’s Done</h4><p>Text or email each person, then check Told. Each message starts with “Hi” and their first name.</p></div><span></span>
+    const mail = tell.some(t => t.mail);
+    h += `<li><span class="num" aria-hidden="true">${k}</span><div><h4>Tell Them It’s Done</h4><p>${mail ? "Email their team leader, copying their coach, then check Told. The email starts with “Hi” and the leader’s first name." : "Text or email each person, then check Told. Each message starts with “Hi” and their first name."}</p></div><span></span>
       <div class="msgbox"><label class="field"><span>Message</span><textarea data-msg="${esc(r.id)}" rows="4" maxlength="600">${esc(msg)}</textarea></label>
         <button class="btn small" data-copymsg="${esc(r.id)}">${ICON("copy")}Copy Message</button></div>
       <div class="who-to">${tell.map(t => {
-        const body = (t.name ? "Hi " + t.name.split(" ")[0] + "! " : "Hi! ") + msg;
+        const firsts = t.mail && t.mail.to.length ? t.mail.to.map(x => x.name.split(" ")[0]).join(" and ") : t.name ? t.name.split(" ")[0] : "";
+        const body = (firsts ? "Hi " + firsts + "! " : "Hi! ") + msg;
+        if (t.mail) return mailRow(r, t, body);
         const links = (t.phone ? `<a class="btn small" href="sms:${esc(telOf(t.phone))}?&body=${esc(encodeURIComponent(body))}">Text</a>` : "") +
           (t.email ? `<a class="btn small" href="mailto:${esc(t.email)}?subject=${esc(encodeURIComponent("Host Team: " + r.name))}&body=${esc(encodeURIComponent(body))}">Email</a>` : "");
         return `<div class="nm">${esc(t.name || t.label)}<span>${esc(t.name ? t.label : "Find them on the Leadership Board")}${t.done && t.by ? " · Told by " + esc(t.by.split(" ")[0]) + (t.at ? ", " + esc(stamp(t.at).replace(/,.*/, "")) : "") : ""}</span></div>
@@ -498,16 +513,43 @@ function viewCard(r, count) {
       ${count > 1 ? `<button class="btn" data-act="skip"${off}>Skip</button>` : ""}
       <button class="btn" data-act="cant" aria-expanded="${!!(Q.cant && Q.cant.id === r.id)}"${off}>${CANT}</button>
       <button class="btn main" data-act="done"${todo || S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Mark Done" + (count > 1 ? " and Next" : "")}</button></div></div>`;
-  if (Q.cant && Q.cant.id === r.id) {
-    h += `<div class="rq-why"><label class="field"><span>Why? ${r.notify && r.notify.some(t => t.id === "told-asker") ? "The coach sees this." : "It’s kept with the request."}</span>
+  return h + viewCant(r) + `</section>`;
+}
+
+/** Can’t Do’s reason box, under the card’s buttons. */
+function viewCant(r) {
+  if (!Q.cant || Q.cant.id !== r.id) return "";
+  return `<div class="rq-why"><label class="field"><span>Why? ${r.notify && r.notify.some(t => t.id === "told-asker") ? "The coach sees this." : "It’s kept with the request."}</span>
       <input type="text" maxlength="200" data-cantwhy="${esc(r.id)}" value="${esc(Q.cant.reason)}"></label>
-      <button class="btn" data-act="cant-cancel">Cancel</button><button class="btn" data-act="cant-save"${off}>Save ${CANT}</button></div>`;
-  }
-  return h + `</section>`;
+      <button class="btn" data-act="cant-cancel">Cancel</button><button class="btn" data-act="cant-save"${S.saving ? " disabled" : ""}>Save ${CANT}</button></div>`;
+}
+
+/** A New Volunteer whose form answer didn’t name one service and team (part 6): pick them before the steps show. */
+function viewPick(r) {
+  const d = S.d, said = [r.pick.service, r.pick.team].filter(Boolean).map(x => "“" + esc(x) + "”").join(" and ");
+  const opt = (v, label, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(label)}</option>`;
+  return `<div class="place"><p>${said ? "The form says " + said + ". " : ""}Pick the service and team they’ll serve. If it isn’t Host Team, use ${CANT}.</p>
+    <div class="row"><label class="field"><span>Service</span><select data-pick="svc">${opt("", "Pick a service", !r.serviceId)}${d.services.map(v => opt(v.id, v.label, v.id === r.serviceId)).join("")}</select></label>
+    <label class="field"><span>Team</span><select data-pick="team">${opt("", "Pick a team", !r.teamId)}${d.teams.map(t => opt(t.id, t.name, t.id === r.teamId)).join("")}</select></label>
+    <button class="btn main" data-act="pick"${S.saving ? " disabled" : ""}>Save</button></div>${Q.err ? `<p class="rq-err">${esc(Q.err)}</p>` : ""}</div>`;
+}
+
+/** The New Volunteer notice: one email to the leader with the coach copied. Addresses come only in the staff artifact. */
+function mailRow(r, t, body) {
+  const to = t.mail.to.filter(x => x.email).map(x => x.email), cc = t.mail.cc.filter(x => x.email).map(x => x.email);
+  const q = (cc.length ? "cc=" + encodeURIComponent(cc.join(",")) + "&" : "") + "subject=" + encodeURIComponent("New Host Team volunteer: " + r.name) + "&body=" + encodeURIComponent(body);
+  const link = to.length ? `<a class="btn small" href="mailto:${esc(to.join(","))}?${esc(q)}">Email</a>` : "";
+  return `<div class="nm">${esc(t.name || t.label)}<span>${esc(t.name ? t.label : "Find them on the Leadership Board")}${t.done && t.by ? " · Told by " + esc(t.by.split(" ")[0]) + (t.at ? ", " + esc(stamp(t.at).replace(/,.*/, "")) : "") : ""}</span></div>
+    <div class="acts">${link}<label class="check"><input type="checkbox" data-step="${esc(t.id)}" data-req="${esc(r.id)}"${t.done ? " checked" : ""}>Told</label></div>`;
 }
 
 /** The drafted notice, from the card's types: "Pat Gomez is moving from ... It’s all done in Rock. Thanks! Daniel" */
 function notice(r) {
+  if ((r.types || []).some(t => t.id === "new-volunteer")) {
+    const start = r.details && r.details.start ? " on " + day(r.details.start) : "";
+    return `${r.name} ${DONE_WORDS["new-volunteer"](r)}${start}. They’re set up in Rock and in the BAND. Please reach out and welcome them. Thanks! ${S.me.name.split(" ")[0]}` +
+      (r.note ? "\n\nFrom orientation: " + r.note : "");
+  }
   const words = (r.types || []).map(t => DONE_WORDS[t.id] ? DONE_WORDS[t.id](r) : "").filter(Boolean);
   const start = r.details && r.details.start ? " starting " + day(r.details.start) : "";
   return `${r.name} ${words.length ? words.join(", and ") : "is all set"}${start}. It’s all done in Rock. Thanks! ${S.me.name.split(" ")[0]}`;
@@ -759,6 +801,29 @@ function tick(id, sid, done) {
   });
 }
 
+/** Update the Board: the script writes the Leadership Board and checks the step. No Undo: the Board is changed by hand after. */
+async function updateBoard(id) {
+  const r = S.d.requests.find(q => q.id === id);
+  S.saving = true; S.ok = null; S.undo = null; S.bad = null; Q.err = ""; render();
+  const out = await call("POST", null, { route: "card", campus: CAMPUS, k: TOKEN, board: { id } });
+  S.saving = false;
+  if (!out.ok) { Q.err = out.message || "The Board didn’t update."; render(); say(Q.err); return; }
+  S.ok = "Leadership Board updated for " + r.name + ". " + out.board;
+  took(out); Q.cur = id; render(); say(S.ok);
+}
+
+/** Saves a New Volunteer card’s service and team (part 6). */
+async function pickPlace(r) {
+  const svc = document.querySelector('[data-pick="svc"]').value, team = document.querySelector('[data-pick="team"]').value;
+  if (!svc || !team) { Q.err = "Pick their service and team."; render(); say(Q.err); return; }
+  S.saving = true; S.ok = null; S.undo = null; S.bad = null; Q.err = ""; render();
+  const out = await call("POST", null, { route: "card", campus: CAMPUS, k: TOKEN, place: { id: r.id, service: svc, team } });
+  S.saving = false;
+  if (!out.ok) { Q.err = out.message || "That didn’t save."; render(); say(Q.err); return; }
+  S.ok = r.name + " is set for " + ((S.d.teams.find(t => t.id === team) || {}).name || "") + " at " + ((S.d.services.find(v => v.id === svc) || {}).label || "") + ".";
+  took(out); Q.cur = r.id; render(); say(S.ok);
+}
+
 async function assign(id, to) {
   const r = S.d.requests.find(q => q.id === id);
   S.ok = null; S.undo = null; S.bad = null; Q.err = "";
@@ -823,6 +888,7 @@ document.addEventListener("click", async e => {
   if (!b) return;
   if (b.dataset.tab) return showTab(b.dataset.tab);
   if (b.dataset.undostep) return tick(b.dataset.req, b.dataset.undostep, false);
+  if (b.dataset.board) return updateBoard(b.dataset.board);
   if (b.dataset.reopen) {
     const r = S.d.requests.find(q => q.id === b.dataset.reopen);
     if (await handle(r, "Open", "", "Reopened " + r.name + ".")) { Q.cur = r.id; render(); window.scrollTo(0, 0); }
@@ -847,6 +913,7 @@ document.addEventListener("click", async e => {
     return;
   }
   const a = b.dataset.act, card = S.d && S.d.requests.find(q => q.id === Q.cur);
+  if (a === "pick" && card) return pickPlace(card);
   if (a === "qprev") return goTo(Q.idx - 1);
   if (a === "qnext") return goTo(Q.idx + 1);
   if (a === "qall") { Q.f = { who: "all", type: "", svc: "" }; keepFilters(); Q.idx = 0; Q.cur = ""; return render(); }
