@@ -51,6 +51,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   .rail a{width:54px;height:54px;border-radius:10px;font-size:22px}
   .page{margin-left:var(--railw)}
 }
+/* Inside the staff artifact the hub's own rail (artifact/index.html, 0.9.0) sits beside the page, so the page's is hidden. */
+.in-hub .rail{display:none}
+.in-hub .page{margin-left:0}
+.in-hub .savebar{left:0}
 
 /* Top bar */
 .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px var(--s4);background:#fff;border-bottom:1px solid var(--line);padding:var(--s3) var(--gut);padding-top:calc(var(--s3) + env(safe-area-inset-top,0px));min-height:72px}
@@ -142,6 +146,9 @@ label.check input{width:20px;height:20px;margin:0;accent-color:var(--dark)}
 .seg button:hover{background:var(--soft)}
 .seg button[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);color:#fff;font-weight:600}
 .seg button[aria-pressed="true"] .count{background:#fff;color:var(--ink)}
+/* A chip that opens another page (0.9.0): People's chips and the Coaches, Leaders and Staff list link to each other */
+.seg a{display:inline-flex;align-items:center;gap:var(--s2);min-height:var(--h);padding:6px var(--s4);border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--text);font-size:15px;text-decoration:none}
+.seg a:hover{background:var(--soft);text-decoration:none}
 
 /* Pills. Status pills use the status pairs; priority pills are neutral and differ by shape (rules section 4). */
 .pill{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:2px 10px;border-radius:999px;background:var(--line-2);color:var(--label);white-space:nowrap}

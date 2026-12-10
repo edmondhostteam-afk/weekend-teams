@@ -88,12 +88,12 @@ h3.minor small{font-weight:500;margin-left:var(--sp-2)}
    white and raised, dark text on both. Each half is a full 44px target and carries the count of the work it fixes
    (docs/mockups/spots-people-counts.html): "2 short" in red on Spots, "2 to place" on People. At large text sizes a
    count wraps under its word. */
-.seg{display:flex;padding:2px;margin:0 0 var(--sp-3);background:#e3e3e8;border-radius:var(--r-pill)}
-.seg button{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:6px;min-height:var(--tap);padding:2px var(--sp-3);border:0;border-radius:var(--r-pill);background:none;font:inherit;font-size:var(--fs-sm);font-weight:500;line-height:1.2;color:var(--text);cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;padding:2px;margin:0 0 var(--sp-3);background:#e3e3e8;border-radius:var(--r-pill)}
+.seg button{flex:1 1 0;min-width:min-content;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:6px;min-height:var(--tap);padding:2px var(--sp-3);border:0;border-radius:var(--r-pill);background:none;font:inherit;font-size:var(--fs-sm);font-weight:500;line-height:1.2;color:var(--text);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--card);font-weight:600;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.06)}
 .seg i{font-style:normal;font-weight:600;color:var(--muted)}
 .seg i.red{color:var(--red)}
-/* A link look inside a line of text (Try Again, back to Whole Team), still a full 44px tap. */
+/* A link look inside a line of text (Try Again), still a full 44px tap. */
 .lnk{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:var(--tap);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .red{color:var(--red)}
 /* White pill shortcuts under the summary, like Check In and My Schedule in the app */
@@ -116,10 +116,19 @@ button.stat:active{background:var(--press)}
 .teams>li+li,.people>li+li,.posl>li+li,.reqs>li+li,.opts>li+li,.links>li+li{border-top:1px solid var(--line)}
 /* Count lists keep each count whole ("1 declined"), so a line never breaks between the number and its word. */
 .nw{white-space:nowrap}
-/* Going somewhere else (Who Else Could Fill This?, Whole Team) is a row with an arrow, like every other list here;
+/* Going somewhere else (Who Else Could Fill This?, My Spot) is a row with an arrow, like every other list here;
    buttons are for doing something (0.6.6: two outline pills of different widths stacked at the bottom). */
 .links{margin:var(--sp-6) 0 0}
 .links .ic{flex:none;width:26px;display:flex;justify-content:center;color:var(--ink)}
+/* The You sheet's rows are links to other pages (0.9.0), inside the sheet, so no space above */
+.links.you{margin:0}
+a.row{text-decoration:none}
+.cplink{width:100%;margin-top:var(--sp-2);min-height:var(--tap);padding:0 var(--sp-3);border:1px solid var(--edge);border-radius:12px;font:inherit;font-size:15px}
+/* Staff in the hub (0.9.0): a trail back up instead of the round back button */
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-1);font-size:var(--fs-sm);color:var(--muted)}
+.trail a,.trail .lnk{color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:var(--tap);display:inline-flex;align-items:center}
+.trail [aria-current]{color:var(--ink);font-weight:600}
+.trail .sep{padding:0 2px}
 /* The team's assignment map (v0.6.8): a row near the top, closed until tapped; open, the picture fills the card.
    Pinch to zoom works as on any page. */
 .mapc{background:var(--card);border-radius:var(--r-card);overflow:hidden;margin:0 0 var(--sp-2)}
@@ -411,7 +420,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.8.3";
+const PAGE_VERSION = "0.9.0";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -425,13 +434,19 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 // Rock's status -> the word coaches see (Design_Rules 5). "Scheduled Absence" is Rock's word; an empty line is Unfilled.
 const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined": "Declined", "Scheduled Absence": "Away", "Open": "Unfilled", "Walk-up": "Walk-up" };
 
+const VIEWS = ["spots", "people", "whole"];
+// Staff inside the hub (the claude.ai staff artifact, 0.9.0): bridge.js sets WTArtifact. A trail back to Weekend takes
+// the place of the round back button, and the hub's Weekend page picks the service, so the service chips stay hidden.
+const IN_HUB = !!window.WTArtifact;
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
 const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
   gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null,
   // Assignment maps (v0.6.8): which team's map is open (closed on every visit), pictures by map ID, a failed load.
   mapOpen: "", mapPics: {}, mapErr: "",
-  // Spots | People (0.7.9): how the team page lists its work, remembered on this phone.
-  view: (() => { try { return localStorage.getItem("wt-view") === "people" ? "people" : "spots"; } catch (e) { return "spots"; } })() };
+  // Spots | People | Whole Team (0.7.9, Whole Team since 0.9.0): how the team page lists its work, remembered on this phone.
+  view: (() => { try { const v = localStorage.getItem("wt-view"); return VIEWS.includes(v) ? v : "spots"; } catch (e) { return "spots"; } })(),
+  // Whole Team's load (0.9.0): which team it's for, and whether it's loading or failed. The list itself is S.whole.
+  wholeLoad: null };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -503,7 +518,10 @@ const PATHS = {
   door: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
   down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
   grad: '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
-  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>'
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>',
+  // The You sheet (0.9.0): My Spot and Copy My Link.
+  pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
 };
 const ico = (name, size = 20, filled = false) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>`;
 const CHEV = `<span class="go">${ico("chev", 18)}</span>`;
@@ -686,13 +704,15 @@ function render() {
 
   // Staff can switch services; a coach or leader sees only their own.
   const nav = $("nav");
-  nav.hidden = !(me.role === "Staff" && d.services.length > 1 && !team);
+  nav.hidden = !(me.role === "Staff" && d.services.length > 1 && !team) || IN_HUB;
   if (!nav.hidden) nav.innerHTML = d.services.map(s => `<button class="chip" data-svc="${esc(s.id)}" aria-pressed="${s.id === S.svc}">${esc(svcShort(s))}</button>`).join("");
 
-  // The person's initials sit where the app shows your photo and open "Your link"; a round back button returns to All Teams.
+  // The person's initials sit where the app shows your photo and open the You sheet; a round back button returns to All
+  // Teams. Staff in the hub get a trail instead (Weekend › service › team) and no initials: the hub is theirs already.
   const av = $("avatar");
-  av.hidden = false; av.textContent = initials(me.name); av.setAttribute("aria-label", "Your link: " + me.name);
-  $("topL").innerHTML = team && me.role !== "Leader" ? `<button class="circle" data-act="back" aria-label="All Teams">${ico("back", 22)}</button>` : "";
+  av.hidden = IN_HUB && me.role === "Staff"; av.textContent = initials(me.name); av.setAttribute("aria-label", "You: " + me.name);
+  $("topL").innerHTML = IN_HUB && me.role === "Staff" ? trail(svc, team)
+    : team && me.role !== "Leader" ? `<button class="circle" data-act="back" aria-label="All Teams">${ico("back", 22)}</button>` : "";
   $("dot").hidden = false;
   if (!svc) { $("title").textContent = "Weekend Hub"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderBanner(); renderBar(); return; }
   if (team) {
@@ -707,6 +727,15 @@ function render() {
   renderBanner();
   renderBar();
   if (S.sheet) drawSheet();
+}
+
+/** Staff in the hub (0.9.0): Weekend › Sun 10:00 AM › Greeter. Each step but the last goes back up a level. */
+function trail(svc, team) {
+  const wk = "weekend.html?c=" + encodeURIComponent(CAMPUS) + "&k=" + encodeURIComponent(TOKEN) + (S.weekend ? "&w=" + encodeURIComponent(S.weekend) : "");
+  const bits = [`<a href="${esc(wk)}">Weekend</a>`];
+  if (svc) bits.push(team ? `<button class="lnk" data-act="back">${esc(svcShort(svc))}</button>` : `<span aria-current="page">${esc(svcShort(svc))}</span>`);
+  if (svc && team) bits.push(`<span aria-current="page">${esc(team.name)}</span>`);
+  return `<nav class="trail" aria-label="You are here">${bits.join(`<span class="sep" aria-hidden="true">›</span>`)}</nav>`;
 }
 
 /** Stale or offline notice at the top. Hidden while fresh, so "Last updated" only shows when it matters. */
@@ -794,26 +823,21 @@ function teamView(svc, t) {
   //    Else Could Fill This? waits at the bottom, after the people already scheduled, so the coach looks at those
   //    first (Daniel, Dec 4, 2026). Until 0.7.9 a summary line ("2 to place · 2 Must Fill short") sat here; under the
   //    switch half of it always described the other side (Daniel, Dec 6), so each count moved onto its half.
-  const people = canPlace && S.view === "people";
-  if (canPlace) {
-    const n = segCounts(svc, t);
-    h += `<div class="seg" role="group" aria-label="Show">${[["spots", "Spots", n.spots, true], ["people", "People", n.people, false]].map(([v, label, cnt, red]) =>
-      `<button data-view="${v}" aria-pressed="${S.view === v}">${label}${cnt ? `<span class="sr">,</span> <i${red ? ` class="red"` : ""}>${esc(cnt)}</i>` : ""}</button>`).join("")}</div>`;
-  }
-  const open = t.requests.filter(r => r.status === "Open").length;
-  let pills = "";
-  if (open) pills += `<button class="scb wait" data-act="reqs">${ico("clock", 18)}${esc(open + " waiting on staff")}</button>`;
-  else if (t.requests.length) pills += `<button class="scb" data-act="reqs">${esc(plural(t.requests.length, "Request", "Requests"))} Handled</button>`;
-  if (pills) h += `<div class="sc">${pills}</div>`;
+  //    Whole Team (0.9.0) is the third half: everyone on the team, with the requests to staff, which used to be a pill
+  //    on Spots, and the list that used to be a link at the very bottom. Who Else Could Fill This? opens from an open
+  //    spot or the Unfilled row only (it was also a link at the bottom).
+  const view = S.view === "whole" ? "whole" : canPlace ? S.view : "people", people = canPlace && view === "people";
+  const n = canPlace ? segCounts(svc, t) : {}, open = t.requests.filter(r => r.status === "Open").length;
+  const halves = (canPlace ? [["spots", "Spots", n.spots, true], ["people", "People", n.people, false]] : [["people", "This Weekend", "", false]])
+    .concat([["whole", "Whole Team", open ? plural(open, "ask", "asks") : "", false]]);
+  h += `<div class="seg" role="group" aria-label="Show">${halves.map(([v, label, cnt, red]) =>
+    `<button data-view="${v}" aria-pressed="${view === v}">${label}${cnt ? `<span class="sr">,</span> <i${red ? ` class="red"` : ""}>${esc(cnt)}</i>` : ""}</button>`).join("")}</div>`;
+  if (view === "whole") return h + wholeView(svc, t);
   // The team's map, closed until someone wants it (Daniel, Dec 5, 2026: the usher sections map).
   if (t.map) h += mapCard(t);
   // 2. Spots, unless People is picked.
   if (canPlace && !people) h += spotsView(svc, t);
-  // Whole Team (everyone ever scheduled here) sits beside it, as rows that go somewhere.
-  const go = (act, icon, label, sub) => `<li><button class="row" data-act="${act}"><span class="ic">${ico(icon, 22)}</span><span class="tx"><span class="nm">${label}</span><span class="at none">${sub}</span></span>${CHEV}</button></li>`;
-  const fill = `<ul class="links">${S.d.weekend ? go("fill", "userplus", "Who Else Could Fill This?", "Team members not serving this service") : ""}`
-    + go("whole", "users", "Whole Team", "Usual spots and who serves together") + `</ul>`;
-  if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>` + fill;
+  if (!t.people.length) return h + `<p class="lead" style="margin-top:14px">Nobody is scheduled on ${esc(t.name)} at this service this weekend.</p>`;
   // 3. People: Confirmed (with their spot), No Response, then the rest grouped smaller at the end. In People view
   //    (0.7.9) the Confirmed are split by whether they have a spot, and the ones who don't come first.
   if (people) h += peopleView(svc, t);
@@ -832,8 +856,31 @@ function teamView(svc, t) {
     const title = words.length > 1 ? words.slice(0, -1).join(", ") + " and " + words[words.length - 1] : words[0];
     h += `<h3 class="minor">${esc(title)}<small>${rest.length}</small></h3><ul class="people small">${rest.map(p => outRow(svc, t, p)).join("")}</ul>`;
   }
-  // 4. Who Else Could Fill This?, last.
-  return h + fill;
+  return h;
+}
+
+/** Whole Team (0.9.0, was a sheet behind a link at the bottom): this weekend's requests to staff first, then everyone
+ *  ever scheduled here. A name opens their sheet (usual spot, serves with, Ask Staff). */
+function wholeView(svc, t) {
+  let h = "";
+  if (t.requests.length) {
+    const open = t.requests.filter(r => r.status === "Open").length;
+    h += `<h2>Requests to Staff</h2>`;
+    h += `<div class="sc">${open ? `<button class="scb wait" data-act="reqs">${ico("clock", 18)}${esc(open + " waiting on staff")}</button>`
+      : `<button class="scb" data-act="reqs">${esc(plural(t.requests.length, "Request", "Requests"))} Handled</button>`}</div>`;
+  }
+  const w = wholeHere(svc, t), key = svc.id + "|" + t.id, L = S.wholeLoad && S.wholeLoad.key === key ? S.wholeLoad : null;
+  if (!w && !L) setTimeout(() => loadWholeView(svc, t), 0);
+  h += `<h2>Everyone on ${esc(t.name)}${w ? `<small>${w.people.length}</small>` : ""}</h2>`;
+  if (L && L.err) return h + `<p class="why">${esc(L.err)} <button class="lnk" data-act="whole-retry">Try Again</button></p>`;
+  if (!w) return h + `<div class="center" style="padding:20px"><div class="spin"></div>Loading…</div>`;
+  if (!w.people.length) return h + `<p class="why">Nobody has been scheduled here yet.</p>`;
+  h += `<p class="why" style="margin:0 0 var(--sp-2)">Everyone ever scheduled here, not just this weekend. Tap a name to set their usual spot or who they serve with, or to ask staff for a change in Rock.</p>`;
+  return h + `<ul class="people">` + w.people.map(m => {
+    const partner = m.partner && memberOf(m.partner);
+    const sub = [m.leader ? "Leader" : "", m.student ? "Student" : "", m.usual ? "Usually " + posName(m.usual) : "", partner ? "Serves with " + partner.name : "", "Scheduled " + plural(m.times, "weekend", "weekends")].filter(Boolean).join(" · ");
+    return `<li><button class="row" data-member="${esc(m.ref)}"><span class="tx"><span class="nm">${esc(m.name)}</span><span class="at none">${esc(sub)}</span>${leavePill(m)}</span>${CHEV}</button></li>`;
+  }).join("") + `</ul>`;
 }
 
 /**
@@ -1145,30 +1192,14 @@ const askKind = (w, m, k) => askKinds(w, m).find(x => x.k === k);
 function nextSat(today) { const d = ymd(today), dow = d.getUTCDay(); d.setUTCDate(d.getUTCDate() + (dow === 6 ? 7 : 6 - dow)); return d.toISOString().slice(0, 10); }
 const dayWords = v => { const d = ymd(v); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()] + ", " + MONTHS[d.getUTCMonth()] + " " + d.getUTCDate(); };
 
-async function loadWhole(sh) {
-  const here = sheetTeam();
-  const r = await call({ route: "team", campus: CAMPUS, k: TOKEN, service: here.svc.id, team: here.t.id });
-  if (S.sheet !== sh) return;
-  sh.loading = false;
-  if (!r.ok) sh.err = r.code === "network" ? "Couldn’t load the team. Check your signal and try again." : r.message || "The team couldn’t be loaded.";
+async function loadWholeView(svc, t) {
+  const key = svc.id + "|" + t.id;
+  S.wholeLoad = { key, err: "" };
+  const r = await call({ route: "team", campus: CAMPUS, k: TOKEN, service: svc.id, team: t.id });
+  if (!S.wholeLoad || S.wholeLoad.key !== key) return;
+  if (!r.ok) S.wholeLoad.err = r.code === "network" ? "Couldn’t load the team. Check your signal and try again." : r.message || "The team couldn’t be loaded.";
   else S.whole = r;
-  drawSheet();
-}
-
-function wholeSheet(svc, t) {
-  const sh = S.sheet, w = wholeHere(svc, t);
-  // The title already names the team and service, so this line doesn't.
-  let h = `<p class="why">Everyone ever scheduled here, not just this weekend. Tap a name to set their usual spot or who they serve with, or to ask staff for a change in Rock.</p>`;
-  if (sh.err) return h + `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
-  if (sh.loading || !w) return h + `<div class="center" style="padding:20px"><div class="spin"></div>Loading…</div>`;
-  // Nobody to tap: the empty line replaces the intro rather than following a "Tap a name" with no names.
-  if (!w.people.length) return `<p class="why">Nobody has been scheduled here yet.</p>`;
-  h += `<ul class="opts">` + w.people.map(m => {
-    const partner = m.partner && memberOf(m.partner);
-    const sub = [m.leader ? "Leader" : "", m.student ? "Student" : "", m.usual ? "Usually " + posName(m.usual) : "", partner ? "Serves with " + partner.name : "", "Scheduled " + plural(m.times, "weekend", "weekends")].filter(Boolean).join(" · ");
-    return `<li><button class="opt" data-member="${esc(m.ref)}"><span class="tx"><b>${esc(m.name)}</b><span>${esc(sub)}</span>${leavePill(m)}</span>${CHEV}</button></li>`;
-  }).join("") + `</ul>`;
-  return h;
+  if (S.d) render();
 }
 
 function memberSheet(svc, t, sh) {
@@ -1191,7 +1222,7 @@ function memberSheet(svc, t, sh) {
     if (x) return askForm(w, m, t, svc, x, sh);
     sh.askKind = "";
   }
-  let body = `<button class="lnk back" data-act="whole">${ico("back", 18)}Whole Team</button>`;
+  let body = "";
   if (sh.msg) body += `<div class="st">${esc(sh.msg)}</div>`;
   if (sh.sending) body += `<div class="st wait">Saving…</div>`;
   // Usual Spot is a checkmark list with the same dots as the Spots list (0.6.6: it was a pile of wrapping buttons).
@@ -1665,12 +1696,19 @@ function drawSheet() {
   const here = sheetTeam();
   let head = "", body = "", foot = "", top = "";
   if (sh.info === "me") {
+    // You (0.9.0, was Your Link): your own spot, the maps and your link in one place. My Spot and the maps are the
+    // pages every volunteer has; My Spot asks who you are, as it does for anyone without their own My Spot link.
     const me = S.d.me, svc = S.d.services.find(s => s.id === me.service);
-    head = `<h3 id="sheetTitle">Your Link</h3>`;
-    body = `<ul class="facts"><li><span>Name</span><b>${esc(me.name)}</b></li><li><span>Role</span><b>${esc(me.role)}</b></li>`
-      + (svc && me.role !== "Staff" ? `<li><span>Service</span><b>${esc(svcLong(svc))}</b></li>` : "")
-      + (me.role === "Leader" && here ? `<li><span>Team</span><b>${esc(here.t.name)}</b></li>` : "") + `</ul>`
-      + `<p class="why" style="margin-top:12px">Tip: add this page to your Home Screen to find it fast. This link is just for you.</p>`;
+    const role = [me.role === "Leader" && here ? here.t.name + " Leader" : me.role, svc && me.role !== "Staff" ? svcLong(svc) : ""].filter(Boolean).join(" · ");
+    const my = S.d.myLink || "", maps = my.replace("/my.html", "/maps.html"), link = location.href.split("#")[0], cp = sh.myCopy;
+    const go = (href, icon, label, sub) => `<li><a class="row" href="${esc(href)}" target="_blank" rel="noopener"><span class="ic">${ico(icon, 22)}</span><span class="tx"><span class="nm">${label}</span><span class="at none">${sub}</span></span>${CHEV}</a></li>`;
+    head = `<h3 id="sheetTitle">${esc(me.name)}</h3><p>${esc(role)}</p>`;
+    body = `<ul class="links you">` + (my ? go(my, "pin", "My Spot", "Your spot, status, leaders and map") + go(maps, "map", "Assignment Maps", "Where each spot is, team by team") : "") + `</ul>`;
+    if (!IN_HUB) {
+      body += `<div class="frow" style="margin-top:var(--sp-4)"><button class="btn" data-act="mycopy" data-link="${esc(link)}">${ico("copy", 18)}${cp === "ok" ? "Copied" : "Copy My Link"}</button></div>`;
+      if (cp === "show") body += `<input class="cplink" type="text" readonly value="${esc(link)}" aria-label="Your link" onfocus="this.select()">`;
+      body += `<p class="why" style="margin-top:12px">Keep this link private. It’s your key to these pages. Add it to your Home Screen to find it fast.</p>`;
+    }
   } else if (sh.info === "renewal") {
     head = `<h3 id="sheetTitle">Renewal Due</h3>`;
     body = `<p class="card">${RENEWAL}</p>`;
@@ -1690,9 +1728,6 @@ function drawSheet() {
       head = `<h3 id="sheetTitle">${esc({ Add: "Add", Move: "Move", Remove: "Remove" }[sh.ask.kind] + " " + sh.ask.name)}</h3><p>Ask staff</p>`;
       body = askSheet();
       foot = `<div class="frow"><button class="btn main" data-act="send"${sh.sending ? " disabled" : ""}>${sh.sending ? "Sending…" : "Send to Staff"}</button></div>`;
-    } else if (sh.whole) {
-      head = `<h3 id="sheetTitle">Whole Team</h3><p>${esc(t.name + " · " + svcLong(svc))}</p>`;
-      body = wholeSheet(svc, t);
     } else if (sh.member) {
       ({ head, body, foot } = memberSheet(svc, t, sh));
       if (head === null) return closeSheet();
@@ -1966,9 +2001,14 @@ function spotSheet(svc, t, sh) {
   if (nx && (full || mustShort)) main = `<button class="btn main" data-pos="${esc(nx.id)}">Next: ${esc(nx.name)} (${inPos(svc, t, nx.id).length} of ${nx.min})</button>`;
   else if (!full && x.priority === "Must Fill" && !free) main = `<button class="btn main" data-act="fill" data-for="${esc(x.id)}">Who Else Could Fill This?</button>`;
   if (!full && x.priority === "Must Fill" && !free) body += `<p class="why">Nobody is left to place here.</p>`;
-  // At the service (0.7.4): someone who isn't on this list showed up to serve here.
-  if (svc.checkin) body += `<ul class="links" style="margin-top:var(--sp-4)"><li><button class="row" data-act="walkup"><span class="ic">${ico("userplus", 22)}</span>`
-    + `<span class="tx"><span class="nm">Someone Else Is Here</span><span class="at none">Mark someone here who isn’t on the schedule</span></span>${CHEV}</button></li></ul>`;
+  // A spot still short offers Who Else Could Fill This? as a row, unless it's already the main button (0.9.0: it was
+  // also two links at the bottom of the team page). At the service (0.7.4): someone not on this list showed up here.
+  const rows = [];
+  if (!full && !main.includes('data-act="fill"')) rows.push(`<li><button class="row" data-act="fill" data-for="${esc(x.id)}"><span class="ic">${ico("users", 22)}</span>`
+    + `<span class="tx"><span class="nm">Who Else Could Fill This?</span><span class="at none">Team members not serving this service</span></span>${CHEV}</button></li>`);
+  if (svc.checkin) rows.push(`<li><button class="row" data-act="walkup"><span class="ic">${ico("userplus", 22)}</span>`
+    + `<span class="tx"><span class="nm">Someone Else Is Here</span><span class="at none">Mark someone here who isn’t on the schedule</span></span>${CHEV}</button></li>`);
+  if (rows.length) body += `<ul class="links" style="margin-top:var(--sp-4)">${rows.join("")}</ul>`;
   const top = sheetStatus(svc, t) + (main ? `<div class="frow">${main}</div>` : "");
   return { head, body, top };
 }
@@ -1988,7 +2028,9 @@ function sheetStatus(svc, t) {
 // Opening a sheet redraws the page too, so an Undo line cleared by this tap goes from the rows behind it.
 /** Spots | People (0.7.9): remembered on this phone for every team. */
 function setView(v) {
-  S.view = v === "people" ? "people" : "spots";
+  S.view = VIEWS.includes(v) ? v : "spots";
+  // Whole Team loads fresh each time it's picked, so a usual spot set on another phone shows.
+  if (S.view === "whole") S.wholeLoad = null;
   try { localStorage.setItem("wt-view", S.view); } catch (e) { /* no storage: it lasts until the page closes */ }
   render();
 }
@@ -2032,16 +2074,11 @@ document.addEventListener("click", e => {
     return;
   }
   if (b.dataset.view && here) {
-    if (b.dataset.view !== S.view) { setView(b.dataset.view); say(b.dataset.view === "people" ? "Showing people" : "Showing spots"); }
+    if (b.dataset.view !== S.view) { setView(b.dataset.view); say({ people: "Showing people", whole: "Showing the whole team" }[b.dataset.view] || "Showing spots"); }
     return;
   }
-  if (a === "whole" && here) {
-    // From a member: back to the list as it is. From the page: load it fresh.
-    if (sh && sh.member && wholeHere(here.svc, here.t)) return openSheet({ whole: true });
-    const s = { whole: true, loading: true };
-    openSheet(s); loadWhole(s); return;
-  }
-  if (b.dataset.member !== undefined && sh && sh.whole) return openSheet({ member: b.dataset.member });
+  if (a === "whole-retry" && here) { S.wholeLoad = null; render(); return; }
+  if (b.dataset.member !== undefined && here && !sh) return openSheet({ member: b.dataset.member });
   if (b.dataset.musual !== undefined && sh && sh.member) {
     const m = memberOf(sh.member), to = b.dataset.musual;
     if (!m || (m.usual || "") === to) return;

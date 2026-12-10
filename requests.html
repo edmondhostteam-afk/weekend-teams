@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f8f8fa">
 <meta name="referrer" content="no-referrer">
-<title>Rock Requests · Host Team</title>
+<title>To Do · Host Team</title>
 <!-- The shared staff look (tokens, rail, tabs, panels, buttons, pills, tables, save bar) lives in staff.css so Settings
      and this page can't drift apart. Only rules this page alone needs sit below. -->
 <link rel="stylesheet" href="staff.css">
@@ -18,10 +18,35 @@
 /* The queue (v0.8.0, Daniel's option B): filters, then one card at a time. From the Christmas Workbench: numbered steps
    with a button to the exact Rock page, a check that saves as you go, finished steps as green pills, and a last step
    to tell their leader. Layout from docs/mockups/request-cards.html. */
-.fbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3);margin:0 0 var(--s3)}
-.fbar .field{width:190px}
-.fbar .pg{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
-.fbar .of{font-weight:700;color:var(--ink);min-width:64px;text-align:center}
+/* To Do (0.9.0): filter chips and Assigned To, then the list on the left and the one picked on the right
+   (docs/mockups/navigation.html). On a phone the list and the card take turns, with a way back to the list. */
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin:0 0 var(--s4)}
+.fbar .seg{margin:0}
+.fbar .right{margin-left:auto}
+.fbar .who{display:flex;align-items:center;gap:var(--s2);margin-left:auto;background:none;border:0;padding:0;min-height:0}
+.fbar .who span{font-size:var(--fs-s);font-weight:600;color:var(--label);white-space:nowrap}
+.fbar .who select{width:auto;min-width:200px}
+.split{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:var(--s4);align-items:start}
+.qlist{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:var(--r-p);overflow:hidden}
+.qlist li+li{border-top:1px solid var(--line-2)}
+.qlist button{display:block;width:100%;min-height:var(--h);padding:var(--s3) var(--s4);border:0;border-left:4px solid transparent;background:#fff;font:inherit;text-align:left;cursor:pointer;color:var(--text)}
+.qlist button:hover{background:#fafafc}
+.qlist button[aria-current="true"]{background:var(--soft);border-left-color:var(--dark)}
+.qlist .nm{display:block;font-weight:700;color:var(--ink)}
+.qlist .ln{display:block;font-size:var(--fs-s);color:var(--muted);margin-top:2px}
+.qlist .tg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.qlist .grp{padding:var(--s2) var(--s4);background:var(--soft);font-size:var(--fs-s);font-weight:700;color:var(--label)}
+.detail .rq{margin:0}
+.back-list{display:none}
+.chk-text textarea{min-height:120px}
+.chk-text .btn{margin-top:var(--s2)}
+@media (max-width:860px){
+  .split{grid-template-columns:1fr}
+  .split.focus .listbox{display:none}
+  .split:not(.focus) .detail{display:none}
+  .back-list{display:inline-flex;margin:0 0 var(--s2)}
+  .fbar .who{margin-left:0}
+}
 .rq{background:#fff;border:1px solid var(--line);border-radius:var(--r-p);margin:0 0 var(--s3)}
 .rq-head{padding:var(--s4) var(--s5) var(--s3);border-bottom:1px solid var(--line)}
 .rq-head .t{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s3) var(--s4)}
@@ -155,44 +180,45 @@ tr.now td{font-weight:700}
 <body>
 <aside class="rail" aria-label="Weekend Hub pages">
   <span class="mark" aria-hidden="true">WH</span>
-  <a id="railSettings" href="settings.html" title="Settings" hidden><i class="fa-solid fa-gear" aria-hidden="true"></i><span class="sr">Settings</span></a>
   <a id="railTeams" href="teams.html" title="Team Pages" hidden><i class="fa-solid fa-people-group" aria-hidden="true"></i><span class="sr">Team Pages</span></a>
-  <a href="#" aria-current="page" title="Rock Requests"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span class="sr">Rock Requests</span></a>
+  <a href="#" aria-current="page" title="To Do"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span class="sr">To Do</span></a>
 </aside>
 <div class="page">
 <header class="topbar">
-  <div class="tt"><h1>Rock Requests</h1>
-    <ol class="breadcrumb"><li id="kicker">Host Team</li><li>Rock Requests</li></ol></div>
+  <div class="tt"><h1>To Do</h1>
+    <ol class="breadcrumb"><li id="kicker">Host Team</li><li>To Do</li></ol></div>
   <div class="me"><span class="campus"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span id="campus">EDM</span></span><span class="who" id="who"></span></div>
 </header>
-<nav id="nav" aria-label="Rock Requests sections" hidden></nav>
-<main id="main"><div class="center"><div class="spin"></div>Loading requests…</div></main>
+<main id="main"><div class="center"><div class="spin"></div>Loading your to do list…</div></main>
 <footer class="foot">Whoever Finds God Finds Life!</footer>
 </div>
 <div class="savebar" id="savebar" hidden></div>
 <div class="sr" aria-live="polite" id="live"></div>
 <script>
 "use strict";
-// Rock Requests (part 5), for staff and admin volunteer links. Coaches and leaders ask on their team page for someone
+// To Do (Rock Requests until 0.9.0; part 5), for staff and admin volunteer links. 0.9.0 (Daniel: "rethink the page
+// hierarchy", docs/mockups/navigation.html): every Rock change waiting on staff in one list, requests, New Volunteers and
+// background check reminders, with the one picked shown beside it instead of paging "1 of 6". This Weekend moved to the
+// Weekend page's services and After the Weekend to its past weekends; a reminder's Reminded check saves at once now.
+// Coaches and leaders ask on their team page for someone
 // to be added, moved or removed in Rock, and staff start bigger ones here (v0.8.0: change service or team, off the
-// team, leaders, usher training, span of care). Open Requests is one card at a time (Daniel's option B, Dec 8): each
-// card walks through the Rock changes step by step, ends by telling their leader, and is assigned to a staff member.
-// A step's check saves when it's ticked (the Workbench rule for steps); Mark Done and Can't Do save at once with one
-// Undo in the save bar. Background check Reminded checkoffs still wait for Save. Admin links see a student only as
+// team, leaders, usher training, span of care). Each card (Daniel's option B, Dec 8) walks through the Rock changes
+// step by step, ends by telling their leader, and is assigned to a staff member. A step's check saves when it's ticked
+// (the Workbench rule for steps); Mark Done, Can't Do and Mark Reminded save at once with one Undo. Admin links see a student only as
 // "A student" and leave those requests to staff; the script checks that too.
 // No alert(), confirm() or prompt(): the page also runs inside a claude.ai artifact frame, which refuses them.
 
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.8.3";
+const PAGE_VERSION = "0.9.0";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const TOKEN = qs.get("k") || "";
-// The page is already called Rock Requests (title and breadcrumb), so the first tab says what's in it.
-const TABS = [["requests", "Open Requests"], ["renewals", "Background Checks"], ["weekend", "This Weekend"], ["after", "After the Weekend"]];
+// The filter chips (0.9.0): what kind of thing is waiting. New Volunteers are the cards from the Ready to Serve form.
+const CHIPS = [["all", "All"], ["requests", "Requests"], ["nv", "New Volunteers"], ["checks", "Background Checks"]];
 const GROUPS = ["Overdue", "Under 1 Week", "Under 30 Days", "Under 60 Days", "Over 60 Days"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -226,25 +252,18 @@ const DONE_WORDS = {
 const wkOf = r => r.weekend ? " for the weekend of " + weekendLabel(r.weekend) : "";
 // New Request's extra fields, by the types that need them.
 const NEEDS_TO_SERVICE = ["change-service", "change-team"], NEEDS_START = ["change-service", "change-team", "onboard-leader", "onboard-coach"];
-// Each tab keeps a heading for screen readers and page structure; on screen the tab already names the panel.
-const srHead = title => `<h2 class="sr">${esc(title)}</h2>`;
 
-// rem: Rock person ID -> "Reminded" | "Not Yet", waiting for Save. copy: the Rock person ID whose reminder text shows in
-// a box because the clipboard refused it.
-const S = { d: null, me: null, tab: (location.hash || "").slice(1), rem: {}, saving: false, ok: null, bad: null, undo: null, at: 0, busy: false, copy: null };
-// The queue. f: the filters (who it's assigned to: "mine", "all", "none" or a name; a type ID; a service ID), kept on
-// this computer; cur and idx: the card on screen; skip: cards moved to the end for now; view: "queue" or "new"; nr: New
-// Request's choices; msg: an edited notice, by card; cant: the card whose Can't Do reason is open, and its text;
-// chain: step saves go one after another, so the last answer has them all; ticking: how many are on their way.
-const Q = { f: { who: "", type: "", svc: "" }, cur: "", idx: 0, skip: [], view: "queue", nr: null, msg: {}, cant: null, chain: Promise.resolve(), ticking: 0, err: "" };
-const FILTER_KEY = "wh-queue-" + CAMPUS;
-try { Object.assign(Q.f, JSON.parse(localStorage.getItem(FILTER_KEY) || "{}")); } catch (e) { /* only remembers the picks */ }
-// After the Weekend loads on its own (route=after) the first time its tab opens: d, loading, err, at, planned (shown).
-const AFTER = { d: null, loading: false, err: "", at: 0, planned: false, want: "", all: {} };
-// A list in After the Weekend longer than this shows its first AFTER_SHOW people and a Show All button (v0.7.5): No
-// Response, Didn't Serve can run to hundreds of names, which made the page tens of thousands of pixels tall.
-const AFTER_LONG = 25, AFTER_SHOW = 10;
-if (!TABS.some(t => t[0] === S.tab)) S.tab = "requests";
+const S = { d: null, me: null, saving: false, ok: null, bad: null, undo: null, at: 0, busy: false };
+// The list. f: the filters (chip: a CHIPS key; who it's assigned to: "mine", "all", "none" or a name), kept on this
+// computer; cur: the item picked (a request's ID, or "bgc:" and a Rock person ID); focus: on a phone, the card shows
+// instead of the list; view: "queue" or "new"; nr: New Request's choices; msg: an edited notice, by card; cant: the card
+// whose Can't Do reason is open, and its text; chain: step saves go one after another, so the last answer has them
+// all; ticking: how many are on their way.
+const Q = { f: { chip: "all", who: "" }, cur: "", focus: false, view: "queue", nr: null, msg: {}, cant: null, chain: Promise.resolve(), ticking: 0, err: "" };
+const FILTER_KEY = "wh-todo-" + CAMPUS;
+try { const f = JSON.parse(localStorage.getItem(FILTER_KEY) || "{}"); if (f.who) Q.f.who = f.who; if (CHIPS.some(c => c[0] === f.chip)) Q.f.chip = f.chip; } catch (e) { /* only remembers the picks */ }
+// A link from another page can pick the chip (Weekend's Needs You, People's background check): #checks, #nv.
+if (CHIPS.some(c => c[0] === location.hash.slice(1))) Q.f.chip = location.hash.slice(1);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -263,8 +282,6 @@ function stamp(s) {   // "2026-12-04 15:42" -> "Dec 4, 3:42 PM"
   if (m[4]) { const h = Number(m[4]); out += ", " + ((h + 11) % 12 + 1) + ":" + m[5] + " " + (h < 12 ? "AM" : "PM"); }
   return out;
 }
-// "Saturday 5:30 PM" -> "Sat 5:30 PM", for the one line that lists services with nobody scheduled.
-const shortService = label => String(label).replace(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*day\b/, "$1");
 
 // ---------- talking to the script ----------
 
@@ -293,9 +310,8 @@ async function load(quiet) {
   S.busy = false;
   // A coach or leader link belongs on the team pages.
   if (!r.ok && r.code === "role" && r.page === "teams") { location.replace("teams.html" + location.search); return; }
-  if (!r.ok) { if (quiet && S.d) return; return fatal(r.message || "Rock Requests couldn’t be loaded.", r.code === "network"); }
+  if (!r.ok) { if (quiet && S.d) return; return fatal(r.message || "To Do couldn’t be loaded.", r.code === "network"); }
   took(r);
-  $("nav").hidden = false;
   render();
 }
 
@@ -307,56 +323,41 @@ function took(r) {
   const mine = r.assignees.includes(r.me.name), w = Q.f.who;
   if (!w || (w === "mine" && !mine) || (w !== "mine" && w !== "all" && w !== "none" && !r.assignees.includes(w))) Q.f.who = mine ? "mine" : "all";
   const open = id => r.requests.some(q => q.id === id && q.status === "Open");
-  Q.skip = Q.skip.filter(open);
   Object.keys(Q.msg).forEach(id => { if (!open(id)) delete Q.msg[id]; });
   if (Q.cant && !open(Q.cant.id)) Q.cant = null;
-  // Drop choices that no longer fit what's there now.
-  Object.keys(S.rem).forEach(pid => { if (!r.renewals.some(x => x.pid === pid)) delete S.rem[pid]; });
-  if (S.copy && !r.renewals.some(x => x.pid === S.copy)) S.copy = null;
+  // The rail's To Do count in the staff artifact (0.9.0): what this staff member has waiting, as the Weekend page counts it.
+  if (window.WTArtifact && window.WTArtifact.tell) window.WTArtifact.tell({ kind: "badge", todo: items({ chip: "all", who: mine ? "mine" : "all" }).length });
 }
 
 function fatal(text, retry) {
-  $("nav").hidden = true;
   $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
 }
 
 // ---------- what's on screen ----------
 
-/** What waits for Save: Reminded checkoffs only (requests save as they're handled, v0.8.0). */
-function changes() {
-  const rems = Object.keys(S.rem).map(pid => ({ pid, from: S.d.renewals.find(x => x.pid === pid).reminder, to: S.rem[pid] })).filter(c => c.to !== c.from);
-  return { requests: [], reminders: rems };
-}
+/** Nothing waits for Save since 0.9.0: requests save as they're handled (v0.8.0), and Reminded saves when it's checked. */
+function changes() { return { requests: [], reminders: [] }; }
 
 function render() {
   const d = S.d, me = S.me, staff = me.role === "Staff";
+  document.title = "To Do · Host Team";
   $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
   $("who").innerHTML = `<i class="fa-solid fa-circle-user" aria-hidden="true"></i>${esc(me.name)}`;
   $("campus").textContent = CAMPUS;
-  // Staff also get Settings and the team pages; an admin link opens this page only.
+  // On the web, staff also get the team pages; an admin link opens this page only. In the staff artifact the hub's own
+  // rail (artifact/index.html) takes over and this one is hidden.
   $("railTeams").hidden = !staff;
-  // Settings is only in the staff artifact (v0.6.9), whose link token is "artifact"; the public site has no settings.html.
-  $("railSettings").hidden = !staff || TOKEN !== "artifact";
-  $("railSettings").href = "settings.html" + location.search;
   $("railTeams").href = "teams.html" + location.search;
-  // Count only what this link can act on (v0.7.5): an admin can't handle a request about a student.
-  const open = d.requests.filter(r => r.status === "Open" && r.canHandle !== false).length, notYet = d.renewals.filter(r => r.reminder !== "Reminded").length;
-  const badge = { requests: open, renewals: notYet };
-  $("nav").innerHTML = TABS.map(([k, n]) => `<button class="chip" data-tab="${k}" aria-pressed="${S.tab === k}">${esc(n)}${badge[k] !== undefined ? `<span class="count">${badge[k]}</span>` : ""}</button>`).join("");
-  if (S.tab === "after" && !AFTER.loading && (!AFTER.d || Date.now() - AFTER.at > REFRESH_MS) && !AFTER.err) loadAfter();
-  const body = { requests: viewRequests, renewals: viewRenewals, weekend: viewWeekend, after: viewAfter }[S.tab]();
+  const body = viewRequests();
   // A save's answer can land while someone is typing a notice or a name: put the cursor back where it was.
   const a = document.activeElement, fk = a && a.dataset ? ["msg", "nr", "cantwhy"].find(k => a.dataset[k] !== undefined) : null;
   const keep = fk ? { k: fk, v: a.dataset[fk], s: a.selectionStart, e: a.selectionEnd } : null;
-  $("main").innerHTML = `<section class="panel"><div class="panel-body">${body}</div></section>`;
+  $("main").innerHTML = body;
   if (keep) {
     const b = document.querySelector(`[data-${keep.k}="${CSS.escape(keep.v)}"]`);
     if (b) { b.focus(); try { b.setSelectionRange(keep.s, keep.e); } catch (x) { /* a date or select */ } }
   }
   renderBar();
-  // The clipboard refused Copy Text, so the reminder sits in a box, selected, ready for Cmd+C.
-  const box = document.querySelector("[data-copybox]");
-  if (box) { box.focus(); box.select(); }
 }
 
 /** The save bar holds everything about saving, at the bottom where the eye is: unsaved changes with Save and
@@ -410,52 +411,71 @@ function reach(r, body) {
   return h;
 }
 
-/** Open requests this link can see, with the filters applied (over: filters to change, for the counts). */
-function queue(over) {
-  const f = Object.assign({}, Q.f, over || {}), me = S.me.name;
-  const list = S.d.requests.filter(r => r.status === "Open").filter(r =>
-    (f.who === "all" || (f.who === "mine" ? r.assignedTo === me : f.who === "none" ? !r.assignedTo : r.assignedTo === f.who)) &&
-    (!f.type || (r.types || []).some(t => t.id === f.type)) && (!f.svc || r.serviceId === f.svc));
-  // Skipped cards wait at the end, in the order they were skipped.
-  return list.filter(r => !Q.skip.includes(r.id)).concat(Q.skip.map(id => list.find(r => r.id === id)).filter(Boolean));
+/** Whether a request is a New Volunteer card (from the Ready to Serve form). */
+const isNew = r => (r.types || []).some(t => t.id === "new-volunteer");
+/**
+ * Everything waiting that this link can see, with the filters applied (over: filters to change, for the counts). Open
+ * requests (Assigned To applies to these) come first, soonest first as the script sorts them, then background checks
+ * not reminded yet, most overdue first. Each item: { id, kind: "req" | "chk", r }.
+ */
+function items(over) {
+  const f = Object.assign({}, Q.f, over || {}), me = S.me.name, out = [];
+  if (f.chip !== "checks") S.d.requests.filter(r => r.status === "Open").forEach(r => {
+    if (f.chip === "nv" ? !isNew(r) : f.chip === "requests" ? isNew(r) : false) return;
+    if (f.who !== "all" && !(f.who === "mine" ? r.assignedTo === me : f.who === "none" ? !r.assignedTo : r.assignedTo === f.who)) return;
+    out.push({ id: r.id, kind: "req", r });
+  });
+  if (f.chip === "all" || f.chip === "checks") S.d.renewals.filter(r => r.reminder !== "Reminded").forEach(r => out.push({ id: "bgc:" + r.pid, kind: "chk", r }));
+  return out;
 }
 
-/** The card on screen: the one picked before if it's still in the list, else whatever is now at its place. */
+/** The item on screen: the one picked before if it's still in the list, else the first. */
 function current(list) {
-  if (!list.length) { Q.cur = ""; Q.idx = 0; return null; }
-  let i = list.findIndex(r => r.id === Q.cur);
-  if (i < 0) i = Math.min(Q.idx, list.length - 1);
-  Q.idx = i; Q.cur = list[i].id;
-  return list[i];
+  const it = list.find(x => x.id === Q.cur) || list[0] || null;
+  Q.cur = it ? it.id : "";
+  if (!it) Q.focus = false;
+  return it;
+}
+
+/** A background check's line in the list and on its card: "Expired Nov 30 (9 days ago)". */
+const chkTag = r => r.days < 0 ? `<span class="pill bad">Expired</span>` : r.days <= 30 ? `<span class="pill wait">Due ${esc(day(r.expires))}</span>` : `<span class="pill">Due ${esc(day(r.expires))}</span>`;
+
+function listItem(it) {
+  const r = it.r, on = it.id === Q.cur;
+  let line, tags;
+  if (it.kind === "chk") {
+    line = dueText(r);
+    tags = `<span class="pill">Background Check</span>${chkTag(r)}${r.serving ? `<span class="pill info">Serving this weekend</span>` : ""}`;
+  } else {
+    line = (r.pick ? "Service and team not picked yet" : r.team + " · " + r.service) + (r.form ? " · Ready to Serve form" : r.askedBy ? " · asked by " + r.askedBy : "");
+    tags = (r.types && r.types.length ? r.types.map(typePill).join("") : kindPill(r.kind)) + (r.weekend ? `<span class="pill">${esc("Weekend of " + day(r.weekend))}</span>` : "");
+  }
+  return `<li><button data-item="${esc(it.id)}" aria-current="${on}"><span class="nm">${esc(r.name)}</span><span class="ln">${esc(line)}</span><span class="tg">${tags}</span></button></li>`;
 }
 
 function viewRequests() {
-  if (Q.view === "new" && S.me.role === "Staff") return viewNew();
-  const d = S.d, staff = S.me.role === "Staff", all = d.requests.filter(r => r.status === "Open");
-  let h = `${srHead("Open Requests")}<p class="help">Make each change in Rock and check it off. Checks save as you go.</p>`;
-  const list = queue(), r = current(list), me = S.me.name;
+  if (Q.view === "new" && S.me.role === "Staff") return `<section class="panel"><div class="panel-body">${viewNew()}</div></section>`;
+  const d = S.d, staff = S.me.role === "Staff", me = S.me.name;
+  const list = items(), it = current(list);
   const opt = (v, label, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(label)}</option>`;
-  const n = over => queue(over).length;
+  const n = over => items(Object.assign({ chip: "requests" }, over)).length + items(Object.assign({ chip: "nv" }, over)).length;
   let who = "";
-  if (d.assignees.includes(me)) who += opt("mine", "Mine (" + n({ who: "mine" }) + ")", Q.f.who === "mine");
+  if (d.assignees.includes(me)) who += opt("mine", "Me (" + n({ who: "mine" }) + ")", Q.f.who === "mine");
   d.assignees.filter(x => x !== me).forEach(x => { who += opt(x, x + " (" + n({ who: x }) + ")", Q.f.who === x); });
   if (n({ who: "none" }) || Q.f.who === "none") who += opt("none", "Nobody (" + n({ who: "none" }) + ")", Q.f.who === "none");
-  who += opt("all", "Everyone (" + n({ who: "all" }) + ")", Q.f.who === "all");
-  const types = d.requestTypes.filter(t => all.some(x => (x.types || []).some(y => y.id === t.id)) || t.id === Q.f.type);
-  const svcs = [];
-  all.forEach(x => { if (x.serviceId && !svcs.some(v => v.id === x.serviceId)) svcs.push({ id: x.serviceId, label: x.service }); });
-  if (Q.f.svc && !svcs.some(v => v.id === Q.f.svc)) svcs.push({ id: Q.f.svc, label: (d.services.find(v => v.id === Q.f.svc) || {}).label || Q.f.svc });
-  h += `<div class="fbar">
-    <label class="field"><span>Assigned To</span><select data-qf="who">${who}</select></label>
-    <label class="field"><span>Type</span><select data-qf="type">${opt("", "All types", !Q.f.type)}${types.map(t => opt(t.id, t.name + " (" + n({ type: t.id }) + ")", Q.f.type === t.id)).join("")}</select></label>
-    <label class="field"><span>Service</span><select data-qf="svc">${opt("", "All services", !Q.f.svc)}${svcs.map(v => opt(v.id, v.label, Q.f.svc === v.id)).join("")}</select></label>
-    ${list.length > 1 ? `<div class="pg"><button class="btn icon" data-act="qprev" aria-label="Previous request"${Q.idx === 0 ? " disabled" : ""}>${ICON("chevron-left")}</button><span class="of" aria-live="polite">${Q.idx + 1} of ${list.length}</span><button class="btn icon" data-act="qnext" aria-label="Next request"${Q.idx >= list.length - 1 ? " disabled" : ""}>${ICON("chevron-right")}</button></div>` : ""}
-    ${staff ? `<button class="btn${list.length > 1 ? "" : " right"}" data-act="new">${ICON("plus")}New Request</button>` : ""}
-  </div>`;
+  who += opt("all", "Anyone (" + n({ who: "all" }) + ")", Q.f.who === "all");
+  let h = `<div class="fbar"><div class="seg" role="group" aria-label="Show">${CHIPS.map(([k, label]) =>
+      `<button data-chip="${k}" aria-pressed="${Q.f.chip === k}">${esc(label)}<span class="count">${items({ chip: k }).length}</span></button>`).join("")}</div>
+    ${Q.f.chip !== "checks" ? `<label class="who"><span>Assigned to</span><select data-qf="who" aria-label="Assigned to">${who}</select></label>` : ""}
+    ${staff ? `<button class="btn${Q.f.chip === "checks" ? " right" : ""}" data-act="new">${ICON("plus")}New Request</button>` : ""}</div>`;
   if (d.formNote) h += `<p class="rq-err">${esc(d.formNote)} New Volunteer cards show once it opens.</p>`;
-  if (!all.length) h += `<p class="empty">No open requests. Nice work.</p>`;
-  else if (!r) h += `<p class="empty">Nothing open matches these filters. ${esc(plural(all.length, "request is", "requests are"))} open in all. <button class="btn link" data-act="qall">Show Everyone’s</button></p>`;
-  else h += viewCard(r, list.length);
+  if (!list.length) {
+    const any = items({ who: "all" }).length;
+    h += `<section class="panel"><div class="panel-body"><p class="empty">${any ? "Nothing here is yours. " + esc(plural(any, "thing is", "things are")) + ` waiting for someone else. <button class="btn link" data-act="qall">Show Anyone’s</button>` : "Nothing waiting. Nice work."}</p></div></section>`;
+  } else {
+    h += `<div class="split${Q.focus ? " focus" : ""}"><div class="listbox"><ul class="qlist" aria-label="Waiting">${list.map(listItem).join("")}</ul></div>
+      <div class="detail"><button class="btn link back-list" data-act="tolist">${ICON("chevron-left")}All To Do</button>${it.kind === "chk" ? viewCheck(it.r) : viewCard(it.r, list.length)}</div></div>`;
+  }
   return h + viewHandled();
 }
 
@@ -476,7 +496,6 @@ function viewCard(r, count) {
   if (!can) return h + `<p class="help rq-err">Requests about students are for Host Team staff.</p></section>`;
 
   if (r.pick) return h + viewPick(r) + `<div class="rq-foot"><span class="left"></span><div class="right">
-      ${count > 1 ? `<button class="btn" data-act="skip"${S.saving ? " disabled" : ""}>Skip</button>` : ""}
       <button class="btn" data-act="cant" aria-expanded="${!!(Q.cant && Q.cant.id === r.id)}"${S.saving ? " disabled" : ""}>${CANT}</button></div></div>` + viewCant(r) + `</section>`;
   const done = steps.filter(x => x.done), left = steps.filter(x => !x.done);
   if (done.length) h += `<div class="done-row">${done.map(x => `<button class="undo-step" data-undostep="${esc(x.id)}" data-req="${esc(r.id)}" aria-label="${esc(x.check || x.title)}, done${x.by ? " by " + esc(x.by) : ""}. Take the check off"><span class="pill ok">${ICON("check")}${esc(x.check || x.title)}${x.by ? " · " + esc(x.by.split(" ")[0]) + (x.at ? ", " + esc(stamp(x.at).replace(/,.*/, "")) : "") : ""}</span></button>`).join("")}</div>`;
@@ -511,9 +530,8 @@ function viewCard(r, count) {
   if (Q.err) h += `<p class="rq-err">${esc(Q.err)}</p>`;
   const todo = left.length + tell.filter(t => !t.done).length, off = S.saving ? " disabled" : "";
   h += `<div class="rq-foot"><span class="left">${todo ? esc(plural(todo, "step", "steps")) + " left" : "Every step is done"}</span><div class="right">
-      ${count > 1 ? `<button class="btn" data-act="skip"${off}>Skip</button>` : ""}
       <button class="btn" data-act="cant" aria-expanded="${!!(Q.cant && Q.cant.id === r.id)}"${off}>${CANT}</button>
-      <button class="btn main" data-act="done"${todo || S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Mark Done" + (count > 1 ? " and Next" : "")}</button></div></div>`;
+      <button class="btn main" data-act="done"${todo || S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Mark Done"}</button></div></div>`;
   return h + viewCant(r) + `</section>`;
 }
 
@@ -556,9 +574,21 @@ function notice(r) {
   return `${r.name} ${words.length ? words.join(", and ") : "is all set"}${start}. It’s all done in Rock. Thanks! ${S.me.name.split(" ")[0]}`;
 }
 
-/** Handled in the last two weeks, newest first, with Reopen. */
+/** Handled in the last two weeks, newest first, with Reopen; then background checks already reminded, with Undo. */
 function viewHandled() {
-  const done = S.d.requests.filter(r => r.status !== "Open");
+  const done = Q.f.chip === "checks" ? [] : S.d.requests.filter(r => r.status !== "Open" && (Q.f.chip === "all" || (Q.f.chip === "nv") === isNew(r)));
+  const told = Q.f.chip === "all" || Q.f.chip === "checks" ? S.d.renewals.filter(r => r.reminder === "Reminded") : [];
+  return viewDone(done) + viewTold(told);
+}
+function viewTold(told) {
+  if (!told.length) return "";
+  return `<h3>Background Checks Reminded</h3><div class="grid-wrap flow"><table class="fixed">
+    <colgroup><col><col class="c-by"><col class="c-act"></colgroup>
+    <thead><tr><th scope="col">Person</th><th scope="col">Reminded By</th><th scope="col"><span class="sr">Change</span></th></tr></thead><tbody>${told.map(r =>
+    `<tr><td><span class="nm">${esc(r.name)}</span><span class="sub">${esc(dueText(r))}</span></td><td>${esc(r.remindedBy)}<span class="sub">${esc(stamp(r.remindedAt))}</span></td>
+      <td><button class="btn small" data-unremind="${esc(r.pid)}"${S.saving ? " disabled" : ""}>Not Reminded</button></td></tr>`).join("")}</tbody></table></div>`;
+}
+function viewDone(done) {
   if (!done.length) return "";
   let h = `<h3>Handled in the Last Two Weeks</h3><div class="grid-wrap flow"><table class="fixed">
     <colgroup><col><col class="c-status"><col class="c-by"><col class="c-act"></colgroup>
@@ -586,7 +616,7 @@ function nrAssign(nr) {
 
 function viewNew() {
   const d = S.d, nr = Q.nr, who = d.people.find(p => p.key === nr.key), opt = (v, label, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(label)}</option>`;
-  let h = `<div class="newrq"><p class="back"><button class="btn link" data-act="nr-back">${ICON("chevron-left")}Back to Open Requests</button></p><h3>New Request</h3>`;
+  let h = `<div class="newrq"><p class="back"><button class="btn link" data-act="nr-back">${ICON("chevron-left")}Back to To Do</button></p><h3>New Request</h3>`;
   h += `<div class="sect">`;
   if (!who) {
     const q = nr.q.trim().toLowerCase(), hits = q.length < 2 ? [] : d.people.filter(p => p.name.toLowerCase().split(/\s+/).some(w => w.startsWith(q)) || p.name.toLowerCase().startsWith(q)).slice(0, 8);
@@ -632,149 +662,35 @@ function reminderText(r) {
   return `Hey ${r.first}, this is ${S.me.name.split(" ")[0]} with the ${S.d.textName}. Your background check ${r.days < 0 ? "expired" : "is set to expire"} on ${when}. You should have an email in your inbox with a link to renew it. Please let me know if you have any questions or need help getting it renewed!`;
 }
 
-/** Background Checks: one fixed table, a group row per due group, so the Rock, Copy and Reminded columns line up. */
-function viewRenewals() {
-  const d = S.d;
+/** A background check reminder as a card (0.9.0): the text to send, the Rock page, and Reminded, which saves at once. */
+function viewCheck(r) {
   // Phone numbers aren't kept in the sheet, so the text goes out from Rock or the staff member's own phone. In the staff
   // artifact a person with a phone on file also gets Text Reminder, which opens Messages with the text filled in.
-  let h = `${srHead("Background Checks")}<p class="help">Send each person the reminder text from Rock or your own phone, then check Reminded.</p>`;
-  if (!d.renewals.length) return h + `<p class="empty">Nobody is on the list right now.</p>`;
-  h += `<div class="grid-wrap flow rem"><table class="fixed"><colgroup><col><col class="c-link"><col class="c-copy"><col class="c-rem"></colgroup><tbody>`;
-  GROUPS.forEach(g => {
-    const rs = d.renewals.filter(r => r.group === g);
-    if (!rs.length) return;
-    const late = g === "Overdue";
-    h += `<tr class="grp${late ? " late" : ""}"><th colspan="4" scope="colgroup"><div class="in">${late ? ICON("circle-exclamation") : ""}${esc(g)} <span class="count">${rs.length}</span></div></th></tr>`;
-    rs.forEach(r => {
-      const now = S.rem[r.pid] || r.reminder, on = now === "Reminded";
-      h += `<tr><td><span class="nm">${esc(r.name)}</span> ${r.serving ? `<span class="pill info">Serving this weekend</span>` : ""}<span class="sub">${esc(dueText(r))}</span>${r.phone || r.email ? `<span class="reach">${reach(r, reminderText(r))}</span>` : ""}</td>
-        <td><a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Requirements in Rock</a></td>
-        <td><button class="btn small" data-copy="${esc(r.pid)}">${ICON("copy")}Copy Text</button></td>
-        <td><label class="check"><input type="checkbox" data-rem="${esc(r.pid)}"${on ? " checked" : ""}>Reminded</label>${r.reminder === "Reminded" && on ? `<span class="sub">${esc(r.remindedBy)}, ${esc(stamp(r.remindedAt))}</span>` : ""}</td></tr>`;
-      // When the clipboard refuses (an artifact frame, an old browser), the text shows here, selected, to copy by hand.
-      if (S.copy === r.pid) h += `<tr class="copyrow"><td colspan="4"><label class="field"><span>Press Cmd+C or Ctrl+C to copy</span>
-        <textarea readonly rows="4" data-copybox>${esc(reminderText(r))}</textarea></label><button class="btn link" data-act="hidecopy">Hide Text</button></td></tr>`;
-    });
-  });
-  return h + `</tbody></table></div>`;
-}
-
-/** This Weekend: one fixed table of every service with people scheduled, a group row per service; services with
- *  nobody scheduled fold into one line. Red only where a team can't cover its Must Fill spots with its own people. */
-function viewWeekend() {
-  const d = S.d;
-  let h = srHead("This Weekend");
-  if (!d.weekend) return h + `<p class="empty">There’s no roster for an upcoming weekend yet.</p>`;
-  h += `<p class="help">Weekend of ${esc(weekendLabel(d.weekend))}, team by team.${d.roster ? ` <a class="go" href="${esc(d.roster)}" target="_blank" rel="noopener">Open the Schedule Roster in Rock</a>` : ""}</p>`;
-  const busy = d.summary.filter(s => s.teams.length), none = d.summary.filter(s => !s.teams.length);
-  let anyShort = false;
-  if (busy.length) {
-    const cols = [["Confirmed"], ["No Response"], ["Declined or Away"], ["Unfilled"], ["Must Fill to Place"]];
-    h += `<div class="grid-wrap flow week"><table class="fixed"><colgroup><col>${cols.map(() => `<col class="c-num">`).join("")}</colgroup>
-      <thead><tr><th scope="col">Team</th>${cols.map(c => `<th scope="col" class="n">${c[0]}</th>`).join("")}</tr></thead><tbody>`;
-    busy.forEach(s => {
-      const ask = s.requests ? `<a class="tolink" href="#requests" data-go="requests"><span class="pill wait">${esc(plural(s.requests, "open request", "open requests"))}</span></a>` : "";
-      h += `<tr class="grp"><th colspan="6" scope="colgroup"><div class="in">${esc(s.label)}${s.peak ? ` <span class="pill">Peak</span>` : ""}${ask}</div></th></tr>`;
-      s.teams.forEach(t => {
-        const c = t.counts, n = (v, l) => `<td class="n" data-l="${l}">${v}</td>`;
-        // Short for sure: more Must Fill spots left than people on the team who could take one. Spots that are
-        // simply not placed yet (a Friday) stay plain, so red keeps meaning "someone has to be added".
-        const short = t.toPlace > 0 && t.toPlace > c.confirmed + c.pending;
-        if (short) anyShort = true;
-        const fill = short ? `<td class="n" data-l="Must Fill short"><span class="short">${ICON("triangle-exclamation")}${t.toPlace}<span class="w"> short</span></span></td>` : n(t.toPlace, "Must Fill to Place");
-        h += `<tr><td>${esc(t.name)}${t.needed !== "" ? `<span class="sub">${esc(c.confirmed + " of " + t.needed + " needed")}</span>` : ""}</td>${n(c.confirmed, "Confirmed")}${n(c.pending, "No Response")}${n(c.out, "Declined or Away")}${n(c.open, "Unfilled")}${fill}</tr>`;
-      });
-    });
-    h += `</tbody></table></div>`;
-  }
-  if (anyShort) h += `<p class="help key"><span class="short">${ICON("triangle-exclamation")}Short</span> means the team has fewer people than Must Fill spots left to place.</p>`;
-  if (none.length) h += `<p class="empty">Nobody scheduled: ${esc(none.map(s => shortService(s.label)).join(", "))}</p>`;
-  return h;
-}
-
-// ---------- After the Weekend ----------
-
-/** Sets loading before its first await, so a render right after a call doesn't start a second load. */
-async function loadAfter(weekend) {
-  if (weekend) AFTER.want = weekend;
-  AFTER.loading = true; AFTER.err = "";
-  const q = { route: "after", campus: CAMPUS, k: TOKEN };
-  if (AFTER.want) q.weekend = AFTER.want;
-  const r = await call("GET", q);
-  AFTER.loading = false;
-  if (!r.ok) AFTER.err = r.message || "After the Weekend couldn’t be loaded.";
-  else { AFTER.d = r; AFTER.at = Date.now(); }
-  if (S.tab === "after") render();
-}
-
-const pct = v => v === "" ? "None" : v + "%";
-// Everyone scheduled who served, wherever they checked in.
-const served = c => c.planned + c.moved + c.unconfirmed + c.anyway;
-
-/** The roster as it stood going into a weekend, compared with Monday's check-ins: who to follow up with first, then
- *  team by team, then week by week. Reasons never show here; admins see students as "A student". */
-function viewAfter() {
-  const d = AFTER.d;
-  let h = srHead("After the Weekend");
-  if (!d) return h + (AFTER.err ? `<div class="center"><p>${esc(AFTER.err)}</p><button class="btn main" data-act="after-retry">Try Again</button></div>` : `<div class="center"><div class="spin"></div>Comparing the roster with check-ins…</div>`);
-  if (!d.weekend) return h + `<p class="empty">${S.me && S.me.role === "Staff" ? "Nothing to compare yet. After a weekend, import Monday’s Attendance in Date Range on Settings, Imports and Names, and that weekend shows here next to its roster." : "Nothing to compare yet. After Host Team staff import Monday’s check-ins, the weekend shows here next to its roster."}</p>`;
-  const c = d.counts, last = d.trend.find(t => t.weekend === d.weekend) || {};
-  h += `<label class="field pick"><span>Weekend</span><select data-afterweek>${d.weekends.map(w => `<option value="${esc(w)}"${w === d.weekend ? " selected" : ""}>${esc(weekendLabel(w))}</option>`).join("")}</select></label>`;
-  h += `<p class="help">${last.exported ? "Compared with the roster exported " + esc(stamp(last.exported)) + "." : "Compared with the last roster imported."}${d.roster ? ` <a class="go" href="${esc(d.roster)}" target="_blank" rel="noopener">Open the Schedule Roster in Rock</a>` : ""}</p>`;
-  const tile = (v, label, sub) => `<div class="tile"><span class="lbl">${label}</span><b>${esc(v)}</b><span>${esc(sub)}</span></div>`;
-  h += `<div class="tiles">${tile(pct(c.confirmRate), "Confirmed", c.confirmed + " of " + c.scheduled + " scheduled")}${tile(pct(c.showRate), "Confirmed and Served", c.showed + " of " + c.confirmed + " confirmed")}${tile(String(c.walkup), "Walk-Ups", "Served, not on the roster")}${tile(String(c.unfilled), "Unfilled", "Roster lines nobody had")}</div>`;
-
-  // People, by kind: the ones to act on first. Served as planned folds away (it's most people).
-  h += `<h3>People</h3>`;
-  const kinds = d.kinds.filter(k => d.people.some(p => p.kind === k.id));
-  if (!kinds.length) h += `<p class="empty">Nobody was scheduled or checked in.</p>`;
-  else {
-    h += `<div class="grid-wrap flow after"><table class="fixed"><colgroup><col><col class="c-svc"><col class="c-team"><col class="c-rock"></colgroup><tbody>`;
-    kinds.forEach(k => {
-      const ps = d.people.filter(p => p.kind === k.id), fold = k.id === "planned";
-      h += `<tr class="grp"><th colspan="4" scope="colgroup"><div class="in">${esc(k.label)} <span class="count">${ps.length}</span>${fold ? `<button class="btn link" data-act="planned" aria-expanded="${AFTER.planned}">${AFTER.planned ? "Hide" : "Show"}</button>` : ""}${k.hint ? `<span class="hint">${esc(k.hint)}</span>` : ""}</div></th></tr>`;
-      if (fold && !AFTER.planned) return;
-      const cut = !fold && ps.length > AFTER_LONG && !AFTER.all[k.id];
-      (cut ? ps.slice(0, AFTER_SHOW) : ps).forEach(p => {
-        const sub = p.kind === "moved" ? "Checked in " + p.servedAt.join(", ") : "";
-        h += `<tr><td><span class="nm">${esc(p.name)}</span>${p.student && p.name !== "A student" ? ` <span class="pill">Student</span>` : ""}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</td>
-          <td>${esc(p.service)}</td><td>${esc(p.team)}</td><td>${p.rock ? `<a class="go" href="${esc(p.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}</td></tr>`;
-      });
-      if (cut) h += `<tr><td colspan="4"><button class="btn link" data-act="afterall" data-kind="${esc(k.id)}">Show All ${ps.length}</button></td></tr>`;
-    });
-    h += `</tbody></table></div>`;
-  }
-
-  // Team by team at each service.
-  const cols = ["Scheduled", "Confirmed", "Served", "No Check-In", "Walk-Ups", "Unfilled"];
-  h += `<h3>By Team</h3><div class="grid-wrap flow week"><table class="fixed"><colgroup><col>${cols.map(() => `<col class="c-num">`).join("")}</colgroup>
-    <thead><tr><th scope="col">Team</th>${cols.map(x => `<th scope="col" class="n">${x}</th>`).join("")}</tr></thead><tbody>`;
-  let svc = "";
-  d.byTeam.forEach(t => {
-    if (t.service !== svc) { svc = t.service; h += `<tr class="grp"><th colspan="7" scope="colgroup"><div class="in">${esc(svc)}</div></th></tr>`; }
-    const n = (v, l) => `<td class="n" data-l="${l}">${v}</td>`;
-    h += `<tr><td>${esc(t.team)}</td>${n(t.scheduled, "Scheduled")}${n(t.confirmed, "Confirmed")}${n(served(t), "Served")}${n(t.missed, "No Check-In")}${n(t.walkup, "Walk-Ups")}${n(t.unfilled, "Unfilled")}</tr>`;
-  });
-  h += `</tbody></table></div><p class="help key">No Check-In counts people who confirmed and didn’t check in anywhere that weekend.</p>`;
-
-  // Week by week, newest first. A weekend's name picks it.
-  const tcols = ["Scheduled", "Confirmed", "Confirmed and Served", "Walk-Ups", "Unfilled"];
-  h += `<h3>Week by Week</h3><div class="grid-wrap flow trend"><table class="fixed"><colgroup><col>${tcols.map(() => `<col class="c-num">`).join("")}<col class="c-when"></colgroup>
-    <thead><tr><th scope="col">Weekend</th>${tcols.map(x => `<th scope="col" class="n">${x}</th>`).join("")}<th scope="col">Roster Exported</th></tr></thead><tbody>`;
-  d.trend.forEach(t => {
-    const n = (v, l) => `<td class="n" data-l="${l}">${v}</td>`, now = t.weekend === d.weekend;
-    h += `<tr${now ? ` class="now"` : ""}><td>${now ? esc(weekendLabel(t.weekend)) : `<button class="btn link" data-afterpick="${esc(t.weekend)}">${esc(weekendLabel(t.weekend))}</button>`}</td>${n(t.scheduled, "Scheduled")}${n(pct(t.confirmRate), "Confirmed")}${n(pct(t.showRate), "Confirmed and Served")}${n(t.walkup, "Walk-Ups")}${n(t.unfilled, "Unfilled")}<td>${t.exported ? `<span class="ph">Roster exported </span>${esc(stamp(t.exported))}` : ""}</td></tr>`;
-  });
-  h += `</tbody></table></div>`;
-  if (d.noRoster.length) h += `<p class="help">Check-ins with no roster to compare: ${esc(d.noRoster.slice(0, 6).map(day).join(", "))}. Import that weekend’s Schedule Roster to add it.</p>`;
-  return h;
+  const text = reminderText(r);
+  return `<section class="rq" aria-label="${esc(r.name)}"><div class="rq-head"><div class="t"><div>
+      <h2>${esc(r.name)}</h2><p class="where">${esc(dueText(r))}</p>
+      <div class="pills top"><span class="pill">Background Check</span>${chkTag(r)}${r.serving ? `<span class="pill info">Serving this weekend</span>` : ""}</div></div></div>
+    <div class="links"><a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Requirements in Rock</a>${reach(r, text)}</div></div>
+    <ol class="steps"><li><span class="num" aria-hidden="true">1</span><div><h4>Send the Reminder</h4><p>From Rock or your own phone. The text is written for you.</p></div><span></span>
+      <div class="msgbox chk-text"><label class="field"><span>Reminder text</span><textarea readonly rows="4" data-chktext="${esc(r.pid)}">${esc(text)}</textarea></label>
+        <button class="btn small" data-copy="${esc(r.pid)}">${ICON("copy")}Copy Text</button></div></li></ol>
+    ${Q.err ? `<p class="rq-err">${esc(Q.err)}</p>` : ""}
+    <div class="rq-foot"><span class="left">Once it’s sent, mark it reminded.</span><div class="right">
+      <button class="btn main" data-remind="${esc(r.pid)}"${S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Mark Reminded"}</button></div></div></section>`;
 }
 
 // ---------- saving ----------
 
-/** Done, Can't Do and Reopen save at once (v0.8.0), with one Undo in the save bar. next: the card to show after. */
+/** The item after this one in the list (or before it, at the end): where the list goes once this one is done. */
+function nextAfter(id) {
+  const list = items(), i = list.findIndex(x => x.id === id);
+  return i < 0 ? "" : (list[i + 1] || list[i - 1] || {}).id || "";
+}
+
+/** Done, Can't Do and Reopen save at once (v0.8.0), with one Undo in the save bar. The next item in the list shows after. */
 async function handle(r, to, reason, okText) {
   if (S.saving) return;
+  const next = to === "Open" ? r.id : nextAfter(r.id);
   S.saving = true; S.ok = null; S.undo = null; S.bad = null; Q.err = ""; render();
   await Q.chain;   // a step still saving would answer after this and bring the card back
   const out = await call("POST", null, { route: "desk", campus: CAMPUS, k: TOKEN, requests: [{ id: r.id, from: r.status, to, reason: reason || "" }], reminders: [], undo: false });
@@ -782,8 +698,25 @@ async function handle(r, to, reason, okText) {
   if (!out.ok) { S.bad = { text: out.message || "That didn’t save.", reload: out.code === "stale" }; render(); say(S.bad.text); return false; }
   S.undo = { requests: [{ id: r.id, from: to, to: r.status, reason: r.reason || "" }], reminders: [] };
   S.ok = okText;
+  Q.cur = next;
   took(out); render(); say(okText);
   return true;
+}
+
+/** Reminded (or back to Not Yet) saves at once (0.9.0; it waited for Save before), with Undo in the save bar. */
+async function remind(pid, to) {
+  if (S.saving) return;
+  const r = S.d.renewals.find(x => x.pid === pid);
+  if (!r || r.reminder === to) return;
+  const next = to === "Reminded" ? nextAfter("bgc:" + pid) : "bgc:" + pid;
+  S.saving = true; S.ok = null; S.undo = null; S.bad = null; Q.err = ""; render();
+  const out = await call("POST", null, { route: "desk", campus: CAMPUS, k: TOKEN, requests: [], reminders: [{ pid, from: r.reminder, to }], undo: false });
+  S.saving = false;
+  if (!out.ok) { S.bad = { text: out.message || "That didn’t save.", reload: out.code === "stale" }; render(); say(S.bad.text); return; }
+  S.undo = { requests: [], reminders: [{ pid, from: to, to: r.reminder }] };
+  S.ok = to === "Reminded" ? "Marked " + r.name + " reminded." : r.name + " is back on the list.";
+  Q.cur = next;
+  took(out); render(); say(S.ok);
 }
 
 /** Ticks or unticks a step. It shows at once; the saves go one after another, and the last answer redraws the card. */
@@ -846,7 +779,7 @@ async function create() {
   took(out);
   // Show the new card, even if the filters would hide it.
   Q.view = "queue"; Q.nr = null; Q.cur = out.created;
-  if (!queue().some(r => r.id === out.created)) { Q.f = { who: "all", type: "", svc: "" }; keepFilters(); }
+  if (!items().some(x => x.id === out.created)) { Q.f = { chip: "all", who: "all" }; keepFilters(); }
   S.ok = "Started a request for " + who.name + "."; S.undo = null; S.bad = null;
   render(); say(S.ok); window.scrollTo(0, 0);
 }
@@ -862,32 +795,24 @@ async function save(undo) {
   S.saving = false;
   if (!r.ok) { S.bad = { text: r.message || "That didn’t save.", reload: r.code === "stale" }; S.ok = null; render(); say(S.bad.text); return; }
   S.bad = null;
-  // Undoing a card's Done or Can't Do brings that card back on screen.
-  if (undo) { if (c.requests.length) Q.cur = c.requests[0].id; S.undo = null; S.ok = "Undone."; }
-  else {
-    S.rem = {};
-    S.undo = { requests: [], reminders: c.reminders.map(x => ({ pid: x.pid, from: x.to, to: x.from })) };
-    S.ok = "Saved " + plural(r.saved, "change", "changes") + ".";
-  }
+  // Undoing a card's Done or Can't Do, or a Reminded, brings it back on screen.
+  if (undo) { Q.cur = c.requests.length ? c.requests[0].id : c.reminders.length ? "bgc:" + c.reminders[0].pid : Q.cur; S.undo = null; S.ok = "Undone."; }
+  else S.ok = "Saved " + plural(r.saved, "change", "changes") + ".";
   took(r); render(); say(S.ok);
 }
 
 // ---------- taps ----------
 
-/** Any new change ends the last save's Saved line and its Undo, and any error (the Christmas rule). */
-function changed() { S.ok = null; S.undo = null; S.bad = null; S.copy = null; render(); }
-
-function showTab(t) { S.tab = t; S.copy = null; history.replaceState(null, "", "#" + t); render(); }
-
-/** Moves the queue to another card. */
-function goTo(i) { const list = queue(); if (!list[i]) return; Q.idx = i; Q.cur = list[i].id; Q.cant = null; Q.err = ""; render(); }
+/** Picks an item in the list; on a phone its card takes the screen, with All To Do to come back. */
+function pickItem(id) { Q.cur = id; Q.focus = true; Q.cant = null; Q.err = ""; render(); if (matchMedia("(max-width:860px)").matches) window.scrollTo(0, 0); }
 
 document.addEventListener("click", async e => {
-  const go = e.target.closest("a[data-go]");
-  if (go) { e.preventDefault(); showTab(go.dataset.go); window.scrollTo(0, 0); return; }
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.tab) return showTab(b.dataset.tab);
+  if (b.dataset.item) return pickItem(b.dataset.item);
+  if (b.dataset.chip) { Q.f.chip = b.dataset.chip; keepFilters(); Q.cur = ""; Q.focus = false; Q.cant = null; Q.err = ""; history.replaceState(null, "", "#" + b.dataset.chip); return render(); }
+  if (b.dataset.remind) return remind(b.dataset.remind, "Reminded");
+  if (b.dataset.unremind) return remind(b.dataset.unremind, "Not Yet");
   if (b.dataset.undostep) return tick(b.dataset.req, b.dataset.undostep, false);
   if (b.dataset.board) return updateBoard(b.dataset.board);
   if (b.dataset.reopen) {
@@ -909,22 +834,16 @@ document.addEventListener("click", async e => {
       say("Copied the reminder for " + r.first + ".");
       b.innerHTML = `${ICON("check")}Copied`;
     } catch (x) {
-      S.copy = r.pid; render(); say("Couldn’t copy. The reminder text is selected; press Command C or Control C to copy it.");
+      const box = document.querySelector(`[data-chktext="${CSS.escape(r.pid)}"]`);
+      if (box) { box.focus(); box.select(); }
+      say("Couldn’t copy. The reminder text is selected; press Command C or Control C to copy it.");
     }
     return;
   }
   const a = b.dataset.act, card = S.d && S.d.requests.find(q => q.id === Q.cur);
   if (a === "pick" && card) return pickPlace(card);
-  if (a === "qprev") return goTo(Q.idx - 1);
-  if (a === "qnext") return goTo(Q.idx + 1);
-  if (a === "qall") { Q.f = { who: "all", type: "", svc: "" }; keepFilters(); Q.idx = 0; Q.cur = ""; return render(); }
-  if (a === "skip" && card) {
-    Q.skip = Q.skip.filter(id => id !== card.id).concat(card.id);
-    const list = queue();
-    Q.cur = list[Math.min(Q.idx, list.length - 1)].id;
-    if (Q.cur === card.id) { Q.idx = 0; Q.cur = list[0].id; }
-    Q.cant = null; Q.err = ""; render(); say("Skipped " + card.name + " for now."); return;
-  }
+  if (a === "qall") { Q.f.who = "all"; keepFilters(); Q.cur = ""; return render(); }
+  if (a === "tolist") { Q.focus = false; return render(); }
   if (a === "cant" && card) { Q.cant = Q.cant && Q.cant.id === card.id ? null : { id: card.id, reason: "" }; render(); const w = document.querySelector("[data-cantwhy]"); if (w) w.focus(); return; }
   if (a === "cant-cancel") { Q.cant = null; return render(); }
   if (a === "cant-save" && card) {
@@ -939,19 +858,12 @@ document.addEventListener("click", async e => {
   if (a === "nr-create") return create();
   if (a === "save") return save(false);
   if (a === "undo") return save(true);
-  if (a === "discard") { S.rem = {}; S.bad = null; render(); say("Changes discarded."); return; }
   if (a === "reload") { S.bad = null; return load(true); }
   if (a === "retry") return load();
-  if (a === "hidecopy") { S.copy = null; render(); }
-  if (a === "planned") { AFTER.planned = !AFTER.planned; render(); }
-  if (a === "afterall") { AFTER.all[b.dataset.kind] = true; render(); }
-  if (a === "after-retry") { AFTER.err = ""; render(); }
-  if (b.dataset.afterpick) { AFTER.d = null; loadAfter(b.dataset.afterpick); render(); window.scrollTo(0, 0); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.afterweek !== undefined) { AFTER.d = null; loadAfter(t.value); render(); return; }
-  if (t.dataset.qf) { Q.f[t.dataset.qf] = t.value; keepFilters(); Q.idx = 0; Q.cur = ""; Q.cant = null; Q.err = ""; return render(); }
+  if (t.dataset.qf) { Q.f[t.dataset.qf] = t.value; keepFilters(); Q.cur = ""; Q.focus = false; Q.cant = null; Q.err = ""; return render(); }
   if (t.dataset.assign) { if (t.value) assign(t.dataset.assign, t.value); return; }
   if (t.dataset.step) return tick(t.dataset.req, t.dataset.step, t.checked);
   if (t.dataset.nrtype) {
@@ -962,11 +874,6 @@ document.addEventListener("change", e => {
   // Selects and the date redraw (the steps preview and the default assignee follow them); typed fields don't, below.
   if (t.dataset.nr && t.tagName === "SELECT") { Q.nr[t.dataset.nr] = t.value; if (t.dataset.nr === "assign") Q.nr.picked = true; Q.nr.err = ""; return render(); }
   if (t.dataset.nr === "start") { Q.nr.start = t.value; return; }
-  if (t.dataset.rem) {
-    const r = S.d.renewals.find(x => x.pid === t.dataset.rem), to = t.checked ? "Reminded" : "Not Yet";
-    if (to === r.reminder) delete S.rem[r.pid]; else S.rem[r.pid] = to;
-    changed();
-  }
 });
 document.addEventListener("input", e => {
   const t = e.target;
@@ -976,10 +883,8 @@ document.addEventListener("input", e => {
   if (t.dataset.nr === "q") { Q.nr.q = t.value; return render(); }
   if (t.dataset.nr && t.dataset.nr !== "start" && t.tagName !== "SELECT") Q.nr[t.dataset.nr] = t.value;
 });
-window.addEventListener("beforeunload", e => { const c = changes(); if (c.requests.length || c.reminders.length) { e.preventDefault(); e.returnValue = ""; } });
-// Refresh every few minutes while the page is on screen, unless choices are waiting to be saved.
-// Not while a step is saving or a New Request is half filled in.
-const maybeRefresh = () => { const c = S.d && changes(); if (S.d && !S.saving && !Q.ticking && Q.view !== "new" && !c.reminders.length && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
+// Refresh every few minutes while the page is on screen. Not while a step is saving or a New Request is half filled in.
+const maybeRefresh = () => { if (S.d && !S.saving && !Q.ticking && Q.view !== "new" && document.visibilityState === "visible" && Date.now() - S.at > REFRESH_MS) load(true); };
 setInterval(maybeRefresh, 30000);
 document.addEventListener("visibilitychange", maybeRefresh);
 
