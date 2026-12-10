@@ -68,6 +68,9 @@ main{padding:var(--sp-4) var(--gut) calc(var(--sp-7) + env(safe-area-inset-botto
 .kv li>span{flex:none;color:var(--muted)}
 .kv li b{font-weight:600;color:var(--ink);text-align:right}
 .kv li em{font-style:normal;color:var(--muted);text-align:right}
+.tnote{padding:11px 18px 14px;border-top:1px solid var(--line)}
+.tnote span{display:block;color:var(--muted);margin:0 0 2px}
+.tnote p{margin:0;white-space:pre-line;color:var(--ink)}
 .kv li.desc{display:block;border-top:0;padding-top:0;font-size:var(--fs-sm);color:var(--muted);text-align:right}
 .map+.kv{margin-top:0}
 /* A closed map (leader and coach spots): the whole label row opens it. */
@@ -96,6 +99,34 @@ main{padding:var(--sp-4) var(--gut) calc(var(--sp-7) + env(safe-area-inset-botto
 .card .center p:last-child{margin:0}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* Something wrong with my schedule? (0.11.1): their own link only */
+.ask .hd{padding-bottom:var(--sp-3)}
+.ask .say{color:var(--muted)}
+.opts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.opts li+li{border-top:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--tap);padding:10px 18px;border:0;background:none;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--press)}
+.opt .rd{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--edge)}
+.opt[aria-pressed=true] .rd{border:6px solid var(--ink)}
+.ask .fld{padding:var(--sp-3) 18px var(--sp-4);border-top:1px solid var(--line)}
+.ask label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--ink);margin:0 0 6px}
+.ask textarea{display:block;width:100%;min-height:84px;font:inherit;font-size:var(--fs-sm);padding:var(--sp-2) 12px;border:1px solid var(--edge);border-radius:var(--r-box);resize:vertical}
+.ask small{display:block;margin:6px 0 0;font-size:var(--fs-xs);color:var(--muted)}
+.ask .err{margin:var(--sp-2) 0 0;font-size:var(--fs-sm);font-weight:600;color:#b42318}
+.ask .acts{display:flex;align-items:center;gap:var(--sp-4);margin-top:var(--sp-3)}
+.ask .open{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%;min-height:var(--row);padding:10px 18px;border:0;background:none;font:inherit;font-weight:600;text-align:left;color:var(--ink);cursor:pointer}
+.ask .open:active{background:var(--press)}
+/* A weekday crew (0.12.0): its next four dates, and on their own link Coming or Can’t for each. */
+.crew .wk{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:8px 12px 8px 18px;border-top:1px solid var(--line);min-height:var(--row)}
+.crew .wk>span:first-child{display:flex;flex-direction:column}
+.crew .wk b{font-weight:600;color:var(--ink)}
+.crew .wk em{font-style:normal;font-size:var(--fs-sm);color:var(--muted);display:flex;align-items:center;gap:7px}
+.crew .two{display:flex;gap:6px;flex:none}
+.tog{min-height:var(--tap);min-width:var(--tap);padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.tog[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tog[disabled]{opacity:.5;cursor:default}
+.crew .err{margin:0;padding:var(--sp-2) 18px var(--sp-3);font-size:var(--fs-sm);font-weight:600;color:#b42318}
+.crew .say{padding:0 18px var(--sp-3);margin:0;color:var(--muted)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
@@ -118,7 +149,7 @@ main{padding:var(--sp-4) var(--gut) calc(var(--sp-7) + env(safe-area-inset-botto
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.7.5";
+const PAGE_VERSION = "0.13.0";
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these three)
 const RETRY_MS = window.WT_RETRY_MS || 1500;
 const TYPE_MS = window.WT_TYPE_MS || 350;     // a pause in typing before the names are looked up
@@ -136,7 +167,10 @@ const SAY = { "No Response": "Please confirm or decline in Rock’s email or tex
 // The person picked (their My Spot ref) and their page; map pictures share the Maps page's storage (maps.html).
 const ME_KEY = "wt-me:" + CAMPUS, PAGE_KEY = ref => "wt-my:" + CAMPUS + ":" + ref, PIC_KEY = id => "wt-vmap:" + CAMPUS + ":" + id;
 
-const S = { view: "", ref: first.get("p") || "", my: null, at: 0, offline: false, campusName: "", q: "", found: null, seq: 0, findErr: "", note: "", pics: {}, asked: {}, err: {}, shown: {} };
+const S = { view: "", ref: first.get("p") || "", my: null, at: 0, offline: false, campusName: "", q: "", found: null, seq: 0, findErr: "", note: "", pics: {}, asked: {}, err: {}, shown: {}, ask: null, crewBusy: "", crewErr: "" };
+// "Something wrong with my schedule?" (0.11.1): the same choices as MY_ASKS in apps-script/MySpot.gs.
+const ASKS = [["time", "Wrong service time"], ["team", "Wrong team"], ["move", "I’d like to move to another service or team"],
+  ["back", "I’m back and want to serve again"], ["other", "Something else"]];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -171,6 +205,16 @@ async function call(params, tries = 3) {
   return { ok: false, code: "network", message: "Couldn’t reach the server." };
 }
 
+/** A save goes once, never retried on its own (a retry after one that landed would be refused as a second ask). */
+async function send(body) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const res = await fetch(API, { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+    clearTimeout(timer);
+    return await res.json();
+  } catch (e) { clearTimeout(timer); return { ok: false, code: "network", message: "That didn’t send. Check your signal and try again." }; }
+}
+
 function store(key, value) {
   try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (e) { /* private browsing or storage full */ }
 }
@@ -202,7 +246,7 @@ function fatal(text, retry) {
 const NOT_YET = "Next weekend’s schedule isn’t in yet. It’s usually here by Thursday.";
 
 function showFind(note) {
-  S.view = "find"; S.ref = ""; S.my = null; S.note = note || "";
+  S.view = "find"; S.ref = ""; S.my = null; S.ask = null; S.note = note || "";
   setAddress("");
   header("Find Your Spot", "");
   $("banner").hidden = true;
@@ -283,19 +327,104 @@ function tidy() {
 
 function drawMy() {
   S.view = "my";
-  const m = S.my, name = firstName(m.name), svcs = m.services || [];
+  const m = S.my, name = firstName(m.name), svcs = m.services || [], crews = m.crews || [];
   const days = [...new Set(svcs.map(x => x.service.day))];
-  header(name ? name + "’s Weekend" : "Your Weekend", !m.weekend ? "" : days.length === 1 ? dayLabel(m.weekend, days[0]) : "Weekend of " + weekendLabel(m.weekend));
+  // Someone on a weekday crew and no weekend team (0.12.0): their page is their crew, with nothing about the weekend.
+  if (!svcs.length && crews.length) header(name ? name + "’s Crew" : "Your Crew", "");
+  else header(name ? name + "’s Weekend" : "Your Weekend", !m.weekend ? "" : days.length === 1 ? dayLabel(m.weekend, days[0]) : "Weekend of " + weekendLabel(m.weekend));
   $("banner").hidden = !S.offline;
   $("banner").textContent = S.offline ? "No signal. This is your page from your last visit." : "";
   let h = "";
-  if (!svcs.length) {
+  if (!svcs.length && !crews.length) {
     h = `<div class="card"><div class="center"><p>${m.weekend ? "You’re not on the schedule for the weekend of " + esc(weekendLabel(m.weekend)) + ". If that’s a surprise, ask your leader." : NOT_YET}</p></div></div>`;
   }
   svcs.forEach((x, i) => { h += card(x, i, days.length > 1); });
+  h += weekCard(m, svcs);
+  crews.forEach((c, i) => { h += crewCard(c, i, m.own); });
+  if (m.own) h += askCard(m);
   h += `<div class="foot"><button class="lnk" data-act="notme">${name ? "Not " + esc(name) + "? " : ""}Find your name</button><span>Updated ${esc(clock(S.at))}</span></div>`;
   $("main").innerHTML = h;
   svcs.forEach(x => { if (x.map && on(x)) loadPic(x); });
+}
+
+/**
+ * Something wrong with my schedule? (0.11.1). Only on their own link (m.own): anyone can look anyone up, so the
+ * search's page can't ask. What they asked shows as Waiting on staff; the note goes to staff only and isn't sent back.
+ */
+const ASK_DONE = { "Open": ["wait", "Waiting on staff"], "Done": ["ok", "Done"], "Can’t Do": ["no", "Staff will be in touch about this."] };
+function askCard(m) {
+  const asks = m.asks || [], open = asks.find(x => x.status === "Open"), a = S.ask;
+  let h = `<section class="card ask" aria-labelledby="askHd">`;
+  if (asks.length) {
+    h += `<div class="hd"><h2 class="when" id="askHd">You Asked Staff</h2></div><ul class="kv">` + asks.map(x => {
+      const [dot, word] = ASK_DONE[x.status] || ["wait", x.status];
+      return `<li><span>${esc(x.choice)}</span><b><i class="sd ${dot}" aria-hidden="true"></i> ${esc(word)}</b></li>`;
+    }).join("") + `</ul>`;
+    if (open) return h + `</section>`;
+  }
+  if (!a) {
+    if (S.offline) return asks.length ? h + `</section>` : "";
+    return h + (asks.length ? `` : `<h2 class="sr" id="askHd">Your schedule</h2>`) + `<button class="open" data-act="ask"${asks.length ? ` style="border-top:1px solid var(--line)"` : ""}>Something wrong with my schedule?${CHEV}</button></section>`;
+  }
+  if (!asks.length) h += `<div class="hd"><h2 class="when" id="askHd">Something Wrong?</h2><p class="say">Staff look into it and get back to you. To accept or decline a date, use Rock’s email or text.</p></div>`;
+  h += `<ul class="opts" role="group" aria-label="What’s wrong">` + ASKS.map(([k, label]) =>
+    `<li><button class="opt" data-choice="${k}" aria-pressed="${a.choice === k}"><i class="rd" aria-hidden="true"></i>${esc(label)}</button></li>`).join("") + `</ul>`;
+  h += `<div class="fld"><label for="askNote">${a.choice === "other" ? "What’s wrong" : "Anything else? (optional)"}</label>`
+    + `<textarea id="askNote" maxlength="300">${esc(a.note)}</textarea><small>Only Host Team staff see this. Please leave out health details.</small>`
+    + (a.err ? `<p class="err" role="alert">${esc(a.err)}</p>` : "")
+    + `<div class="acts"><button class="btn" data-act="asksend"${a.sending ? " disabled" : ""}>${a.sending ? "Sending…" : "Send to Staff"}</button><button class="lnk" data-act="askcancel">Cancel</button></div></div>`;
+  return h + `</section>`;
+}
+
+async function sendMyAsk() {
+  const a = S.ask;
+  if (!a || a.sending) return;
+  if (!a.choice) { a.err = "Pick what’s wrong."; return drawMy(); }
+  if (a.choice === "other" && !a.note.trim()) { a.err = "Say what’s wrong."; return drawMy(); }
+  a.sending = true; a.err = ""; drawMy();
+  const r = await send({ route: "myAsk", campus: CAMPUS, p: S.ref, choice: a.choice, note: a.note.trim() });
+  if (S.ask !== a) return;
+  a.sending = false;
+  if (!r.ok) { a.err = r.message || "That didn’t send. Try again."; return drawMy(); }
+  S.ask = null; S.my.asks = r.asks || [];
+  store(PAGE_KEY(S.ref), JSON.stringify({ at: S.at, my: S.my }));
+  drawMy();
+  say("Sent to staff. They’ll get back to you.");
+}
+
+/**
+ * A weekday crew they're on (0.12.0, Crews.gs): its next four dates. On their own link they say Coming or Can’t for
+ * each, and tapping the one picked clears it. The search's page only shows what they said, since anyone can look
+ * anyone up there. Coverage only: they still check in at the Host Team computers.
+ */
+const CREW_WORD = { "Coming": ["ok", "Coming"], "Can’t": ["no", "Can’t make it"] };
+function crewCard(c, i, own) {
+  const d = s => { const x = ymd(s); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][x.getUTCDay()] + ", " + MONTHS[x.getUTCMonth()] + " " + x.getUTCDate(); };
+  let h = `<section class="card crew" aria-labelledby="crew${i}"><div class="hd"><h2 class="when" id="crew${i}">${esc(c.name)}</h2><p class="team">${esc(c.day + "s at " + c.time)}</p></div>`;
+  if (c.leads.length) h += `<ul class="kv"><li><span>${c.leads.length === 1 ? "Crew Lead" : "Crew Leads"}</span><b>${esc(c.leads.join(", "))}</b></li></ul>`;
+  c.weeks.forEach(w => {
+    const [dot, word] = CREW_WORD[w.status] || ["wait", own ? "Not said yet" : "Not said"], busy = S.crewBusy === c.id + "|" + w.date;
+    const tog = (st, label) => `<button class="tog" data-cw="${esc(c.id)}" data-dt="${esc(w.date)}" data-st="${esc(st)}" aria-pressed="${w.status === st}"${S.crewBusy || S.offline ? " disabled" : ""} aria-label="${esc(label + ", " + d(w.date))}">${esc(label)}</button>`;
+    h += `<div class="wk"><span><b>${esc(d(w.date))}</b><em><i class="sd ${dot}" aria-hidden="true"></i>${busy ? "Saving…" : esc(word)}</em></span>${own ? `<span class="two">${tog("Coming", "Coming")}${tog("Can’t", "Can’t")}</span>` : ""}</div>`;
+  });
+  if (S.crewErr && S.crewErr.startsWith(c.id + "|")) h += `<p class="err" role="alert">${esc(S.crewErr.slice(c.id.length + 1))}</p>`;
+  h += `<p class="say">${own ? "Your crew lead sees what you pick. You still check in at the Host Team computers." : "To say if you’re coming, use the link your crew lead texts you."}</p>`;
+  return h + `</section>`;
+}
+
+async function sendCrew(crew, date, status) {
+  if (S.crewBusy) return;
+  const c = S.my.crews.find(x => x.id === crew), w = c && c.weeks.find(x => x.date === date);
+  if (!w) return;
+  const to = w.status === status ? "" : status;
+  S.crewBusy = crew + "|" + date; S.crewErr = ""; drawMy();
+  const r = await send({ route: "myCrew", campus: CAMPUS, p: S.ref, crew, date, status: to });
+  S.crewBusy = "";
+  if (!r.ok) { S.crewErr = crew + "|" + (r.message || "That didn’t save. Try again."); return drawMy(); }
+  S.my.crews = r.crews || [];
+  store(PAGE_KEY(S.ref), JSON.stringify({ at: S.at, my: S.my }));
+  drawMy();
+  say(to === "Coming" ? "Saved: you’re coming." : to ? "Saved: you can’t make it." : "Cleared.");
 }
 
 /** Confirmed and No Response people are expected there; for them the spot, huddle and map show. */
@@ -319,7 +448,22 @@ function card(x, i, withDay) {
   if (x.leaders.length) rest += `<li><span>${x.leaders.length > 1 ? "Team Leaders" : "Team Leader"}</span><b>${x.leaders.map(esc).join("<br>")}</b></li>`;
   if (x.coaches.length) rest += `<li><span>${x.coaches.length > 1 ? "Coaches" : "Coach"}</span><b>${x.coaches.map(esc).join("<br>")}</b></li>`;
   if (rest) h += `<ul class="kv">${rest}</ul>`;
+  // Staff's note for this team this weekend (0.13.0, apps-script/Notes.gs).
+  const tn = on(x) && S.my.notes && (S.my.notes.teams || {})[x.team.id];
+  if (tn) h += `<div class="tnote"><span>From Staff</span><p>${esc(tn)}</p></div>`;
   return h + `</section>`;
+}
+
+/** This weekend's huddle and team time focus and staff's note for everyone (0.13.0), once, under the services. */
+function weekCard(m, svcs) {
+  const n = m.notes;
+  if (!n || !svcs.some(on)) return "";
+  let li = "";
+  if (n.huddleFocus) li += `<li><span>Huddle</span><b>${esc(n.huddleFocus)}</b></li>`;
+  if (n.teamTimeFocus) li += `<li><span>Team Time</span><b>${esc(n.teamTimeFocus)}</b></li>`;
+  const note = n.note ? `<div class="tnote"><span>From Staff</span><p>${esc(n.note)}</p></div>` : "";
+  if (!li && !note) return "";
+  return `<section class="card" aria-labelledby="wkHd"><div class="hd"><h2 class="when" id="wkHd">This Weekend</h2></div>${li ? `<ul class="kv">${li}</ul>` : ""}${note}</section>`;
 }
 
 /** Leader spots ("Usher Leader") and coaches aren't drawn on the team maps (Daniel, Dec 5), so theirs starts closed. */
@@ -364,10 +508,18 @@ document.addEventListener("click", e => {
   const d = e.target.closest("details[data-fold]");
   if (d && e.target.closest("summary")) S.shown[d.dataset.fold] = !d.open;
 });
-document.addEventListener("input", e => { if (e.target.id === "q") typed(e.target.value); });
+document.addEventListener("input", e => {
+  if (e.target.id === "q") typed(e.target.value);
+  if (e.target.id === "askNote" && S.ask) S.ask.note = e.target.value;
+});
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-ref],[data-act],[data-retry]");
+  const b = e.target.closest("[data-ref],[data-act],[data-retry],[data-choice],[data-cw]");
   if (!b) return;
+  if (b.dataset.cw) return sendCrew(b.dataset.cw, b.dataset.dt, b.dataset.st);
+  if (b.dataset.choice && S.ask) { S.ask.choice = b.dataset.choice; S.ask.err = ""; drawMy(); const n = $("askNote"); if (b.dataset.choice === "other" && n) n.focus(); return; }
+  if (b.dataset.act === "ask") { S.ask = { choice: "", note: "", err: "", sending: false }; drawMy(); const f = document.querySelector('[data-choice="time"]'); if (f) f.focus(); return; }
+  if (b.dataset.act === "askcancel") { S.ask = null; return drawMy(); }
+  if (b.dataset.act === "asksend") return sendMyAsk();
   if (b.dataset.ref) return loadMy(b.dataset.ref);
   if (b.dataset.act === "notme") { store(ME_KEY, ""); S.q = ""; return showFind(); }
   if (b.dataset.act === "refind") { S.findErr = ""; drawFound(); return lookUp(); }

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="referrer" content="no-referrer">
+<title>Weekday Crews · Host Team</title>
+<style>
+/* Weekday crews (0.12.0, idea 12): one crew's week, for its leader (a Crew link) and for staff (every crew). Who's
+   coming each week, open spots, a fill-in for one week, the crew's task list, and who's on the crew. Daniel, Dec 10,
+   2026: crews aren't Rock groups, so the hub keeps the list. Coverage only: everyone still checks in at the Host Team
+   computers for a name tag (Daniel, Dec 5).
+   Same look and tokens as the coach pages (pages/teams.html, the Life.Church app's light mode); rules in
+   docs/Design_Rules.md. Only the tokens this page uses are here. What the script sends is in apps-script/Crews.gs. */
+:root{
+  --bg:#f2f2f7;--card:#fff;--ink:#000;--text:#1c1c1e;--press:#ebebf0;--line:#e5e5ea;
+  --muted:#636366;--edge:#8a8a8e;
+  --red:#c4261b;--redbg:#fdeceb;
+  --amber:#7a5600;--amberbg:#fff1cc;
+  --dot-ok:#18a058;--dot-no:#e5484d;--dot-wait:#aeaeb2;
+  --fs-xs:calc(13rem / 17);--fs-sm:calc(16rem / 17);--fs-md:1rem;--fs-lg:calc(22rem / 17);
+  --fs-xl:min(calc(28rem / 17),40px);--fs-xxl:min(2rem,48px);
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-7:32px;
+  --r-box:14px;--r-card:18px;--r-pill:999px;
+  --tap:44px;--row:56px;
+  --gut:max(20px,calc((100% - 720px) / 2));
+}
+*{box-sizing:border-box}
+html{font-size:17px}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:default){html{font:-apple-system-body}}
+html,body{margin:0;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{font:var(--fs-md)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+svg{flex:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.topbar{display:flex;align-items:center;min-height:62px;padding:var(--sp-3) var(--gut) 0;padding-top:calc(var(--sp-3) + env(safe-area-inset-top,0px))}
+.circle{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--edge);display:inline-flex;align-items:center;justify-content:center;font:inherit;color:var(--ink);cursor:pointer;padding:0}
+header{padding:var(--sp-2) var(--gut) 0}
+header .kick{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+header h1{margin:2px 0 0;font-size:var(--fs-xxl);line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+header .sub{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--muted)}
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-1);font-size:var(--fs-sm);color:var(--muted);margin:0 0 var(--sp-1)}
+.trail a,.trail .lnk{color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:var(--tap);display:inline-flex;align-items:center}
+.trail [aria-current]{color:var(--ink);font-weight:600}
+.trail .sep{padding:0 2px}
+.banner{margin:var(--sp-3) var(--gut) 0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-box);font-size:var(--fs-sm);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.banner.bad{background:var(--redbg);color:var(--red)}
+.banner.wait{background:var(--amberbg);color:var(--amber)}
+main{padding:var(--sp-3) var(--gut) calc(var(--sp-7) + env(safe-area-inset-bottom,0px))}
+h2{margin:var(--sp-6) 0 var(--sp-3);font-size:var(--fs-lg);line-height:1.2;font-weight:700;color:var(--ink)}
+.card{background:var(--card);border-radius:var(--r-card);overflow:hidden;margin:0 0 var(--sp-3)}
+.weeks{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) 0 var(--sp-3)}
+.chip{flex:none;min-height:var(--tap);padding:var(--sp-2) 18px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+/* The stat card: counts for the week picked. */
+.stats{display:flex;background:var(--card);border-radius:var(--r-card);padding:var(--sp-4) var(--sp-1) 14px;margin:0 0 var(--sp-1)}
+.stat{flex:1;text-align:center;position:relative;min-width:0}
+.stat+.stat::before{content:"";position:absolute;left:0;top:10%;bottom:10%;border-left:1px solid var(--line)}
+.stat b{display:block;font-size:var(--fs-xl);font-weight:800;line-height:1.15;color:var(--muted)}
+.stat b.on{color:var(--text)}
+.stat b.red{color:var(--red)}
+.stat span{display:block;font-size:var(--fs-xs);line-height:1.25;color:var(--muted);margin-top:2px;text-wrap:balance}
+.sd{display:inline-block;flex:none;width:.62em;height:.62em;border-radius:50%;box-sizing:border-box}
+.sd.ok{background:var(--dot-ok)}.sd.wait{background:var(--dot-wait)}.sd.no{background:var(--dot-no)}.sd.open{border:2px solid var(--edge)}
+.stat span .sd{vertical-align:.05em;margin-right:5px}
+.pill{display:inline-flex;align-items:center;font-size:var(--fs-xs);font-weight:600;line-height:1.3;padding:2px 9px;border-radius:var(--r-pill);background:var(--line);color:var(--text);white-space:nowrap;border:1px solid transparent}
+.pill.fill{background:var(--card);border-color:var(--edge)}
+/* One row per person: the name opens what you can change about them; two pills say Coming or Can’t. */
+.rows{list-style:none;margin:0;padding:0}
+.rows>li+li{border-top:1px solid var(--line)}
+.who{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--row);padding:6px 12px 6px 18px}
+.nm{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 0;border:0;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer;min-height:var(--tap)}
+.nm[disabled]{cursor:default}
+.nm b{font-weight:600;color:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nm .at{font-size:var(--fs-sm);color:var(--muted);display:flex;align-items:center;gap:7px}
+.say2{display:flex;gap:6px;flex:none}
+.tog{min-height:var(--tap);min-width:var(--tap);padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--edge);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.tog[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tog[disabled]{opacity:.5;cursor:default}
+.more{padding:0 18px var(--sp-3);display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:var(--tap);padding:8px 20px;border-radius:var(--r-pill);border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--ink);color:#fff}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:default}
+/* A typed name: a fill-in for one week, or someone new on the crew. */
+.add{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-3) 18px}
+.add input{flex:1 1 180px;min-width:0;min-height:var(--tap);font:inherit;padding:0 12px;border:1px solid var(--edge);border-radius:var(--r-box);background:#fff;color:var(--ink)}
+.addrow{display:flex;align-items:center;width:100%;min-height:var(--row);padding:10px 18px;border:0;background:none;font:inherit;font-weight:600;text-align:left;color:var(--ink);cursor:pointer}
+.addrow:active,.go:active{background:var(--press)}
+/* The task list: a box per task, ticked for the week picked. */
+.task{display:flex;align-items:flex-start;gap:var(--sp-3);min-height:var(--row);padding:14px 18px;cursor:pointer}
+.task input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink)}
+.task span{display:flex;flex-direction:column}
+.task small{font-size:var(--fs-sm);color:var(--muted)}
+/* Staff's list of crews */
+.go{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--row);padding:10px 18px;border:0;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer;text-decoration:none}
+.go .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.go b{font-weight:600;color:var(--ink)}
+.go .at{font-size:var(--fs-sm);color:var(--muted)}
+.go .at strong{color:var(--red);font-weight:600}
+.chev{flex:none;width:9px;height:9px;border-right:2px solid var(--edge);border-bottom:2px solid var(--edge);transform:rotate(-45deg)}
+.hint{font-size:var(--fs-sm);color:var(--muted);margin:var(--sp-2) var(--sp-1) 0}
+.empty{padding:var(--sp-4) 18px;color:var(--muted);font-size:var(--fs-sm);margin:0}
+.center{padding:56px 16px;text-align:center;color:var(--muted)}
+.center p{margin:0 0 var(--sp-4)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar" hidden><button class="circle" data-act="list" aria-label="All crews"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<header>
+  <div id="trail"></div>
+  <p class="kick" id="kicker">Host Team</p>
+  <h1 id="title">Weekday Crews</h1>
+  <p class="sub" id="sub" hidden></p>
+</header>
+<div class="banner" id="banner" role="alert" hidden></div>
+<main id="main"><div class="center"><div class="spin"></div>Loading…</div></main>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+"use strict";
+// Talks to the same Apps Script web app as the team pages: GET route=crews for the crews this link sees, and POST
+// route=crew for each change (coverage, a task, a member). Every answer is the whole view again, so the page shows
+// what the sheet holds after each tap. A tap made on an older copy of the page is turned away and the page reloads.
+
+// The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API.
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
+const API = window.WT_API || SCRIPT_URL;
+const PAGE_VERSION = "0.12.0";
+const WAIT_MS = window.WT_WAIT_MS || 25000;
+const qs = new URLSearchParams(location.search);
+const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
+const TOKEN = qs.get("k") || "";
+// Staff inside the hub (the claude.ai staff artifact): bridge.js sets WTArtifact, and a trail goes back to Weekend.
+const IN_HUB = !!window.WTArtifact;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const COMING = "Coming", CANT = "Can’t";
+
+// d: the crews route's answer. crew: the crew open ("" = staff's list). week: the date picked on it.
+// busy: a save in flight (its row's buttons wait). open: the person whose choices are showing. confirm: Take Off asked.
+// typed: what's in the two name boxes, kept while the page redraws (a save that's turned away keeps the name).
+const S = { d: null, crew: qs.get("crew") || "", week: "", busy: "", open: "", confirm: "", adding: "", copied: "", typed: { fillName: "", memberName: "" } };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = t => { $("live").textContent = t; };
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+function ymd(s) { const p = String(s).split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)); }
+const day = s => { const d = ymd(s); return MONTHS[d.getUTCMonth()] + " " + d.getUTCDate(); };
+const crewOf = () => S.d && S.d.crews.find(c => c.id === S.crew);
+const weekOf = c => c.weeks.find(w => w.date === S.week) || c.weeks[0];
+const staff = () => S.d && S.d.me.role === "Staff";
+
+// ---------- talking to the script ----------
+
+async function call(method, body) {
+  const url = API + (method === "GET" ? "?" + new URLSearchParams(body).toString() : "");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), WAIT_MS);
+    try {
+      const res = await fetch(url, method === "GET" ? { signal: ctl.signal } :
+        { method: "POST", signal: ctl.signal, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+      clearTimeout(timer);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(timer);
+      if (attempt === 1 || method !== "GET") return { ok: false, code: "network", message: "Couldn’t reach the server. Check your connection and try again." };
+    }
+  }
+}
+
+async function load() {
+  if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
+  const r = await call("GET", { route: "crews", campus: CAMPUS, k: TOKEN });
+  // A coach or leader link belongs on the team pages, an admin link on To Do.
+  if (!r.ok && r.code === "role" && r.page === "teams") { location.replace("teams.html" + location.search); return; }
+  if (!r.ok && r.code === "role" && r.page === "requests") { location.replace("requests.html" + location.search); return; }
+  if (!r.ok) return fatal(r.message || "The crews couldn’t be loaded.", r.code === "network");
+  took(r);
+  render();
+}
+
+function took(r) {
+  S.d = r;
+  // A Crew link, or staff with one crew: straight to it. A crew that was turned off goes back to the list.
+  if (r.crews.length === 1 && (!staff() || !S.crew)) S.crew = r.crews[0].id;
+  if (S.crew && !crewOf()) S.crew = r.crews.length === 1 ? r.crews[0].id : "";
+  const c = crewOf();
+  if (c && !c.weeks.some(w => w.date === S.week)) S.week = c.weeks[0].date;
+}
+
+async function save(body, busy, done) {
+  if (S.busy) return;
+  S.busy = busy; banner(""); render();
+  const r = await call("POST", Object.assign({ route: "crew", campus: CAMPUS, k: TOKEN, crew: S.crew }, body));
+  S.busy = "";
+  if (!r.ok) {
+    banner(r.message || "That didn’t save. Try again.", r.code === "stale" ? "Reload" : "");
+    render();
+    return false;
+  }
+  took(r);
+  if (done) done(r);
+  render();
+  return true;
+}
+
+function fatal(text, retry) {
+  $("main").innerHTML = `<div class="center"><p>${esc(text)}</p>${retry ? `<button class="btn main" data-act="retry">Try Again</button>` : ""}</div>`;
+}
+
+function banner(text, btn) {
+  const b = $("banner");
+  b.hidden = !text;
+  b.className = "banner bad";
+  b.innerHTML = text ? `<span>${esc(text)}</span>${btn ? `<button class="btn" data-act="reload">${esc(btn)}</button>` : ""}` : "";
+}
+
+// ---------- drawing ----------
+
+function render() {
+  const d = S.d, c = crewOf();
+  $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
+  $("topbar").hidden = !(c && staff() && d.crews.length > 1);
+  $("trail").innerHTML = IN_HUB ? trail(c) : "";
+  history.replaceState(null, "", "?" + new URLSearchParams(Object.assign({ c: CAMPUS, k: TOKEN }, S.crew && staff() ? { crew: S.crew } : {})).toString());
+  if (!c) return listView(d);
+  document.title = c.name + " · Host Team";
+  $("title").textContent = c.name;
+  $("sub").hidden = false;
+  $("sub").textContent = c.day + "s at " + c.time + (c.needed !== "" ? " · needs " + c.needed : "");
+  const w = weekOf(c);
+  let h = `<div class="weeks" role="group" aria-label="Week">${c.weeks.map(x => `<button class="chip" data-week="${esc(x.date)}" aria-pressed="${x.date === w.date}">${esc(day(x.date))}</button>`).join("")}</div>`;
+  h += stats(c, w) + peopleCard(c, w) + tasksCard(c, w) + addCard(c);
+  $("main").innerHTML = h;
+}
+
+/** Staff in the hub: Weekend › Weekday Crews › Thursday Crew. Each step but the last goes back up a level. */
+function trail(c) {
+  const wk = "weekend.html?c=" + encodeURIComponent(CAMPUS) + "&k=" + encodeURIComponent(TOKEN);
+  const bits = [`<a href="${esc(wk)}">Weekend</a>`];
+  bits.push(c && S.d.crews.length > 1 ? `<button class="lnk" data-act="list">Weekday Crews</button>` : `<span aria-current="page">Weekday Crews</span>`);
+  if (c && S.d.crews.length > 1) bits.push(`<span aria-current="page">${esc(c.name)}</span>`);
+  return `<nav class="trail" aria-label="You are here">${bits.join(`<span class="sep" aria-hidden="true">›</span>`)}</nav>`;
+}
+
+/** Staff's list: each crew's next date and how many are coming. */
+function listView(d) {
+  document.title = "Weekday Crews · Host Team";
+  $("title").textContent = "Weekday Crews";
+  $("sub").hidden = true;
+  if (!d.crews.length) { $("main").innerHTML = `<div class="card"><p class="empty">No weekday crews yet. Add them on Setup, under Weekday Crews.</p></div>`; return; }
+  $("main").innerHTML = `<ul class="rows card">${d.crews.map(c => {
+    const w = c.weeks[0];
+    return `<li><button class="go" data-crew="${esc(c.id)}"><span class="tx"><b>${esc(c.name)}</b><span class="at">${esc(c.day.slice(0, 3) + ", " + day(w.date) + " at " + c.time)}</span><span class="at">${coverWords(c, w)}</span></span><span class="chev" aria-hidden="true"></span></button></li>`;
+  }).join("")}</ul>`;
+}
+
+/** "2 of 4 coming · 2 open" (open is the row's one red), or "3 coming" when the crew has no count. */
+function coverWords(c, w) {
+  const bits = [c.needed !== "" ? w.coming + " of " + c.needed + " coming" : plural(w.coming, "coming", "coming")];
+  if (w.cant) bits.push(w.cant + " can’t");
+  let h = esc(bits.join(" · "));
+  if (w.open) h += " · <strong>" + esc(w.open + " open") + "</strong>";
+  return h;
+}
+
+function stats(c, w) {
+  const quiet = w.people.filter(p => !p.status).length;
+  const tile = (n, label, dot, cls) => `<div class="stat"><b class="${n ? cls || "on" : ""}">${n}</b><span aria-hidden="true">${dot ? `<i class="sd ${dot}"></i>` : ""}${label}</span><span class="sr">${n} ${label.toLowerCase()}</span></div>`;
+  return `<div class="stats">${tile(w.coming, "Coming", "ok")}${tile(w.cant, "Can’t", "no")}${tile(quiet, "Not Heard", "wait")}${c.needed !== "" ? tile(w.open, "Open", "open", "red") : ""}</div>`;
+}
+
+function statusAt(p) {
+  if (p.status === COMING) return `<span class="sd ok" aria-hidden="true"></span>${p.self ? "Coming, they said on My Spot" : "Coming"}`;
+  if (p.status === CANT) return `<span class="sd no" aria-hidden="true"></span>${p.self ? "Can’t make it, they said on My Spot" : "Can’t make it"}`;
+  return `<span class="sd wait" aria-hidden="true"></span>Not heard yet`;
+}
+
+function peopleCard(c, w) {
+  let h = `<h2>${esc(day(w.date))}</h2>`;
+  if (!w.people.length) h += `<div class="card"><p class="empty">Nobody’s on ${esc(c.name)} yet. Add people below.</p>`;
+  else {
+    h += `<div class="card"><ul class="rows">`;
+    w.people.forEach(p => {
+      const mine = S.busy === p.ref, open = S.open === p.ref && p.member;
+      const tog = (st, label) => `<button class="tog" data-ref="${esc(p.ref)}" data-st="${esc(st)}" data-from="${esc(p.status)}" aria-pressed="${p.status === st}"${S.busy ? " disabled" : ""} aria-label="${esc(label + ", " + p.name + ", " + day(w.date))}">${esc(label)}</button>`;
+      h += `<li><div class="who"><button class="nm" data-person="${esc(p.ref)}"${p.member ? ` aria-expanded="${open}"` : " disabled"}><b>${esc(p.name)}${p.lead ? ` <span class="pill">Lead</span>` : ""}${p.member ? "" : ` <span class="pill fill">Fill-In</span>`}</b><span class="at">${mine ? "Saving…" : statusAt(p)}</span></button>`
+        + `<span class="say2">${tog(COMING, "Coming")}${tog(CANT, "Can’t")}</span></div>`;
+      if (open) h += personMore(c, p);
+      h += `</li>`;
+    });
+    h += `</ul>`;
+  }
+  // A fill-in: someone who isn't on the crew covering this one week.
+  h += S.adding === "fill"
+    ? `<div class="add"><label class="sr" for="fillName">Fill-in’s name</label><input id="fillName" type="text" maxlength="60" placeholder="First and last name" autocomplete="off" value="${esc(S.typed.fillName)}"><button class="btn main" data-act="fillAdd"${S.busy ? " disabled" : ""}>Add for ${esc(day(w.date))}</button><button class="btn" data-act="cancelAdd">Cancel</button></div>`
+    : `<button class="addrow" data-act="fill">Add a Fill-In for ${esc(day(w.date))}</button>`;
+  return h + `</div><p class="hint">Mark here who’s coming. Everyone still checks in at the Host Team computers for a name tag.</p>`;
+}
+
+/** A member's choices: lead, their own My Spot link, take them off the crew (asked in place first). */
+function personMore(c, p) {
+  const bits = [`<button class="btn" data-act="lead" data-ref="${esc(p.ref)}"${S.busy ? " disabled" : ""}>${p.lead ? "Not a Lead" : "Make Lead"}</button>`];
+  if (p.my) bits.push(`<button class="btn" data-act="copy" data-link="${esc(p.my)}">${S.copied === p.ref ? "Copied" : "Copy My Spot Link"}</button>`);
+  bits.push(S.confirm === p.ref
+    ? `<button class="btn danger" data-act="off" data-ref="${esc(p.ref)}"${S.busy ? " disabled" : ""}>Take ${esc(p.name)} Off ${esc(c.name)}</button><button class="btn" data-act="cancelOff">Cancel</button>`
+    : `<button class="btn" data-act="askOff" data-ref="${esc(p.ref)}">Take Off Crew</button>`);
+  return `<div class="more">${bits.join("")}</div>`;
+}
+
+function tasksCard(c, w) {
+  let h = `<h2>${esc(c.name)} List</h2>`;
+  if (!c.tasks.length) return h + `<div class="card"><p class="empty">No tasks yet. Staff add them on Setup.</p></div>`;
+  const done = {}; w.done.forEach(x => { done[x.id] = x.by; });
+  h += `<ul class="rows card">${c.tasks.map(t => `<li><label class="task"><input type="checkbox" data-task="${esc(t.id)}"${done[t.id] ? " checked" : ""}${S.busy ? " disabled" : ""}><span>${esc(t.text)}${done[t.id] ? `<small>Done, ${esc(done[t.id])}</small>` : ""}</span></label></li>`).join("")}</ul>`;
+  return h + `<p class="hint">The list starts fresh each week.</p>`;
+}
+
+function addCard(c) {
+  let h = `<h2>Add to ${esc(c.name)}</h2><div class="card">`;
+  h += `<div class="add"><label class="sr" for="memberName">Name of someone joining ${esc(c.name)}</label><input id="memberName" type="text" maxlength="60" placeholder="First and last name" autocomplete="off" value="${esc(S.typed.memberName)}"><button class="btn main" data-act="memberAdd"${S.busy ? " disabled" : ""}>Add to Crew</button></div></div>`;
+  return h + `<p class="hint">${staff() ? "Change the day, time, count or tasks on Setup, under Weekday Crews." : "To change the day, time or tasks, ask Host Team staff."}</p>`;
+}
+
+// ---------- taps ----------
+
+document.addEventListener("click", async e => {
+  const el = e.target.closest("button,[data-task]");
+  if (!el) return;
+  const c = crewOf();
+  if (el.dataset.act === "retry" || el.dataset.act === "reload") { banner(""); $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading…</div>`; return load(); }
+  if (el.dataset.act === "list") { S.crew = ""; S.open = ""; S.adding = ""; render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.crew) { S.crew = el.dataset.crew; S.week = ""; took(S.d); render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.week) { S.week = el.dataset.week; S.open = ""; S.adding = ""; render(); say("Showing " + day(S.week)); return; }
+  if (el.dataset.person) { S.open = S.open === el.dataset.person ? "" : el.dataset.person; S.confirm = ""; S.copied = ""; render(); return; }
+  if (el.dataset.st !== undefined && el.dataset.ref) {
+    // Tapping the one already picked clears it, back to Not heard yet.
+    const p = weekOf(c).people.find(x => x.ref === el.dataset.ref), to = p.status === el.dataset.st ? "" : el.dataset.st;
+    const ok = await save({ action: "cover", date: weekOf(c).date, ref: p.ref, status: to, from: el.dataset.from }, p.ref);
+    if (ok) say(p.name + ": " + (to === COMING ? "coming" : to === CANT ? "can’t make it" : "not heard yet") + ", " + day(S.week));
+    return;
+  }
+  if (el.dataset.act === "fill") { S.adding = "fill"; render(); $("fillName").focus(); return; }
+  if (el.dataset.act === "cancelAdd") { S.adding = ""; render(); return; }
+  if (el.dataset.act === "fillAdd") {
+    const name = $("fillName").value.trim();
+    if (!name) { banner("Type the fill-in’s name."); return; }
+    if (await save({ action: "cover", date: weekOf(c).date, name, status: COMING }, "fill")) { S.adding = ""; S.typed.fillName = ""; render(); say(name + " added for " + day(S.week)); }
+    return;
+  }
+  if (el.dataset.act === "memberAdd") {
+    const name = $("memberName").value.trim();
+    if (!name) { banner("Type their name."); return; }
+    if (await save({ action: "member", name }, "member")) { S.typed.memberName = ""; render(); say(name + " added to " + c.name); }
+    return;
+  }
+  if (el.dataset.act === "lead") {
+    const p = c.members.find(x => x.ref === el.dataset.ref);
+    if (await save({ action: "member", ref: p.ref, lead: !p.lead }, p.ref)) say(p.name + (p.lead ? " isn’t a lead now" : " is a lead now"));
+    return;
+  }
+  if (el.dataset.act === "askOff") { S.confirm = el.dataset.ref; render(); return; }
+  if (el.dataset.act === "cancelOff") { S.confirm = ""; render(); return; }
+  if (el.dataset.act === "off") {
+    const p = c.members.find(x => x.ref === el.dataset.ref);
+    if (await save({ action: "member", ref: p.ref, on: false }, p.ref)) { S.open = ""; S.confirm = ""; render(); say(p.name + " is off " + c.name); }
+    return;
+  }
+  if (el.dataset.act === "copy") {
+    const ref = S.open;
+    try { await navigator.clipboard.writeText(el.dataset.link); S.copied = ref; render(); say("Link copied. Text it to them."); }
+    catch (x) { banner("Copying didn’t work here. Long-press to copy: " + el.dataset.link); }
+  }
+});
+
+document.addEventListener("change", e => {
+  const box = e.target.closest("[data-task]");
+  if (!box) return;
+  const c = crewOf(), t = c.tasks.find(x => x.id === box.dataset.task);
+  save({ action: "task", date: weekOf(c).date, task: t.id, done: box.checked }, "task").then(ok => { if (ok) say(t.text + (box.checked ? ": done" : ": not done")); });
+});
+
+document.addEventListener("input", e => { if (e.target.id in S.typed) S.typed[e.target.id] = e.target.value; });
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "fillName") document.querySelector('[data-act="fillAdd"]').click();
+  if (e.target.id === "memberName") document.querySelector('[data-act="memberAdd"]').click();
+});
+
+load();
+</script>
+</body>
+</html>

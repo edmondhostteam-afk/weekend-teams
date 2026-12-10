@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f2f2f7">
 <meta name="referrer" content="no-referrer">
-<title>Weekend Hub · Host Team</title>
+<title>Host Team Hub</title>
+<script src="doc-view.js"></script>
 <style>
 /* Coach and leader pages follow the Life.Church app's light mode (Daniel picked it Dec 4, 2026, from
    docs/mockups/teams-styles.html, style B): a gray page, big black titles, white rounded cards with rows and chevrons,
@@ -312,6 +313,19 @@ dialog.sheet{overscroll-behavior:contain}
 .sh-foot .frow .btn.main{flex:1 1 100%}
 .sh-foot .fnote{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--amber)}
 .why{margin:var(--sp-1) 0 var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
+/* Docs and door sheets (0.13.1) */
+.teams.docs a{display:flex;align-items:center;gap:14px;min-height:64px;padding:var(--sp-3) 18px;color:inherit;text-decoration:none}
+.teams.docs a:active{background:var(--press)}
+.printrow{margin:var(--sp-4) var(--sp-1) 0}
+/* This weekend's notes (0.13.0) */
+.wknotes{background:var(--card);border-radius:var(--r-card);padding:var(--sp-3) 18px var(--sp-4);margin:0 0 var(--sp-4)}
+.wknotes h2{margin:0 0 var(--sp-2)}
+.wknotes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.wknotes li{display:flex;flex-direction:column;gap:2px}
+.wknotes b{font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+.wknotes span{font-size:var(--fs-md);color:var(--ink)}
+.wknotes .by{color:var(--muted)}
+.wknotes .txt{white-space:pre-line}
 .card{background:var(--card);border-radius:var(--r-card);padding:var(--sp-4) 18px;margin:var(--sp-1) 0 var(--sp-3);font-size:var(--fs-md);color:var(--text)}
 .opts>li{display:flex;flex-wrap:wrap;align-items:center}
 .opt{display:flex;align-items:center;gap:var(--sp-3);flex:1 1 0;min-width:0;min-height:var(--row);padding:var(--sp-3) 18px;margin:0;border:none;background:var(--card);font:inherit;text-align:left;color:inherit;cursor:pointer}
@@ -364,6 +378,8 @@ div.opt{cursor:default}
 .leave+.leave{margin-top:var(--sp-2)}
 .leave+.opts{margin-top:var(--sp-3)}
 .opt .ai{flex:none;display:flex;color:var(--muted)}
+.sh-body select.lowpick{width:100%;min-height:var(--tap);font:inherit;font-size:var(--fs-sm);padding:var(--sp-2) 14px;border:1px solid var(--edge);border-radius:var(--r-box);background:var(--card);color:var(--ink)}
+.sh-body input.pbwhere{width:100%;min-height:var(--tap);font:inherit;font-size:var(--fs-sm);padding:var(--sp-2) 14px;border:1px solid var(--edge);border-radius:var(--r-box);background:var(--card)}
 .sh-body input[type=date]{min-height:var(--tap);font:inherit;font-size:var(--fs-sm);padding:var(--sp-2) 14px;border:1px solid var(--edge);border-radius:var(--r-box);background:var(--card);margin-top:var(--sp-2)}
 .sh-err{background:var(--redbg);color:var(--red);border-radius:var(--r-box);padding:var(--sp-3) 14px;margin:var(--sp-3) 0 0;font-size:var(--fs-sm);font-weight:600}
 .facts{list-style:none;margin:0;padding:0;background:var(--card);border-radius:var(--r-card)}
@@ -384,7 +400,7 @@ div.opt{cursor:default}
 <body>
 <div class="topbar"><span id="topL"></span><button class="avatar" id="avatar" data-act="me" hidden></button></div>
 <header id="head">
-  <h1 id="title">Weekend Hub</h1>
+  <h1 id="title">Host Team Hub</h1>
   <p class="sub"><span id="kicker">Host Team</span><span id="dot" hidden> · </span><span id="who"></span></p>
 </header>
 <div class="banner" id="banner" role="status" hidden></div>
@@ -420,7 +436,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.9.0";
+const PAGE_VERSION = "0.13.2";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -439,7 +455,7 @@ const VIEWS = ["spots", "people", "whole"];
 // the place of the round back button, and the hub's Weekend page picks the service, so the service chips stay hidden.
 const IN_HUB = !!window.WTArtifact;
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
-const S = { d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
+const S = { opening: "", d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
   gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null,
   // Assignment maps (v0.6.8): which team's map is open (closed on every visit), pictures by map ID, a failed load.
   mapOpen: "", mapPics: {}, mapErr: "",
@@ -521,7 +537,11 @@ const PATHS = {
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/>',
   // The You sheet (0.9.0): My Spot and Copy My Link.
   pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
-  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  // Docs (0.13.1): a file and a link.
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
 };
 const ico = (name, size = 20, filled = false) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>`;
 const CHEV = `<span class="go">${ico("chev", 18)}</span>`;
@@ -622,6 +642,8 @@ async function load(quiet) {
   } });
   S.busy = false; S.trying = 0;
   // An admin volunteer's link belongs on Rock Requests.
+  // A weekday Crew link (0.12.0) opens its crew page.
+  if (!r.ok && r.code === "role" && r.page === "crews") { location.replace("crews.html" + location.search); return; }
   if (!r.ok && r.code === "role" && r.page === "requests") { location.replace("requests.html" + location.search); return; }
   if (!r.ok) {
     // No signal but something on screen: keep it, and say how old it is at the top.
@@ -700,7 +722,7 @@ function render() {
   const d = S.d, me = d.me, svc = cur(), team = svc && S.team ? svc.teams.find(t => t.id === S.team) : null;
   const week = d.weekend ? "Weekend of " + weekendLabel(d.weekend) : "No roster yet", age = rosterAge();
   $("kicker").textContent = d.campusName || CAMPUS + " Host Team";
-  document.title = (team ? team.name : svc ? svcLong(svc) : "Weekend Hub") + " · Host Team";
+  document.title = (team ? team.name + " · " : svc ? svcLong(svc) + " · " : "") + "Host Team Hub";
 
   // Staff can switch services; a coach or leader sees only their own.
   const nav = $("nav");
@@ -714,7 +736,7 @@ function render() {
   $("topL").innerHTML = IN_HUB && me.role === "Staff" ? trail(svc, team)
     : team && me.role !== "Leader" ? `<button class="circle" data-act="back" aria-label="All Teams">${ico("back", 22)}</button>` : "";
   $("dot").hidden = false;
-  if (!svc) { $("title").textContent = "Weekend Hub"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderBanner(); renderBar(); return; }
+  if (!svc) { $("title").textContent = "Host Team Hub"; $("who").textContent = me.name + "’s link"; $("main").innerHTML = `<p class="lead">There are no services set up yet.</p>`; renderBanner(); renderBar(); return; }
   if (team) {
     $("title").textContent = team.name;
     $("who").textContent = [svcLong(svc), week, age].filter(Boolean).join(" · ");
@@ -813,7 +835,89 @@ function listView(svc, d) {
     h += `<li><button data-team="${esc(t.id)}"><span class="ic">${ico(TEAM_ICON[t.id] || "users", 22)}</span><span class="t"><b>${esc(t.name)}</b><span class="cnts">${countLine(c)}</span>`
       + `${plan ? `<span class="plan">${plan}</span>` : ""}</span>${n}${CHEV}</button></li>`;
   });
-  return h + `</ul>`;
+  // This weekend's notes (0.13.0) under the teams: the coach looks at who's coming first. Then Docs and the door
+  // sheets to print (0.13.1).
+  const printable = svc.teams.some(t => t.positions.length);
+  return h + `</ul>` + weekNotes(svc, null) + docsCard(S.d.docs || [], null)
+    + (printable && d.weekend ? `<p class="printrow"><button class="lnk" data-act="print-all">Print Door Sheets</button></p>` : "");
+}
+
+/**
+ * This weekend's notes (0.13.0, apps-script/Notes.gs): the Weekend Planner's huddle and team time focus with this
+ * service's leaders, and staff's notes. svc: the weekend part (the service page, or a leader's team page); t: the
+ * team's own note. "" when there's nothing to say.
+ */
+function weekNotes(svc, t) {
+  const n = S.d.notes;
+  if (!n || !S.d.weekend) return "";
+  const lines = [];
+  if (svc) {
+    const x = (n.services || {})[svc.id] || {};
+    // "Friction equals fruit, led by Cy East"; the leader alone when the Planner has no focus yet.
+    const one = (focus, who) => esc(focus) + (who ? `<span class="by">${focus ? ", led by " : "Led by "}${esc(who)}</span>` : "");
+    if (n.huddleFocus || x.huddle) lines.push(`<li><b>Huddle</b><span>${one(n.huddleFocus, x.huddle)}</span></li>`);
+    if (n.teamTimeFocus || x.teamTime) lines.push(`<li><b>Team Time</b><span>${one(n.teamTimeFocus, x.teamTime)}</span></li>`);
+    if (x.orientation) lines.push(`<li><b>Orientation</b><span>${esc(x.orientation)}</span></li>`);
+    if (n.note) lines.push(`<li><b>From Staff</b><span class="txt">${esc(n.note)}</span></li>`);
+  }
+  const tn = t && (n.teams || {})[t.id];
+  if (tn) lines.push(`<li><b>${esc(t.name)}</b><span class="txt">${esc(tn)}</span></li>`);
+  if (!lines.length) return "";
+  return `<section class="wknotes" aria-label="This weekend’s notes"><h2>This Weekend</h2><ul>${lines.join("")}</ul></section>`;
+}
+
+/**
+ * Docs (0.13.1, apps-script/Docs.gs): files and links staff keep, like the usher sign-in sheet. A file opens in the
+ * doc viewer (doc-view.js) with Print; a link opens the page. t: the team page (only that team's docs); null: the
+ * service page (every doc this link sees). "" when there are none.
+ */
+function docsCard(list, t) {
+  if (!list.length) return "";
+  const rows = list.map(x => {
+    const sub = [x.category, x.kind === "Link" ? "Link" : /pdf/.test(x.type) ? "PDF" : "Picture"].filter(Boolean).join(" · ");
+    const inner = `<span class="ic">${ico(x.kind === "Link" ? "link" : "doc", 22)}</span><span class="t"><b>${esc(x.title)}</b><span class="cnts">${esc(sub)}</span></span>`;
+    return x.kind === "Link"
+      ? `<li><a href="${esc(x.link)}" target="_blank" rel="noopener">${inner}${CHEV}</a></li>`
+      : `<li><button data-doc="${esc(x.id)}"${S.opening === x.id ? ` aria-busy="true"` : ""}>${inner}${S.opening === x.id ? `<span class="n">Opening…</span>` : CHEV}</button></li>`;
+  }).join("");
+  return `<h2>Docs</h2><ul class="teams docs">${rows}</ul>`;
+}
+
+async function openDoc(id) {
+  const x = (S.d.docs || []).find(v => v.id === id);
+  if (!x || S.opening) return;
+  S.opening = id; render();
+  const r = await call({ route: "doc", campus: CAMPUS, k: TOKEN, doc: id });
+  S.opening = "";
+  render();
+  if (!r.ok) return note(r.message || "That doc couldn’t be opened.", true);
+  WTDocView.file({ title: x.title, type: r.doc.type, data: r.doc.data, fileName: r.doc.fileName });
+}
+
+/**
+ * Door sheets (0.13.1, idea 10): each spot and who's in it, from the placements, so nobody retypes the Usher
+ * Assignments doc or the greeter door plan. Paper for the door, so it's plain: spots in the Spots order, then who
+ * hasn't got a spot yet. Names as this link sees them (a coach sees students by first name). The usher sign-in sheet
+ * stays paper (Daniel, Dec 10, 2026); staff keep it on Docs.
+ */
+function doorSheet(svc, t) {
+  const rows = spotOrder(svc, t).map(x => {
+    const ps = inPos(svc, t, x.id).map(p => shown(t, p)), open = x.min > ps.length ? x.min - ps.length : 0;
+    const who = ps.map(esc).join(", ") + (open ? `<span class="ds-open">${ps.length ? ", " : ""}${open} open</span>` : "");
+    return `<tr><td>${esc(x.name)}</td><td>${who || `<span class="ds-open">Open</span>`}</td><td></td></tr>`;
+  }).join("");
+  const free = t.people.filter(p => placeable(p) && !at(svc, t, p));
+  const line = (label, ps) => ps.length ? `<p><b>${esc(label)}:</b> ${esc(ps.map(p => shown(t, p)).join(", "))}</p>` : "";
+  return `<section class="ds"><h1>${esc(t.name)}</h1><p class="ds-sub">${esc(svcLong(svc))} · Weekend of ${esc(weekendLabel(S.d.weekend))}</p>`
+    + `<table><thead><tr><th>Spot</th><th>Who</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>`
+    + line("No spot yet, confirmed", free.filter(p => p.status === "Confirmed")) + line("No spot yet, no response", free.filter(p => p.status === "No Response"))
+    + `<p class="ds-foot">From Host Team Hub, ${esc(new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}. Everyone still checks in at the Host Team computers.</p></section>`;
+}
+const DS_STYLE = `<style>.ds h1{font-size:22px;margin:0 0 2px}.ds-sub{margin:0 0 12px;color:#444}.ds table{width:100%;border-collapse:collapse;margin:0 0 12px}.ds th,.ds td{border:1px solid #999;padding:7px 9px;text-align:left;vertical-align:top}.ds th{background:#eee}.ds td:first-child{width:34%;font-weight:600}.ds td:last-child{width:28%}.ds-open{color:#666;font-style:italic}.ds p{margin:4px 0}.ds-foot{margin-top:14px!important;font-size:12px;color:#666}.ds+.ds{page-break-before:always;break-before:page;margin-top:28px}</style>`;
+function printSheets(svc, teams) {
+  const list = teams.filter(t => t.positions.length);
+  if (!list.length) return;
+  WTDocView.sheet({ title: list.length === 1 ? list[0].name + " Door Sheet" : svcLong(svc) + " Door Sheets", html: DS_STYLE + list.map(t => doorSheet(svc, t)).join("") });
 }
 
 function teamView(svc, t) {
@@ -833,6 +937,10 @@ function teamView(svc, t) {
   h += `<div class="seg" role="group" aria-label="Show">${halves.map(([v, label, cnt, red]) =>
     `<button data-view="${v}" aria-pressed="${view === v}">${label}${cnt ? `<span class="sr">,</span> <i${red ? ` class="red"` : ""}>${esc(cnt)}</i>` : ""}</button>`).join("")}</div>`;
   if (view === "whole") return h + wholeView(svc, t);
+  // This weekend's notes (0.13.0): the team's own note; a leader, who has no service page, gets the rest here too.
+  h += weekNotes(S.d.me.role === "Leader" ? svc : null, t);
+  // Docs for this team (0.13.1), and everyone's for a leader, who has no service page.
+  h += docsCard((S.d.docs || []).filter(x => x.who.split(",").includes(t.id) || (S.d.me.role === "Leader" && x.who === "everyone")), t);
   // The team's map, closed until someone wants it (Daniel, Dec 5, 2026: the usher sections map).
   if (t.map) h += mapCard(t);
   // 2. Spots, unless People is picked.
@@ -871,16 +979,42 @@ function wholeView(svc, t) {
   }
   const w = wholeHere(svc, t), key = svc.id + "|" + t.id, L = S.wholeLoad && S.wholeLoad.key === key ? S.wholeLoad : null;
   if (!w && !L) setTimeout(() => loadWholeView(svc, t), 0);
-  h += `<h2>Everyone on ${esc(t.name)}${w ? `<small>${w.people.length}</small>` : ""}</h2>`;
-  if (L && L.err) return h + `<p class="why">${esc(L.err)} <button class="lnk" data-act="whole-retry">Try Again</button></p>`;
-  if (!w) return h + `<div class="center" style="padding:20px"><div class="spin"></div>Loading…</div>`;
-  if (!w.people.length) return h + `<p class="why">Nobody has been scheduled here yet.</p>`;
+  const everyone = `<h2>Everyone on ${esc(t.name)}${w ? `<small>${w.people.length}</small>` : ""}</h2>`;
+  if (L && L.err) return h + everyone + `<p class="why">${esc(L.err)} <button class="lnk" data-act="whole-retry">Try Again</button></p>`;
+  if (!w) return h + everyone + `<div class="center" style="padding:20px"><div class="spin"></div>Loading…</div>`;
+  if (!w.people.length) return h + everyone + `<p class="why">Nobody has been scheduled here yet.</p>`;
+  h += myPeopleView(w) + everyone;
   h += `<p class="why" style="margin:0 0 var(--sp-2)">Everyone ever scheduled here, not just this weekend. Tap a name to set their usual spot or who they serve with, or to ask staff for a change in Rock.</p>`;
   return h + `<ul class="people">` + w.people.map(m => {
     const partner = m.partner && memberOf(m.partner);
     const sub = [m.leader ? "Leader" : "", m.student ? "Student" : "", m.usual ? "Usually " + posName(m.usual) : "", partner ? "Serves with " + partner.name : "", "Scheduled " + plural(m.times, "weekend", "weekends")].filter(Boolean).join(" · ");
     return `<li><button class="row" data-member="${esc(m.ref)}"><span class="tx"><span class="nm">${esc(m.name)}</span><span class="at none">${esc(sub)}</span>${leavePill(m)}</span>${CHEV}</button></li>`;
   }).join("") + `</ul>`;
+}
+
+/**
+ * My People (0.10.3; myPeople_ in SpanOfCare.gs): the people on this team whose Span of Care card each leader holds,
+ * with one next step each. A leader sees their own; a coach and staff see each holder's list. The follow-up itself is
+ * logged in the app, as now. Tone: amber for the two that need a conversation, plain for the rest (Design_Rules 4).
+ */
+const CARE_TONE = { "Stopped Serving": "wait", "Check In": "wait", "New": "", "All Good": "ok" };
+function myPeopleView(w) {
+  const c = w.care;
+  if (!c || (!c.groups.length && !c.noCard)) return "";
+  const shortDay = ymd => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(ymd || ""); return m ? MONTHS[Number(m[2]) - 1] + " " + Number(m[3]) : ""; };
+  const row = p => {
+    const m = memberOf(p.ref);
+    if (!m) return "";
+    // Tableau's Completed is Rock's Future Follow-up: done for now, with the next one dated.
+    const sub = [p.status === "Completed" ? "Followed up" : p.status, p.followUp ? (p.status === "Completed" ? "Next " : "Follow-up ") + shortDay(p.followUp) : ""].filter(Boolean).join(" · ");
+    return `<li><button class="row" data-member="${esc(p.ref)}"><span class="tx"><span class="nm">${esc(m.name)}</span><span class="at none">${esc(sub)}</span><span class="chips1"><span class="pill${CARE_TONE[p.step] ? " " + CARE_TONE[p.step] : ""}">${esc(p.step)}</span></span></span>${CHEV}</button></li>`;
+  };
+  let h = `<h2>Span of Care</h2><p class="why" style="margin:0 0 var(--sp-2)">Who each leader follows up with, and the next step for each. Log each follow-up in the app as you do now.</p>`;
+  c.groups.forEach(g => {
+    h += `<h3 class="minor">${esc(g.mine ? "Your People" : g.holder + "’s People")}<small>${g.people.length}</small></h3><ul class="people small">${g.people.map(row).join("")}</ul>`;
+  });
+  if (c.noCard) h += `<p class="why">${esc(plural(c.noCard, "person here has", "people here have"))} no Span of Care card. Span of Care on To Do gives them one.</p>`;
+  return h;
 }
 
 /**
@@ -1151,6 +1285,88 @@ function askSheet() {
   body += `<label class="lbl" for="askNote">Note for staff (optional)</label><textarea id="askNote" maxlength="200">${esc(sh.note || "")}</textarea>`;
   if (sh.err) body += `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
   return body;
+}
+
+// ---------- Report a Problem (0.11.0, idea 9) ----------
+// Daniel, Dec 10: facilities and incidents both; staff still file FMX and the Global Incident Report; no personal
+// details in the form (the script refuses an email or phone number). It lands on To Do as a card.
+
+const PB_KINDS = [["facility", "Facilities", "Something broken, leaking, out or dirty."],
+  ["incident", "Incident", "Someone hurt, or a safety or security concern. Staff file the incident report."]];
+function problemSheet() {
+  const sh = S.sheet, pb = sh.pb || (sh.pb = { kind: "", where: "", note: "", urgent: null });
+  const head = `<h3 id="sheetTitle">Report a Problem</h3><p>Staff see it on To Do and file it.</p>`;
+  let body = `<label class="lbl" id="pbKindLbl">What kind</label><div class="chips" role="group" aria-labelledby="pbKindLbl">${PB_KINDS.map(([k, label]) =>
+    `<button class="chip" data-pbkind="${k}" aria-pressed="${pb.kind === k}">${label}</button>`).join("")}</div>`;
+  const kd = PB_KINDS.find(x => x[0] === pb.kind);
+  if (kd) body += `<p class="why">${esc(kd[2])}</p>`;
+  body += `<label class="lbl" for="pbWhere">Where</label><input id="pbWhere" class="pbwhere" maxlength="60" autocomplete="off" value="${esc(pb.where)}">`;
+  body += `<label class="lbl" id="pbSoonLbl">How soon</label><div class="chips" role="group" aria-labelledby="pbSoonLbl">`
+    + `<button class="chip" data-pburgent="yes" aria-pressed="${pb.urgent === true}">Today</button><button class="chip" data-pburgent="no" aria-pressed="${pb.urgent === false}">This week</button></div>`;
+  if (pb.urgent) body += `<p class="why">For anything urgent, tell staff on site now too.</p>`;
+  body += `<label class="lbl" for="pbNote">What happened</label><textarea id="pbNote" maxlength="300">${esc(pb.note)}</textarea>`;
+  body += `<p class="why">No names, phone numbers or health details here. Staff follow up with you for those.</p>`;
+  if (sh.err) body += `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
+  const foot = `<div class="frow"><button class="btn main" data-act="pbsend"${sh.sending ? " disabled" : ""}>${sh.sending ? "Sending…" : "Send to Staff"}</button></div>`;
+  return { head, body, foot };
+}
+
+async function sendProblem() {
+  const sh = S.sheet, pb = sh && sh.pb;
+  if (!pb || sh.sending) return;
+  const miss = !pb.kind ? "Pick Facilities or Incident." : !pb.where.trim() ? "Say where it is." : pb.urgent === null ? "Pick Today or This week." : !pb.note.trim() ? "Say what happened." : "";
+  if (miss) { sh.err = miss; drawSheet(); return; }
+  sh.sending = true; sh.err = ""; drawSheet();
+  const r = await send({ route: "problem", campus: CAMPUS, k: TOKEN, service: S.svc || "", kind: pb.kind, where: pb.where.trim(), urgent: pb.urgent, note: pb.note.trim() });
+  if (S.sheet !== sh) return;
+  sh.sending = false;
+  if (!r.ok) { sh.err = r.code === "network" ? "That didn’t send. Check your signal and try again." : r.message || "That didn’t send. Try again."; drawSheet(); return; }
+  note("Sent to staff. They’ll tell you when it’s handled.");
+  closeSheet();
+}
+
+// ---------- Something's Low (0.13.2, idea 15) ----------
+// A coach or leader picks the item from the Inventory sheet's list (or types something else) and sends it; staff see
+// it on Supplies until they mark it Done. The list is fetched when the sheet opens, never kept.
+
+function lowSheet() {
+  const sh = S.sheet, lw = sh.low || (sh.low = { items: null, pick: "", other: "", note: "" });
+  if (lw.items === null && !lw.loading) loadLow(sh);
+  const head = `<h3 id="sheetTitle">Something’s Low</h3><p>Staff see it on Supplies and restock it.</p>`;
+  let body;
+  if (lw.items === null) body = `<p class="why">Loading the supply list…</p>`;
+  else {
+    const opts = lw.items.map(x => `<option value="${esc(x.name)}"${lw.pick === x.name ? " selected" : ""}>${esc(x.name)}${x.where ? " (" + esc(x.where) + ")" : ""}</option>`).join("");
+    body = `<label class="lbl" for="lowPick">What’s low</label><select id="lowPick" class="lowpick"><option value="">Pick one</option>${opts}<option value="_other"${lw.pick === "_other" ? " selected" : ""}>Something else</option></select>`;
+    if (lw.pick === "_other" || !lw.items.length) body += `<label class="lbl" for="lowOther">What is it?</label><input id="lowOther" class="pbwhere" maxlength="80" autocomplete="off" value="${esc(lw.other)}">`;
+    body += `<label class="lbl" for="lowNote">Anything staff should know (optional)</label><textarea id="lowNote" maxlength="200" placeholder="Out at the coffee bar by 10:15">${esc(lw.note)}</textarea>`;
+  }
+  if (sh.err) body += `<p class="sh-err" role="alert">${esc(sh.err)}</p>`;
+  const foot = `<div class="frow"><button class="btn main" data-act="lowsend"${sh.sending || lw.items === null ? " disabled" : ""}>${sh.sending ? "Sending…" : "Send to Staff"}</button></div>`;
+  return { head, body, foot };
+}
+
+async function loadLow(sh) {
+  sh.low.loading = true;
+  const r = await call({ route: "supplyItems", campus: CAMPUS, k: TOKEN });
+  if (S.sheet !== sh) return;
+  sh.low.loading = false;
+  sh.low.items = r.ok ? r.items : [];
+  drawSheet();
+}
+
+async function sendLow() {
+  const sh = S.sheet, lw = sh && sh.low;
+  if (!lw || sh.sending) return;
+  const item = lw.pick && lw.pick !== "_other" ? lw.pick : lw.other.trim();
+  if (!item) { sh.err = lw.pick === "_other" || !lw.items.length ? "Say what’s low." : "Pick what’s low."; drawSheet(); return; }
+  sh.sending = true; sh.err = ""; drawSheet();
+  const r = await send({ route: "supplyLow", campus: CAMPUS, k: TOKEN, item, note: lw.note.trim() });
+  if (S.sheet !== sh) return;
+  sh.sending = false;
+  if (!r.ok) { sh.err = r.code === "network" ? "That didn’t send. Check your signal and try again." : r.message || "That didn’t send. Try again."; drawSheet(); return; }
+  note("Sent to staff. Thanks for the heads-up.");
+  closeSheet();
 }
 
 // ---------- the whole team ----------
@@ -1473,7 +1689,8 @@ function spotsView(svc, t) {
       + `</span>${cnt ? `<span class="cnt${red ? " red" : full ? " ok" : ""}"${red ? ` aria-label="${esc(cnt)}, short"` : full ? ` aria-label="${esc(cnt)}, full"` : ""}>${esc(cnt)}</span>` : ""}${CHEV}</button>`
       + `</li>`;
   });
-  return h + `</ul>`;
+  // The door sheet for this one team (0.13.1), under its spots so the heading stays one word.
+  return h + `</ul>` + (S.d.weekend ? `<p class="printrow"><button class="lnk" data-act="print">Print Door Sheet</button></p>` : "");
 }
 
 /**
@@ -1703,12 +1920,20 @@ function drawSheet() {
     const my = S.d.myLink || "", maps = my.replace("/my.html", "/maps.html"), link = location.href.split("#")[0], cp = sh.myCopy;
     const go = (href, icon, label, sub) => `<li><a class="row" href="${esc(href)}" target="_blank" rel="noopener"><span class="ic">${ico(icon, 22)}</span><span class="tx"><span class="nm">${label}</span><span class="at none">${sub}</span></span>${CHEV}</a></li>`;
     head = `<h3 id="sheetTitle">${esc(me.name)}</h3><p>${esc(role)}</p>`;
-    body = `<ul class="links you">` + (my ? go(my, "pin", "My Spot", "Your spot, status, leaders and map") + go(maps, "map", "Assignment Maps", "Where each spot is, team by team") : "") + `</ul>`;
+    body = `<ul class="links you">` + (my ? go(my, "pin", "My Spot", "Your spot, status, leaders and map") + go(maps, "map", "Assignment Maps", "Where each spot is, team by team") : "")
+      // Report a Problem (0.11.0): a facilities problem or an incident, for staff to file.
+      + `<li><button class="row" data-act="problem"><span class="ic">${ico("tool", 22)}</span><span class="tx"><span class="nm">Report a Problem</span><span class="at none">Something broken, or an incident, for staff</span></span>${CHEV}</button></li>`
+      // Something's Low (0.13.2): a supply running low, for staff's Supplies page.
+      + `<li><button class="row" data-act="low"><span class="ic">${ico("box", 22)}</span><span class="tx"><span class="nm">Something’s Low</span><span class="at none">Cups, coffee, cards: tell staff before it runs out</span></span>${CHEV}</button></li>` + `</ul>`;
     if (!IN_HUB) {
       body += `<div class="frow" style="margin-top:var(--sp-4)"><button class="btn" data-act="mycopy" data-link="${esc(link)}">${ico("copy", 18)}${cp === "ok" ? "Copied" : "Copy My Link"}</button></div>`;
       if (cp === "show") body += `<input class="cplink" type="text" readonly value="${esc(link)}" aria-label="Your link" onfocus="this.select()">`;
       body += `<p class="why" style="margin-top:12px">Keep this link private. It’s your key to these pages. Add it to your Home Screen to find it fast.</p>`;
     }
+  } else if (sh.info === "problem") {
+    ({ head, body, foot } = problemSheet());
+  } else if (sh.info === "low") {
+    ({ head, body, foot } = lowSheet());
   } else if (sh.info === "renewal") {
     head = `<h3 id="sheetTitle">Renewal Due</h3>`;
     body = `<p class="card">${RENEWAL}</p>`;
@@ -2064,6 +2289,12 @@ document.addEventListener("click", e => {
   if (S.last && b.dataset.act !== "undo" && !S.last.undoing) S.last = null;
   const here = sheetTeam(), sh = S.sheet, a = b.dataset.act;
   if (a === "me") return openSheet({ info: "me" });
+  if (a === "problem") return openSheet({ info: "problem" });
+  if (a === "pbsend") return sendProblem();
+  if (a === "low") return openSheet({ info: "low" });
+  if (a === "lowsend") return sendLow();
+  if (b.dataset.pbkind && sh && sh.pb) { sh.pb.kind = b.dataset.pbkind; sh.err = ""; return drawSheet(); }
+  if (b.dataset.pburgent && sh && sh.pb) { sh.pb.urgent = b.dataset.pburgent === "yes"; sh.err = ""; return drawSheet(); }
   if (b.dataset.info) return openSheet({ info: b.dataset.info });
   if (a === "reqs" && here) return openSheet({ reqs: true });
   if ((a === "map" || a === "map-retry") && here) {
@@ -2220,6 +2451,9 @@ document.addEventListener("click", e => {
     return;
   }
   if (a === "kick") { if (S.kick.now) S.kick.now(); return; }
+  if (b.dataset.doc) return openDoc(b.dataset.doc);
+  if (a === "print") { const svc = cur(), t = svc && svc.teams.find(x => x.id === S.team); if (t) printSheets(svc, [t]); return; }
+  if (a === "print-all") { const svc = cur(); if (svc) printSheets(svc, svc.teams); return; }
   if (a === "retry") { S.offline = false; renderBanner(); return load(!!S.d); }
   if (a === "retry-save") return retrySaves();
   if (a === "undo") return undo();
@@ -2247,6 +2481,13 @@ $("sheet").addEventListener("change", e => {
 });
 $("sheet").addEventListener("input", e => {
   if (e.target.id === "askNote" && S.sheet) S.sheet.note = e.target.value;
+  if (e.target.id === "pbWhere" && S.sheet && S.sheet.pb) S.sheet.pb.where = e.target.value;
+  if (e.target.id === "pbNote" && S.sheet && S.sheet.pb) S.sheet.pb.note = e.target.value;
+  if (S.sheet && S.sheet.low) {
+    if (e.target.id === "lowOther") S.sheet.low.other = e.target.value;
+    if (e.target.id === "lowNote") S.sheet.low.note = e.target.value;
+    if (e.target.id === "lowPick") { S.sheet.low.pick = e.target.value; S.sheet.err = ""; drawSheet(); }
+  }
   if (e.target.id === "askDate" && S.sheet) { S.sheet.start = e.target.value; S.sheet.err = ""; }
   if (e.target.id === "walkName" && S.sheet) S.sheet.wname = e.target.value;
 });

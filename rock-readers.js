@@ -1,5 +1,5 @@
 /*
- * Readers for the Rock exports Weekend Hub imports, for the browser (the Import from Rock panel on the Settings
+ * Readers for the Rock exports Host Team Hub imports, for the browser (the Import from Rock panel on the Settings
  * page) and for Node (the tests). They match tools/rock_exports.py line for line, so a file read here sends the
  * script the same rows as `npm run import`: change both together. tests/test_readers_match.py checks that they agree.
  *
@@ -12,6 +12,7 @@
  *   attendance  Attendance in Date Range export (.xlsx)
  *   bgc         Expiring background check list (.xlsx)
  *   checkins    Tableau "Volunteer Weekly Checkins" crosstab (.xlsx)
+ *   care        Tableau "Volunteer Span of Care > Volunteer Follow Up" crosstab (.csv, UTF-16, or .xlsx)
  *
  * Spreadsheets are read with the browser's own unzip (DecompressionStream) and plain text matching on the sheet's
  * XML, so no outside code ever sees a file. The roster PDF needs Mozilla's pdf.js, which the Settings page loads from
@@ -59,7 +60,7 @@
       if (!want(name)) continue;
       const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
       const raw = u8.subarray(start, start + size);
-      out[name] = dec.decode(method === 0 ? raw : method === 8 ? await inflate(raw) : (() => { throw new Error("This .xlsx uses a compression Weekend Hub can’t read."); })());
+      out[name] = dec.decode(method === 0 ? raw : method === 8 ? await inflate(raw) : (() => { throw new Error("This .xlsx uses a compression Host Team Hub can’t read."); })());
     }
     return out;
   }
@@ -175,14 +176,16 @@
   async function detect(file) {
     const name = file.name.toLowerCase();
     if (name.endsWith(".pdf")) return "roster";
-    if (!/\.(xlsx|xlsm)$/.test(name)) throw new Error("Weekend Hub reads Rock’s roster PDF and .xlsx exports. This is neither: " + file.name);
+    if (name.endsWith(".csv")) { await careTable(file); return "care"; }
+    if (!/\.(xlsx|xlsm)$/.test(name)) throw new Error("Host Team Hub reads Rock’s roster PDF, .xlsx exports and Tableau’s Span of Care .csv. This is none of them: " + file.name);
     const keys = new Set((await sheet(file.bytes, file.name)).head);
     const has = list => list.every(k => keys.has(k));
+    if (has(["connectionrequestid", "requestorpersonid", "connectorname"])) return "care";
     if (has(["servingcampus", "preferredschedule", "groupid"])) return "members";
     if (has(["attendedservices", "groupid"])) return "attendance";
     if (has(["rmspersonid", "dayoflastservedate", "experiencetime"])) return "checkins";
     if (has(["rmspersonid", "expirationdate"])) return "bgc";
-    throw new Error("This spreadsheet isn’t one of the exports Weekend Hub knows (serving roster, attendance, background check list, Tableau weekly check-ins): " + file.name);
+    throw new Error("This spreadsheet isn’t one of the exports Host Team Hub knows (serving roster, attendance, background check list, Tableau weekly check-ins, Tableau Span of Care): " + file.name);
   }
 
   async function readMembers(file) {
@@ -412,6 +415,81 @@
       source: { title: meta.title, url: meta.url }, facts };
   }
 
+  // ---------- Tableau's Span of Care ----------
+
+  const CARE_STATUSES = ["Far Overdue", "Overdue", "Approaching Overdue", "In Process", "Completed"];
+
+  /** One CSV line as cells, the way Python's csv module reads it: a quote opens a field only at its start, "" is a quote. */
+  function csvLine(line, delim) {
+    const out = [];
+    let i = 0, cur = "", quoted = false, start = true;
+    for (; i < line.length; i++) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === "\"" && line[i + 1] === "\"") { cur += "\""; i++; }
+        else if (ch === "\"") quoted = false;
+        else cur += ch;
+      } else if (ch === "\"" && start) { quoted = true; start = false; }
+      else if (ch === delim) { out.push(cur); cur = ""; start = true; }
+      else { cur += ch; start = false; }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  /**
+   * { head (normalized), body (rows of cells) } of the Span of Care crosstab, from its .csv or .xlsx, as
+   * tools/rock_exports._care_table. Tableau's CSV is UTF-16 and tab separated, with a pivot label line above the
+   * header, so the header is the first line with Connection Request Id. The status is the last column.
+   */
+  async function careTable(file) {
+    let lines;
+    if (/\.(xlsx|xlsm)$/i.test(file.name)) lines = await cells(file.bytes);
+    else {
+      const u8 = new Uint8Array(file.bytes);
+      const text = u8[0] === 0xff && u8[1] === 0xfe ? new TextDecoder("utf-16le").decode(u8.subarray(2))
+        : u8[0] === 0xfe && u8[1] === 0xff ? new TextDecoder("utf-16be").decode(u8.subarray(2))
+        : new TextDecoder("utf-8").decode(u8).replace(/^\ufeff/, "");
+      const raw = text.split(/\r\n|\r|\n/);
+      if (raw.length && raw[raw.length - 1] === "") raw.pop();
+      const delim = raw.slice(0, 5).some(x => x.includes("\t")) ? "\t" : ",";
+      lines = raw.map(l => csvLine(l, delim).map(v => ({ t: "s", v })));
+    }
+    for (let i = 0; i < Math.min(10, lines.length); i++) {
+      const head = Array.from(lines[i] || [], c => norm(c ? c.v : ""));
+      if (head.includes("connectionrequestid")) {
+        while (head.length && !head[head.length - 1]) head.pop();
+        return { head, body: lines.slice(i + 1).filter(r => Array.from(r || [], c => s(c)).some(Boolean)) };
+      }
+    }
+    throw new Error("Couldn’t find the Connection Request Id header in " + file.name);
+  }
+
+  /** Each Span of Care card: {requestId, personId, name, connector, followUp, status, campus}. Nothing else is read. */
+  async function readCare(file) {
+    const { head, body } = await careTable(file);
+    const need = ["connectionrequestid", "requestorpersonid", "requestorname", "connectorname", "followuptimestamp"];
+    const miss = need.filter(h => !head.includes(h));
+    if (miss.length) throw new Error("The Span of Care file is missing " + miss.join(", ") + ": " + file.name);
+    const col = {};
+    need.concat(["campuscode"]).forEach(h => { if (head.includes(h)) col[h] = head.indexOf(h); });
+    const last = head.length - 1, cell = (r, j) => (j === undefined ? "" : s(r[j]));
+    const rows = [];
+    body.forEach(r => {
+      const rid = cell(r, col.connectionrequestid).split(".")[0];
+      if (!rid) return;
+      const status = cell(r, last);
+      if (!CARE_STATUSES.includes(status)) throw new Error("Row " + (rows.length + 1) + " of the Span of Care file has the status " + JSON.stringify(status.slice(0, 20)) + ", not one of " + CARE_STATUSES.join(", ") + ". Download the crosstab of the People sheet.");
+      rows.push({ requestId: rid, personId: cell(r, col.requestorpersonid).split(".")[0], name: cell(r, col.requestorname),
+        connector: cell(r, col.connectorname), followUp: ymd(r[col.followuptimestamp] || null), status, campus: cell(r, col.campuscode) });
+    });
+    const people = count(rows.map(r => r.personId)), status = {};
+    CARE_STATUSES.forEach(k => { const n = rows.filter(r => r.status === k).length; if (n) status[k] = n; });
+    const facts = { rows: rows.length, people: Object.keys(people).length, "people with two or more cards": Object.values(people).filter(n => n > 1).length,
+      connectors: new Set(rows.map(r => r.connector).filter(Boolean)).size, campuses: [...new Set(rows.map(r => r.campus))].sort(), status };
+    return { kind: "care", rows, weekend: null, exported: localStamp(file.modified), source: {}, facts };
+  }
+
   // ---------- reading a file ----------
 
   /**
@@ -420,7 +498,7 @@
    */
   async function read(file, opts = {}) {
     const kind = opts.kind || await detect(file);
-    const out = await { roster: f => readRoster(f, opts.pdfjs), members: readMembers, attendance: readAttendance, bgc: readBgc, checkins: readCheckins }[kind](file);
+    const out = await { roster: f => readRoster(f, opts.pdfjs), members: readMembers, attendance: readAttendance, bgc: readBgc, checkins: readCheckins, care: readCare }[kind](file);
     if (kind === "attendance") out.weekend = opts.weekend || null;
     else if (opts.weekend && out.weekend && opts.weekend !== out.weekend) throw new Error("The file is for the weekend of " + out.weekend + ", not " + opts.weekend + ".");
     return out;
@@ -438,8 +516,8 @@
     return { from, to };
   }
 
-  const ORDER = { members: 0, roster: 1, attendance: 2, checkins: 3, bgc: 4 };
-  const LABEL = { members: "Serving roster", roster: "Schedule roster", attendance: "Attendance", bgc: "Background check list", checkins: "Tableau weekly check-ins" };
+  const ORDER = { members: 0, roster: 1, attendance: 2, checkins: 3, bgc: 4, care: 5 };
+  const LABEL = { members: "Serving roster", roster: "Schedule roster", attendance: "Attendance", bgc: "Background check list", checkins: "Tableau weekly check-ins", care: "Tableau Span of Care" };
   const R = { read, detect, attendanceRange, nameKey, ORDER, LABEL, _cells: cells };
   if (typeof module !== "undefined" && module.exports) module.exports = R; else root.RockReaders = R;
 })(typeof globalThis !== "undefined" ? globalThis : this);

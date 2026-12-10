@@ -58,6 +58,9 @@
 .rq-head blockquote{margin:var(--s2) 0 0;padding:var(--s2) var(--s3);border-left:3px solid var(--line);border-radius:0 var(--r-c) var(--r-c) 0;background:var(--soft);font-size:var(--fs-m);color:var(--text)}
 .rq-head .links{display:flex;flex-wrap:wrap;gap:0 var(--s4);margin-top:var(--s1)}
 .assign{width:220px}
+/* A Span of Care New Connector card's other right people (0.9.1): small buttons under the step, 44px tall. */
+.alts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:0 var(--s5) var(--s3)}
+.alts>span{font-size:var(--fs-s);color:var(--muted)}
 .done-row{display:flex;flex-wrap:wrap;gap:0 var(--s2);padding:var(--s2) var(--s5) 0}
 /* A finished step is a green pill you can tap to take the check back off; the button is the 44px target. */
 .undo-step{display:inline-flex;align-items:center;min-height:var(--h);padding:0;border:0;background:none;font:inherit;cursor:pointer}
@@ -178,8 +181,8 @@ tr.now td{font-weight:700}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous">
 </head>
 <body>
-<aside class="rail" aria-label="Weekend Hub pages">
-  <span class="mark" aria-hidden="true">WH</span>
+<aside class="rail" aria-label="Host Team Hub pages">
+  <span class="mark" aria-hidden="true">HTH</span>
   <a id="railTeams" href="teams.html" title="Team Pages" hidden><i class="fa-solid fa-people-group" aria-hidden="true"></i><span class="sr">Team Pages</span></a>
   <a href="#" aria-current="page" title="To Do"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span class="sr">To Do</span></a>
 </aside>
@@ -211,14 +214,17 @@ tr.now td{font-weight:700}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests set window.WT_API instead.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.9.0";
+const PAGE_VERSION = "0.12.0";
 const REFRESH_MS = 5 * 60 * 1000;
 
 const qs = new URLSearchParams(location.search);
 const CAMPUS = (qs.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
 const TOKEN = qs.get("k") || "";
 // The filter chips (0.9.0): what kind of thing is waiting. New Volunteers are the cards from the Ready to Serve form.
-const CHIPS = [["all", "All"], ["requests", "Requests"], ["nv", "New Volunteers"], ["checks", "Background Checks"]];
+// Span of Care (0.9.1) holds the cleanup cards from the Span of Care import. A first cleanup can be 100 cards or more,
+// so they show only there, not under All or in the To Do count, and real requests don't get buried. The chip shows
+// only when there are some.
+const CHIPS = [["all", "All"], ["requests", "Requests"], ["nv", "New Volunteers"], ["problems", "Problems"], ["checks", "Background Checks"], ["care", "Span of Care"]];
 const GROUPS = ["Overdue", "Under 1 Week", "Under 30 Days", "Under 60 Days", "Over 60 Days"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -229,7 +235,12 @@ const KIND = { Add: "Add", Move: "Move", Remove: "Remove", "Leave Team": "Leave 
 const ICON = n => `<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
 // Request types are colored by group, always with the group's icon (staff.css, Design_Rules section 4).
 const GROUP_LOOK = { "Schedule": ["t-sched", "calendar-days"], "Leaving": ["t-leave", "door-open"], "Leading": ["t-lead", "star"],
-  "Training": ["t-train", "graduation-cap"], "Span of Care": ["t-care", "hand-holding-heart"] };
+  "Training": ["t-train", "graduation-cap"], "Span of Care": ["t-care", "hand-holding-heart"], "Problems": ["t-prob", "screwdriver-wrench"] };
+// A problem report (0.11.0) is about a place: the service it came from, or none.
+const isProblem = r => r.kind === "Problem";
+const fromLine = r => r.service ? "From " + r.service : "No service";
+/** Whether a request came from a volunteer's own My Spot link (0.11.1): they asked themselves. */
+const isMy = r => r.kind === "My Spot";
 const typePill = t => { const g = GROUP_LOOK[t.group] || GROUP_LOOK.Schedule; return `<span class="pill t ${g[0]}">${ICON(g[1])}${esc(t.name)}</span>`; };
 // What the notice says each kind of change was, after the person's name.
 const DONE_WORDS = {
@@ -309,6 +320,8 @@ async function load(quiet) {
   const r = await call("GET", { route: "desk", campus: CAMPUS, k: TOKEN });
   S.busy = false;
   // A coach or leader link belongs on the team pages.
+  // A weekday Crew link (0.12.0) opens its crew page.
+  if (!r.ok && r.code === "role" && r.page === "crews") { location.replace("crews.html" + location.search); return; }
   if (!r.ok && r.code === "role" && r.page === "teams") { location.replace("teams.html" + location.search); return; }
   if (!r.ok) { if (quiet && S.d) return; return fatal(r.message || "To Do couldn’t be loaded.", r.code === "network"); }
   took(r);
@@ -413,6 +426,8 @@ function reach(r, body) {
 
 /** Whether a request is a New Volunteer card (from the Ready to Serve form). */
 const isNew = r => (r.types || []).some(t => t.id === "new-volunteer");
+/** Whether a request is a Span of Care cleanup card (from the Span of Care import, 0.9.1). */
+const isCare = r => !!r.care;
 /**
  * Everything waiting that this link can see, with the filters applied (over: filters to change, for the counts). Open
  * requests (Assigned To applies to these) come first, soonest first as the script sorts them, then background checks
@@ -421,7 +436,9 @@ const isNew = r => (r.types || []).some(t => t.id === "new-volunteer");
 function items(over) {
   const f = Object.assign({}, Q.f, over || {}), me = S.me.name, out = [];
   if (f.chip !== "checks") S.d.requests.filter(r => r.status === "Open").forEach(r => {
-    if (f.chip === "nv" ? !isNew(r) : f.chip === "requests" ? isNew(r) : false) return;
+    // Span of Care cards show only under their own chip; the rest show under All too.
+    const bucket = isCare(r) ? "care" : isNew(r) ? "nv" : isProblem(r) ? "problems" : "requests";
+    if (bucket === "care" ? f.chip !== "care" : f.chip !== "all" && f.chip !== bucket) return;
     if (f.who !== "all" && !(f.who === "mine" ? r.assignedTo === me : f.who === "none" ? !r.assignedTo : r.assignedTo === f.who)) return;
     out.push({ id: r.id, kind: "req", r });
   });
@@ -446,9 +463,14 @@ function listItem(it) {
   if (it.kind === "chk") {
     line = dueText(r);
     tags = `<span class="pill">Background Check</span>${chkTag(r)}${r.serving ? `<span class="pill info">Serving this weekend</span>` : ""}`;
+  } else if (r.care) {
+    line = (!r.care.request ? "No card yet" : r.care.from ? "Now with " + r.care.from : "No connector") + (r.care.to ? " · to " + r.care.to : "") + (r.care.status ? " · " + r.care.status : "");
+    tags = r.types.map(typePill).join("");
   } else {
-    line = (r.pick ? "Service and team not picked yet" : r.team + " · " + r.service) + (r.form ? " · Ready to Serve form" : r.askedBy ? " · asked by " + r.askedBy : "");
-    tags = (r.types && r.types.length ? r.types.map(typePill).join("") : kindPill(r.kind)) + (r.weekend ? `<span class="pill">${esc("Weekend of " + day(r.weekend))}</span>` : "");
+    line = isProblem(r) ? fromLine(r) + " · reported by " + r.askedBy
+      : (r.pick ? "Service and team not picked yet" : r.team + " · " + r.service) + (r.form ? " · Ready to Serve form" : isMy(r) ? " · from My Spot" : r.askedBy ? " · asked by " + r.askedBy : "");
+    tags = (r.types && r.types.length ? r.types.map(typePill).join("") : kindPill(r.kind)) + (r.weekend ? `<span class="pill">${esc("Weekend of " + day(r.weekend))}</span>` : "")
+      + (isProblem(r) ? (r.needs || []).filter(x => x.tone === "bad").map(x => `<span class="pill bad">${ICON("circle-exclamation")} ${esc(x.text)}</span>`).join("") : "");
   }
   return `<li><button data-item="${esc(it.id)}" aria-current="${on}"><span class="nm">${esc(r.name)}</span><span class="ln">${esc(line)}</span><span class="tg">${tags}</span></button></li>`;
 }
@@ -458,13 +480,16 @@ function viewRequests() {
   const d = S.d, staff = S.me.role === "Staff", me = S.me.name;
   const list = items(), it = current(list);
   const opt = (v, label, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(label)}</option>`;
-  const n = over => items(Object.assign({ chip: "requests" }, over)).length + items(Object.assign({ chip: "nv" }, over)).length;
+  const n = over => Q.f.chip === "care" ? items(Object.assign({ chip: "care" }, over)).length
+    : items(Object.assign({ chip: "requests" }, over)).length + items(Object.assign({ chip: "nv" }, over)).length + items(Object.assign({ chip: "problems" }, over)).length;
   let who = "";
   if (d.assignees.includes(me)) who += opt("mine", "Me (" + n({ who: "mine" }) + ")", Q.f.who === "mine");
   d.assignees.filter(x => x !== me).forEach(x => { who += opt(x, x + " (" + n({ who: x }) + ")", Q.f.who === x); });
   if (n({ who: "none" }) || Q.f.who === "none") who += opt("none", "Nobody (" + n({ who: "none" }) + ")", Q.f.who === "none");
   who += opt("all", "Anyone (" + n({ who: "all" }) + ")", Q.f.who === "all");
-  let h = `<div class="fbar"><div class="seg" role="group" aria-label="Show">${CHIPS.map(([k, label]) =>
+  // Problems and Span of Care chips show only when there's something under them.
+  const chips = CHIPS.filter(([k]) => (k !== "care" && k !== "problems") || Q.f.chip === k || items({ chip: k, who: "all" }).length);
+  let h = `<div class="fbar"><div class="seg" role="group" aria-label="Show">${chips.map(([k, label]) =>
       `<button data-chip="${k}" aria-pressed="${Q.f.chip === k}">${esc(label)}<span class="count">${items({ chip: k }).length}</span></button>`).join("")}</div>
     ${Q.f.chip !== "checks" ? `<label class="who"><span>Assigned to</span><select data-qf="who" aria-label="Assigned to">${who}</select></label>` : ""}
     ${staff ? `<button class="btn${Q.f.chip === "checks" ? " right" : ""}" data-act="new">${ICON("plus")}New Request</button>` : ""}</div>`;
@@ -484,13 +509,13 @@ function viewCard(r, count) {
   const d = S.d, can = r.canHandle !== false, steps = r.steps || [], tell = r.notify || [];
   const pills = (r.types && r.types.length ? r.types.map(typePill).join("") : kindPill(r.kind)) +
     (r.student && can ? `<span class="pill">Student</span>` : "") +
-    (r.needs || []).map(x => `<span class="pill ${x.tone === "bad" ? "bad" : "wait"}">${x.tone === "bad" ? ICON("circle-exclamation") + " " : ""}${esc(x.text)}</span>`).join("");
+    (r.needs || []).map(x => `<span class="pill ${x.tone === "bad" ? "bad" : x.tone === "ok" ? "ok" : "wait"}">${x.tone === "bad" ? ICON("circle-exclamation") + " " : x.tone === "ok" ? ICON("check") + " " : ""}${esc(x.text)}</span>`).join("");
   const assign = can && d.assignees.length ? `<label class="field assign"><span>Assigned To</span><select data-assign="${esc(r.id)}">
       ${r.assignedTo ? "" : `<option value="" selected>Nobody yet</option>`}${d.assignees.map(x => `<option${x === r.assignedTo ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : "";
   let h = `<section class="rq" aria-label="${esc(r.name)}"><div class="rq-head"><div class="t"><div>
-      <h2>${esc(r.name)}</h2><p class="where">${r.pick ? "Service and team not picked yet" : esc(r.team) + " · " + esc(r.service)}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
+      <h2>${esc(r.name)}</h2><p class="where">${r.care ? careWhere(r) : isProblem(r) ? esc(fromLine(r)) : r.pick ? "Service and team not picked yet" : esc(r.team) + " · " + esc(r.service)}${r.weekend ? " · Weekend of " + esc(weekendLabel(r.weekend)) : ""}</p>
       <div class="pills top">${pills}</div></div>${assign}</div>
-    <p class="asked">${r.form ? "From the Ready to Serve form" + (r.onRoster ? ". They’re on the " + esc(r.team) + " roster already." : "") : "Asked by " + esc(r.askedBy) + ", " + esc(stamp(r.askedAt))}</p>
+    <p class="asked">${r.care ? "From the Span of Care import" : r.form ? "From the Ready to Serve form" + (r.onRoster ? ". They’re on the " + esc(r.team) + " roster already." : "") : isMy(r) ? "They asked from My Spot, " + esc(stamp(r.askedAt)) : (isProblem(r) ? "Reported by " : "Asked by ") + esc(r.askedBy) + ", " + esc(stamp(r.askedAt))}</p>
     ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ""}
     <div class="links">${r.rock ? `<a class="go" href="${esc(r.rock)}" target="_blank" rel="noopener">Rock Profile</a>` : ""}${reach(r)}</div></div>`;
   if (!can) return h + `<p class="help rq-err">Requests about students are for Host Team staff.</p></section>`;
@@ -527,12 +552,23 @@ function viewCard(r, count) {
       }).join("")}</div></li>`;
   }
   h += `</ol>`;
+  // A New Connector card names the other right people (Span of Care, 0.9.1): the import has no gender, so staff switch.
+  if (r.care && r.care.alt && r.care.alt.length && left.length) h += `<div class="alts"><span>Or give it to</span>${r.care.alt.map(n =>
+    `<button class="btn small" data-careto="${esc(n)}"${S.saving ? " disabled" : ""}>${esc(n)}</button>`).join("")}</div>`;
   if (Q.err) h += `<p class="rq-err">${esc(Q.err)}</p>`;
   const todo = left.length + tell.filter(t => !t.done).length, off = S.saving ? " disabled" : "";
   h += `<div class="rq-foot"><span class="left">${todo ? esc(plural(todo, "step", "steps")) + " left" : "Every step is done"}</span><div class="right">
       <button class="btn" data-act="cant" aria-expanded="${!!(Q.cant && Q.cant.id === r.id)}"${off}>${CANT}</button>
       <button class="btn main" data-act="done"${todo || S.saving ? " disabled" : ""}>${S.saving ? "Saving…" : "Mark Done"}</button></div></div>`;
   return h + viewCant(r) + `</section>`;
+}
+
+/** Where a Span of Care card stands in Rock: who holds it now, its status and follow-up date. */
+function careWhere(r) {
+  const c = r.care;
+  // A Give a Card card (0.10.2): they serve and Rock has no card for them yet.
+  if (!c.request) return "No Span of Care card yet";
+  return esc(c.from ? "Now with " + c.from : "No connector") + " · " + esc(c.status) + (c.followUp ? " · Follow-up " + esc(day(c.followUp)) : "");
 }
 
 /** Can’t Do’s reason box, under the card’s buttons. */
@@ -569,6 +605,12 @@ function notice(r) {
     return `${r.name} ${DONE_WORDS["new-volunteer"](r)}${start}. They’re set up in Rock and in the BAND. Please reach out and welcome them. Thanks! ${S.me.name.split(" ")[0]}` +
       (r.note ? "\n\nFrom orientation: " + r.note : "");
   }
+  // From My Spot (0.11.1): to the volunteer who asked.
+  if (isMy(r)) return `Thanks for letting us know about your schedule. It’s taken care of in Rock. Thanks! ${S.me.name.split(" ")[0]}`;
+  // A problem (0.11.0) thanks them and says what staff did; nothing was done in Rock.
+  if (isProblem(r)) return (r.types || []).some(t => t.id === "problem-incident")
+    ? `Thanks for reporting what happened at ${r.name}. The incident report is filed. Thanks! ${S.me.name.split(" ")[0]}`
+    : `Thanks for reporting the problem at ${r.name}. A maintenance ticket is in. Thanks! ${S.me.name.split(" ")[0]}`;
   const words = (r.types || []).map(t => DONE_WORDS[t.id] ? DONE_WORDS[t.id](r) : "").filter(Boolean);
   const start = r.details && r.details.start ? " starting " + day(r.details.start) : "";
   return `${r.name} ${words.length ? words.join(", and ") : "is all set"}${start}. It’s all done in Rock. Thanks! ${S.me.name.split(" ")[0]}`;
@@ -576,7 +618,8 @@ function notice(r) {
 
 /** Handled in the last two weeks, newest first, with Reopen; then background checks already reminded, with Undo. */
 function viewHandled() {
-  const done = Q.f.chip === "checks" ? [] : S.d.requests.filter(r => r.status !== "Open" && (Q.f.chip === "all" || (Q.f.chip === "nv") === isNew(r)));
+  const done = Q.f.chip === "checks" ? [] : S.d.requests.filter(r => r.status !== "Open" &&
+    (Q.f.chip === "care" ? isCare(r) : !isCare(r) && (Q.f.chip === "all" || (Q.f.chip === "nv") === isNew(r))));
   const told = Q.f.chip === "all" || Q.f.chip === "checks" ? S.d.renewals.filter(r => r.reminder === "Reminded") : [];
   return viewDone(done) + viewTold(told);
 }
@@ -746,6 +789,16 @@ async function updateBoard(id) {
   took(out); Q.cur = id; render(); say(S.ok);
 }
 
+/** Gives a Span of Care New Connector card to one of the other right people (0.9.1). */
+async function careTo(r, to) {
+  S.saving = true; S.ok = null; S.undo = null; S.bad = null; Q.err = ""; render();
+  const out = await call("POST", null, { route: "card", campus: CAMPUS, k: TOKEN, care: { id: r.id, to } });
+  S.saving = false;
+  if (!out.ok) { Q.err = out.message || "That didn’t save."; render(); say(Q.err); return; }
+  S.ok = r.name + "’s card goes to " + to + " now.";
+  took(out); Q.cur = r.id; render(); say(S.ok);
+}
+
 /** Saves a New Volunteer card’s service and team (part 6). */
 async function pickPlace(r) {
   const svc = document.querySelector('[data-pick="svc"]').value, team = document.querySelector('[data-pick="team"]').value;
@@ -842,6 +895,7 @@ document.addEventListener("click", async e => {
   }
   const a = b.dataset.act, card = S.d && S.d.requests.find(q => q.id === Q.cur);
   if (a === "pick" && card) return pickPlace(card);
+  if (b.dataset.careto && card) return careTo(card, b.dataset.careto);
   if (a === "qall") { Q.f.who = "all"; keepFilters(); Q.cur = ""; return render(); }
   if (a === "tolist") { Q.focus = false; return render(); }
   if (a === "cant" && card) { Q.cant = Q.cant && Q.cant.id === card.id ? null : { id: card.id, reason: "" }; render(); const w = document.querySelector("[data-cantwhy]"); if (w) w.focus(); return; }

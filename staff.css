@@ -1,4 +1,4 @@
-/* Weekend Hub staff pages (settings.html, requests.html): the shared look, in one file so a change is made once.
+/* Host Team Hub staff pages (settings.html, requests.html): the shared look, in one file so a change is made once.
    Follows Life.Church's RMS (Rock) admin look, from Daniel's screenshots of rms.life.church (Dec 4, 2026): a dark
    rounded icon rail, a white top bar with a heavy title, blue breadcrumbs and a campus pill, tabs with a gray active
    background and a dark underline, white panels, near-black primary buttons, rounded status pills, and the
@@ -169,6 +169,7 @@ label.check input{width:20px;height:20px;margin:0;accent-color:var(--dark)}
 .pill.t-lead{background:#ece6fb;color:#5a35ae}
 .pill.t-train{background:#f4e8da;color:#7b4719}
 .pill.t-care{background:#fce4ef;color:#a01a5a}
+.pill.t-prob{background:#e8ecd9;color:#4b5a1a}   /* Problems (0.11.0): olive, apart from the status colors */
 .dotmark{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--info);vertical-align:middle}
 
 /* Tables: fixed column widths set by a colgroup, so a header pill or a long label never widens one column, and
