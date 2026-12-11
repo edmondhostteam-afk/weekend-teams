@@ -27,6 +27,10 @@
   const DAY = { sun: "Sunday", sat: "Saturday", fri: "Friday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday" };
   const CHECK = "";            // tabler-icons' check mark, drawn beside a confirmed name
   const DECLINED = "ff5b5b";         // the red of a declined line's box
+  // The status box at the start of each line: Safari's PDF writes tabler-icons' square as "#", Chrome's its own code.
+  // Chrome's PDF also drops the italic from an absent name, but the box stays gray either way.
+  const BOX = ["#", "\ueb2c"];
+  const ABSENT = "808080";
 
   const count = list => { const c = {}; list.forEach(x => { c[x] = (c[x] || 0) + 1; }); return c; };
   const mostCommon = list => Object.fromEntries(Object.entries(count(list)).sort((a, b) => b[1] - a[1]));
@@ -321,15 +325,17 @@
     }
     // Runs that touch, in the same font and color on the same baseline, are one span (PyMuPDF does the same). The font
     // is compared by name without its subset prefix ("AAAAAB+"): Chrome draws a time's colon from a second copy.
+    // Chrome's PDF draws a letter at a time and tucks kerned pairs ("Te") back into the one before, so runs may overlap a little.
     const out = [];
     for (const c of chunks) {
       const p = out[out.length - 1];
-      if (p && p.font === c.font && p.color === c.color && Math.abs(p.base - c.base) < 0.5 && c.x0 - p.x1 > -0.5 && c.x0 - p.x1 < 0.3 * c.size) {
+      if (p && p.font === c.font && p.color === c.color && Math.abs(p.base - c.base) < 0.5 && c.x0 - p.x1 > -0.25 * c.size && c.x0 - p.x1 < 0.3 * c.size) {
         p.text += (c.x0 - p.x1 > 0.15 * c.size && !/\s$/.test(p.text) && !/^\s/.test(c.text) ? " " : "") + c.text;
         p.x1 = c.x1;
       } else out.push({ ...c });
     }
-    return out.map(c => ({ top: Math.round(c.top), x: c.x0, size: c.size, color: c.color, font: c.font, italic: c.italic, text: c.text.trim() })).filter(c => c.text);
+    // Chrome's PDF maps the apostrophe to U+02BC; PyMuPDF reads the same glyph as U+2019, the usual curly one.
+    return out.map(c => ({ top: Math.round(c.top), x: c.x0, size: c.size, color: c.color, font: c.font, italic: c.italic, text: c.text.replace(/\u02BC/g, "\u2019").trim() })).filter(c => c.text);
   }
 
   /** Spans in reading order, those within 2 px of one another as one line. */
@@ -387,14 +393,18 @@
     for (let pn = 1; pn <= doc.numPages; pn++) {
       const page = await doc.getPage(pn), all = await spans(page, pdfjs);
       if (pn === 1) meta = rosterMeta(all);
-      const sp = all.filter(x => x.top > 30 && x.top < 735);      // leave out the browser's print header and footer
+      // Leave out the browser's print header (date and page title) and footer (the page's link and page number).
+      // Safari and Chrome put them in different places, so the footer is found by its link.
+      const foot = all.filter(x => x.text.startsWith("https://") && x.top > 600).map(x => x.top);
+      const end = foot.length ? Math.min(...foot) - 2 : 760;
+      const sp = all.filter(x => x.top > 22 && x.top < end);
       for (const [, ss] of lines(sp)) {
         const txt = ss.filter(x => !x.font.includes("tabler")), icons = ss.filter(x => x.font.includes("tabler"));
         const left = txt.filter(x => x.x < 300), right = txt.filter(x => x.x >= 300);
         const lt = left.map(x => x.text).join(" ");
         if (SERV.test(lt)) { service = lt; team = null; continue; }
         if (lt === "Notes") continue;
-        const box = icons.filter(x => x.text === "#" && x.x < 60);
+        const box = icons.filter(x => BOX.includes(x.text) && x.x < 60);
         if (!box.length) {
           if (left.length && !right.length && /^\(.*\)$/.test(lt) && out.length) out[out.length - 1].student = true;   // a grade line under a student's name
           else if (left.length && !right.length) { if (team && team.endsWith("Leader") && lt === "Middle School") team += " " + lt; else team = lt; }
@@ -402,9 +412,10 @@
           continue;
         }
         const nameSp = left.filter(x => x.x >= 55);
-        const name = nameSp.filter(x => !x.text.startsWith("(")).map(x => x.text).join(" ").trim();
-        const grade = nameSp.filter(x => x.text.startsWith("(")).map(x => x.text).join(" ").replace(/^[()\s]+|[()\s]+$/g, "");
-        const status = !name ? "open" : icons.some(x => x.text === CHECK) ? "confirmed" : box[0].color === DECLINED ? "declined" : nameSp.some(x => x.italic) ? "absent" : "pending";
+        // A student's grade follows the name in parentheses: its own span from Safari, part of the name's from Chrome.
+        const whole = nameSp.map(x => x.text).join(" ").trim().match(/^(.*?)\s*(\(.*)?$/);
+        const name = whole[1].trim(), grade = (whole[2] || "").replace(/^[()\s]+|[()\s]+$/g, "");
+        const status = !name ? "open" : icons.some(x => x.text === CHECK) ? "confirmed" : box[0].color === DECLINED ? "declined" : nameSp.some(x => x.italic) || box[0].color === ABSENT ? "absent" : "pending";
         out.push({ service, team, name: name || null, student: !!grade, status, note: right.map(x => x.text).join(" ") });
       }
     }
