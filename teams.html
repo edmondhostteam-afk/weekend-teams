@@ -436,7 +436,7 @@ div.opt{cursor:default}
 // The Apps Script web app's /exec link (apps-script/README.md, Deploy). Tests (and the artifact bridge) set window.WT_API.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEuDB8YwQSzBnOMg3i0SEljPvjim9WqiBhP1plOHjsJtrjo3QJ8hvzMVDertj_fdSOVg/exec";
 const API = window.WT_API || SCRIPT_URL;
-const PAGE_VERSION = "0.13.2";
+const PAGE_VERSION = "0.13.7";
 const REFRESH_MS = 5 * 60 * 1000;   // a few minutes, so a new Rock import reaches phones without a reload
 const TRIES = 5;                    // loading tries before giving up (Christmas Teams: "Try 2 of 5")
 const WAIT_MS = window.WT_WAIT_MS || 10000;   // each try gives up after about 10 seconds (tests shorten these two)
@@ -444,8 +444,20 @@ const RETRY_MS = window.WT_RETRY_MS || 1500;
 const UNDO_MS = 8000;               // how long "Saved. Undo" stays if nothing else is tapped
 
 const first = new URLSearchParams(location.search);
-const CAMPUS = (first.get("c") || "").toUpperCase().replace(/[^A-Z]/g, "");
-const TOKEN = first.get("k") || "";
+// go2.lc short links (BL.INK) add a "/" to the end of the address, so "?c=EDM&k=abc" arrives as "k=abc/". None of
+// our values ends in one, so it's dropped (0.13.7).
+const arg = name => (first.get(name) || "").replace(/\/+$/, "");
+const CAMPUS = arg("c").toUpperCase().replace(/[^A-Z]/g, "");
+// Remember my link on this phone (0.13.7, Daniel Dec 11): once a personal link opens, its key is kept on the phone, so
+// one shared short link (go2.lc/htcoach, teams.html?c=EDM) opens each coach's or leader's own page. The short link
+// alone gets nobody in: a phone that never opened a personal link still needs one. Not in the staff hub (claude.ai).
+const KEY_KEY = "wt-key:" + CAMPUS;
+const URL_TOKEN = arg("k");
+const SAVED_TOKEN = (() => {
+  if (URL_TOKEN || window.WTArtifact) return "";
+  try { return localStorage.getItem(KEY_KEY) || ""; } catch (e) { return ""; }
+})();
+const TOKEN = URL_TOKEN || SAVED_TOKEN;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 // Rock's status -> the word coaches see (Design_Rules 5). "Scheduled Absence" is Rock's word; an empty line is Unfilled.
 const WORD = { "Confirmed": "Confirmed", "No Response": "No Response", "Declined": "Declined", "Scheduled Absence": "Away", "Open": "Unfilled", "Walk-up": "Walk-up" };
@@ -455,7 +467,7 @@ const VIEWS = ["spots", "people", "whole"];
 // the place of the round back button, and the hub's Weekend page picks the service, so the service chips stay hidden.
 const IN_HUB = !!window.WTArtifact;
 // svc, team and weekend live in the page's address (?s= &t= &w=), so the back swipe goes from a team to All Teams.
-const S = { opening: "", d: null, svc: first.get("s") || "", team: first.get("t") || "", weekend: first.get("w") || "", at: 0, busy: false,
+const S = { opening: "", d: null, svc: arg("s"), team: arg("t"), weekend: arg("w"), at: 0, busy: false,
   gen: 0, cached: false, offline: false, trying: 0, kick: {}, jobs: [], working: false, last: null, note: "", noteBad: false, sheet: null,
   // Assignment maps (v0.6.8): which team's map is open (closed on every visit), pictures by map ID, a failed load.
   mapOpen: "", mapPics: {}, mapErr: "",
@@ -622,7 +634,7 @@ function setData(r) {
 }
 
 async function load(quiet) {
-  if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Ask Host Team staff for one.");
+  if (!CAMPUS || !TOKEN) return fatal("This page needs your personal link. Open the one Host Team staff sent you once on this phone, and this page will remember it.");
   if (S.busy) return;
   S.busy = true;
   const gen = S.gen;
@@ -643,8 +655,13 @@ async function load(quiet) {
   S.busy = false; S.trying = 0;
   // An admin volunteer's link belongs on Rock Requests.
   // A weekday Crew link (0.12.0) opens its crew page.
-  if (!r.ok && r.code === "role" && r.page === "crews") { location.replace("crews.html" + location.search); return; }
-  if (!r.ok && r.code === "role" && r.page === "requests") { location.replace("requests.html" + location.search); return; }
+  if (!r.ok && r.code === "role" && r.page === "crews") { location.replace("crews.html" + address()); return; }
+  if (!r.ok && r.code === "role" && r.page === "requests") { location.replace("requests.html" + address()); return; }
+  // A link turned off or replaced: a key kept on this phone is forgotten, so the next open asks for the new link.
+  if (!r.ok && r.code === "auth" && !IN_HUB) {
+    try { if (localStorage.getItem(KEY_KEY) === TOKEN) localStorage.removeItem(KEY_KEY); } catch (e) { /* no storage */ }
+    if (SAVED_TOKEN) return fatal("The link saved on this phone isn’t active anymore. Open your newest personal link once, or ask Host Team staff for a new one.");
+  }
   if (!r.ok) {
     // No signal but something on screen: keep it, and say how old it is at the top.
     if (S.d && r.code === "network") { S.offline = true; renderBanner(); renderBar(); return; }
@@ -652,6 +669,7 @@ async function load(quiet) {
   }
   // A save that finished while this was loading brought newer data than this; keep the newer copy.
   if (gen !== S.gen) { renderBanner(); return; }
+  rememberKey();
   setData(r);
   render();
   if (quiet) say("Updated.");
@@ -675,10 +693,18 @@ function pick() {
   history.replaceState(history.state, "", address());
 }
 
+/** Keeps a personal link's key on this phone once the script has taken it (a cut-off link never replaces a good one). */
+function rememberKey() {
+  if (IN_HUB || !URL_TOKEN) return;
+  try { localStorage.setItem(KEY_KEY, TOKEN); } catch (e) { /* private browsing: the personal link still works */ }
+}
+
 function cur() { return S.d && S.d.services.find(s => s.id === S.svc); }
+/** The page's own address. It always carries the key, even when it opened from the short link with the kept one, so
+ *  Add to Home Screen (which keeps its own storage on an iPhone) and Copy My Link get a link that works anywhere. */
 function address() {
   const q = new URLSearchParams(location.search);
-  [["s", S.svc], ["t", S.team], ["w", S.weekend]].forEach(([k, v]) => { if (v) q.set(k, v); else q.delete(k); });
+  [["c", CAMPUS], ["k", TOKEN], ["s", S.svc], ["t", S.team], ["w", S.weekend]].forEach(([k, v]) => { if (v) q.set(k, v); else q.delete(k); });
   return "?" + q.toString();
 }
 
