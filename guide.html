@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="referrer" content="no-referrer">
+<title>Coach and Leader Guide · Host Team</title>
+<style>
+/* The coach and leader guide (0.13.8). Daniel asked (Dec 11, 2026) for texts to Jordan and Monica that link to
+   instructions, and the coach guide had no public home. This page needs no link and shows no person: it reads
+   coach-guide.txt beside it, which is docs/Coach_Guide.md uploaded under that name (a .md file could be turned into its
+   own page by GitHub Pages), so the guide has one source. Edit docs/Coach_Guide.md, then upload it as coach-guide.txt.
+   Same look and tokens as the coach pages (pages/teams.html, the Life.Church app's light mode); the rules are in
+   docs/Design_Rules.md. Only the tokens this page uses are here. */
+:root{
+  --bg:#f2f2f7;--card:#fff;--ink:#000;--text:#1c1c1e;--line:#e5e5ea;--muted:#636366;
+  --fs-sm:calc(16rem / 17);--fs-md:1rem;--fs-lg:calc(20rem / 17);--fs-xxl:min(2rem,48px);
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-7:32px;
+  --r-card:18px;--r-pill:999px;--tap:44px;
+  --gut:max(20px,calc((100% - 720px) / 2));
+}
+*{box-sizing:border-box}
+html{font-size:17px;scroll-padding-top:var(--sp-4)}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:default){html{font:-apple-system-body}}
+html,body{margin:0;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{font:var(--fs-md)/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header{padding:calc(var(--sp-6) + env(safe-area-inset-top,0px)) var(--gut) 0}
+header h1{margin:0;font-size:var(--fs-xxl);line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+header .sub{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--muted)}
+main{padding:var(--sp-4) var(--gut) calc(var(--sp-7) + env(safe-area-inset-bottom,0px))}
+.card{background:var(--card);border-radius:var(--r-card);padding:var(--sp-4) 18px;margin:0 0 var(--sp-3);overflow-wrap:anywhere}
+.card > :first-child{margin-top:0}.card > :last-child{margin-bottom:0}
+h2{font-size:var(--fs-lg);line-height:1.2;font-weight:700;color:var(--ink);margin:0 0 var(--sp-2)}
+h3{font-size:var(--fs-md);font-weight:700;color:var(--ink);margin:var(--sp-4) 0 var(--sp-1)}
+p{margin:0 0 var(--sp-3)}
+ul,ol{margin:0 0 var(--sp-3);padding-left:1.3em}
+li{margin:0 0 var(--sp-2)}
+li > ul,li > ol{margin:var(--sp-2) 0 0}
+strong{color:var(--ink)}
+code{font:var(--fs-sm) ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5px;border-radius:5px}
+a{color:inherit;text-underline-offset:3px}
+/* In this guide: one link per section, each a full 44px row. */
+.toc{list-style:none;margin:0;padding:0}
+.toc li{margin:0;border-top:1px solid var(--line)}
+.toc li:first-child{border-top:0}
+.toc a{display:flex;align-items:center;min-height:var(--tap);text-decoration:none;font-weight:600;color:var(--ink)}
+.intro p:last-child{margin-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;min-height:48px;padding:10px 24px;border-radius:var(--r-pill);border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+.center{padding:56px 16px;text-align:center;color:var(--muted)}
+.center p{margin:0 0 var(--sp-4)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header><h1 id="title">Coach and Leader Guide</h1><p class="sub" id="sub">Host Team Hub</p></header>
+<main id="main"><div class="center"><div class="spin"></div>Loading the guide…</div></main>
+<script>
+const PAGE_VERSION = "0.13.8";
+// Tests point this at their own copy; the live page reads the file beside it.
+const GUIDE = window.WT_GUIDE || "coach-guide.txt";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const slug = s => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Page copy uses curly quotes (Design_Rules); the guide file is typed with straight ones.
+const curly = s => s.replace(/"([^"]*)"/g, "“$1”").replace(/'/g, "’");
+
+/** Bold, italic, code and web links, in the plain Markdown the guide uses. Everything else is text. */
+function inline(raw) {
+  const parts = raw.split(/(`[^`]*`)/);
+  return parts.map(p => {
+    if (/^`[^`]*`$/.test(p)) return "<code>" + esc(p.slice(1, -1)) + "</code>";
+    let h = esc(curly(p));
+    h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
+    h = h.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");   // a link to another repo file: its words only
+    h = h.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    h = h.replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+    return h;
+  }).join("");
+}
+
+/** The guide's Markdown as sections: { title, html }. The note at the top for staff is left out. */
+function parse(md) {
+  const lines = md.replace(/\r/g, "").split("\n");
+  let title = "", sub = "", intro = "", cur = null;
+  const sections = [];
+  let out = [], para = [], stack = [];   // stack: open lists, { indent, tag }
+  const flushPara = () => { if (para.length) { out.push("<p>" + inline(para.join(" ")) + "</p>"); para = []; } };
+  const closeLists = to => { while (stack.length > to) { out.push("</li></" + stack.pop().tag + ">"); } };
+  const flush = () => { flushPara(); closeLists(0); const h = out.join(""); out = []; return h; };
+  for (const line of lines) {
+    if (/^\*For Daniel/.test(line)) continue;
+    let m;
+    if ((m = line.match(/^# (.*)/))) { const t = m[1].split(": "); title = t[0]; sub = t.slice(1).join(": "); continue; }
+    if ((m = line.match(/^## (.*)/))) {
+      const h = flush();
+      if (cur) cur.html = h; else intro = h;
+      cur = { title: m[1].trim(), html: "" }; sections.push(cur); continue;
+    }
+    if ((m = line.match(/^### (.*)/))) { flushPara(); closeLists(0); out.push("<h3>" + inline(m[1]) + "</h3>"); continue; }
+    if ((m = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) {
+      flushPara();
+      const indent = m[1].length, tag = /\d/.test(m[2]) ? "ol" : "ul";
+      while (stack.length && stack[stack.length - 1].indent > indent) out.push("</li></" + stack.pop().tag + ">");
+      const top = stack[stack.length - 1];
+      if (top && top.indent === indent) {
+        if (top.tag !== tag) { out.push("</li></" + stack.pop().tag + ">"); out.push("<" + tag + "><li>"); stack.push({ indent, tag }); }
+        else out.push("</li><li>");
+      } else { out.push("<" + tag + "><li>"); stack.push({ indent, tag }); }
+      out.push(inline(m[3]));
+      continue;
+    }
+    if (!line.trim()) { flushPara(); if (stack.length) { /* a blank line inside a list keeps it open */ } continue; }
+    if (stack.length && /^\s+/.test(line)) { out.push(" " + inline(line.trim())); continue; }
+    closeLists(0);
+    para.push(line.trim());
+  }
+  const h = flush();
+  if (cur) cur.html = h; else intro = h;
+  return { title, sub, intro, sections };
+}
+
+function render(g) {
+  if (g.title) { $("title").textContent = curly(g.title); document.title = curly(g.title) + " · Host Team"; }
+  if (g.sub) $("sub").textContent = curly(g.sub.charAt(0).toUpperCase() + g.sub.slice(1));
+  const ids = g.sections.map(s => slug(s.title));
+  let h = g.intro ? `<section class="card intro">${g.intro}</section>` : "";
+  if (g.sections.length > 2) h += `<nav class="card" aria-label="In this guide"><h2>In this guide</h2><ul class="toc">`
+    + g.sections.map((s, i) => `<li><a href="#${ids[i]}">${inline(s.title)}</a></li>`).join("") + `</ul></nav>`;
+  h += g.sections.map((s, i) => `<section class="card" id="${ids[i]}"><h2>${inline(s.title)}</h2>${s.html}</section>`).join("");
+  $("main").innerHTML = h;
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+}
+
+async function load() {
+  $("main").innerHTML = `<div class="center"><div class="spin"></div>Loading the guide…</div>`;
+  try {
+    const r = await fetch(GUIDE, { cache: "no-cache" });
+    if (!r.ok) throw new Error(String(r.status));
+    render(parse(await r.text()));
+  } catch (e) {
+    $("main").innerHTML = `<div class="center"><p>The guide couldn’t be loaded. Check your signal and try again.</p><button class="btn" id="retry">Try Again</button></div>`;
+    $("retry").addEventListener("click", load);
+  }
+}
+load();
+</script>
+</body>
+</html>
