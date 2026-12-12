@@ -7,7 +7,7 @@ Hey! Thanks for leading your team. This page shows who's serving at your service
 ## Open your link
 
 - **Save it to your Home Screen.** Open your link on your phone, tap Share, then Add to Home Screen.
-- **Your phone remembers it.** After that, the short go2.lc link opens your page on that phone too. On a new phone, open your personal link once first.
+- **Your phone remembers it.** After that, go2.lc/hthub opens your page on that phone too. On a new phone, open your personal link once first.
 - **Coaches** see the whole service. **Role leaders** go straight to their team.
 - Tap your initials at the top right for My Spot, the team maps, Report a Problem and Copy My Link.
 
