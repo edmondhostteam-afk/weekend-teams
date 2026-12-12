@@ -1,213 +1,61 @@
 # Your Host Team Hub link: a quick guide for coaches and role leaders
 
-*For Daniel to send with each coach's or leader's link. Written Dec 4, 2026; updated Dec 6 for v0.7.9, Dec 9 for v0.9.0 and Dec 11 for 0.13.7. Edit freely. Online at guide.html (0.13.8), which reads this file uploaded to GitHub Pages as coach-guide.txt: upload it again after an edit. The page leaves out this line.*
+*For Daniel to send with each coach's or leader's link. Written Dec 4, 2026; cut to the essentials Dec 11 (Daniel: "WAY too detailed and long"), so keep it short: the full detail lives in the Build Spec and the CHANGELOG. Online at guide.html (0.13.8), which reads this file uploaded to GitHub Pages as coach-guide.txt: upload it again after an edit. The page leaves out this line.*
 
-Hey! Thanks for leading your team. This link shows who's serving at your service this weekend, lets you put everyone in their spot before they arrive, and lets you mark who's here once the service starts. It doesn't replace the Host Team check-in computers: every volunteer still checks in there for a printed name tag. It's just for you, so please don't forward it.
+Hey! Thanks for leading your team. This page shows who's serving at your service this weekend, lets you put people in their spots before they arrive, and lets you mark who's here. It doesn't replace the Host Team check-in computers: every volunteer still checks in there for a printed name tag. Your link is just for you, so please don't forward it.
 
 ## Open your link
 
-- **Save it to your Home Screen.** Open the link on your phone, tap Share, then Add to Home Screen. Then it opens like an app.
-- **Your phone remembers it.** Once your personal link opens on a phone, the short go2.lc link staff share with all coaches and leaders opens your own page on that phone too. On a new phone, open your personal link once first. If staff replace your link, the short link says the saved one isn't active: open your newest link once.
-- **A coach's link** opens your service with all of its teams. **A role leader's link** opens straight to your own team.
-- Your initials sit at the top right. Tap them for **You**: your name, role and service, and:
-  - **My Spot:** the page every volunteer has, with their spot, status, leaders and map. Find your name on it to see your own.
-  - **Assignment Maps:** every team's map.
-  - **Copy My Link:** copies this link, to save it somewhere or open it on another device. Keep it private: it's your key to these pages.
-- The page shows the next weekend Host Team staff have brought in from Rock. Once Sunday is over, it moves on to the next weekend as soon as staff import it (usually Thursday). Until then it says there's no roster for an upcoming weekend yet.
-- If the next weekend is already in too, buttons at the top let you switch between the two weekends.
+- **Save it to your Home Screen.** Open your link on your phone, tap Share, then Add to Home Screen.
+- **Your phone remembers it.** After that, the short go2.lc link opens your page on that phone too. On a new phone, open your personal link once first.
+- **Coaches** see the whole service. **Role leaders** go straight to their team.
+- Tap your initials at the top right for My Spot, the team maps, Report a Problem and Copy My Link.
 
 ## Your service (coaches)
 
-- **The numbers at the top:** Confirmed, No Response, Declined or Away, and Unfilled. Tap any of them to see who that is, by team.
-- **Huddle** time shows above them when your service has one.
-- **This Weekend:** the huddle and team time focus and who leads each, who leads orientation, and anything staff want everyone to know. A team page shows that team's own note from staff. Role leaders see the whole card on their team page.
-- **Docs:** files and links staff keep for you, like the usher sign-in sheet or the greeter door plan. A link opens in a new tab; a file opens right on the page with **Print** and **Download**. Leaders see the ones for everyone and for their own team.
-- **Something's Low:** in **You**, under Report a Problem. Pick what's running low (or Something else) and send it; staff see it on Supplies.
-- **Print Door Sheets:** one sheet per team: each spot, who's in it and how many are still open, then who has no spot yet. On a team page, **Print Door Sheet** under Spots prints just that team. Print it after the placing is done; it's what the page shows at that moment.
-- **Teams:** one row per team. Each row shows a dot and a number for each status: green for Confirmed, gray for No Response, red for Declined or Away, and an open ring for Unfilled. "6 of 8" at the right means 6 confirmed of the 8 that team needs.
-- Under the name, a line like "3 to place · 2 short" tells you how many Confirmed people still need a spot, and how many must-fill spots are still short. Once every Confirmed person has a spot, it says "Everyone confirmed has a spot".
-- Tap a team to open it. The round back button at the top takes you back to All Teams.
+- The numbers at the top are Confirmed, No Response, Declined or Away, and Unfilled. Tap one to see who.
+- Each team shows how many are confirmed of how many it needs. "3 to place" means 3 confirmed people still need a spot. "2 short" means a Must Fill spot can't be covered yet.
+- Tap a team to open it.
 
-## A team page
+## Put people in spots
 
-From top to bottom:
+- Tap **Spots**, tap a spot, then tap the person. **Next** takes you to the next spot that needs someone.
+- Or tap **People**, tap a person, then tap their spot.
+- A dark dot means Must Fill, so fill those first. Red means a Must Fill spot is short.
+- Every tap saves right away. Tap **Undo** if you got one wrong.
+- The app places some people for you, like someone in their usual spot. You can always change it. Tap the star by a name to make that spot their usual one.
+- Short a person? Open the spot and tap **Who Else Could Fill This?** to ask staff to add someone.
 
-1. **Spots | People | Whole Team:** a switch at the top. Spots and People are two ways to place this weekend's people, spot by spot or person by person (see below); Whole Team is everyone on your team (see Whole Team below). Your phone remembers which you pick. Each part shows what's left to do there:
-   - **Spots 2 short** (in red): 2 places in must-fill spots that the people you have can't cover even once everyone is placed. Open a red spot to find someone with Who Else Could Fill This?
-   - **People 3 to place:** 3 Confirmed people without a spot yet.
-   - On the service day, once you mark someone here: **Spots 5 open** (must-fill places nobody here covers) and **People 2 not here** (Confirmed people you haven't marked here yet).
-   - **Whole Team 1 ask:** 1 request you've sent staff that's still waiting.
-   - Nothing after the word means nothing left to do there.
-   - A team with no spots set up shows **This Weekend | Whole Team** instead.
-2. **The map,** if your team has one (the usher sections, for example).
-3. **Spots:** every spot on your team and who's in it (in Spots only).
-4. **The people:** in Spots, Confirmed, No Response, any Walk-ups, then Declined, Away and Unfilled at the end. In People, Confirmed, Needs a Spot; Confirmed, Has a Spot; No Response; then the same rest.
+## Mark who's here
 
-## Putting people in spots
+On the service day, tap a name when that person is here and in their spot. The circle turns green. A red circle is a Must Fill spot nobody is covering yet.
 
-On a team, **Spots** come first. The dot before each spot is its priority, and the key under Spots says which is which:
+- **Here without a spot:** tick the box by their name and pick their spot.
+- **Not on the schedule at all:** send them to check in for a name tag first. Then tap an Open spot and **Someone Else Is Here**.
+- **Tapped the wrong person:** tap **Undo**, or tap them again.
 
-- a dark dot is **Must Fill**,
-- a gray dot is **Important**,
-- an open ring is **Nice to Have**.
+These marks are only for your coverage. Everyone still checks in at the Host Team computers and wears their badge and lanyard.
 
-Each person in a spot shows as a gray name tag. A spot that still needs someone ends with a dashed **Open** tag. The count at the right turns green when the spot has exactly what it needs, and red when a Must Fill spot is short. A spot with more than it needs stays plain and says "1 more than needed", so you can move someone to a spot that's short.
+## Ask staff for a change
 
-Two ways to place people, one for each side of the switch at the top:
+You can't change Rock from here, so the app sends your request to Host Team staff. It shows "Waiting on staff" until we've done it.
 
-- **Spots, spot first:** tap a spot, then tap the person. When the spot is full and another spot still needs people, a **Next** button at the top takes you there. This is the fastest way to fill the whole team.
-- **People, person first:** the people who still need a spot are at the top. Tap a person, then tap their spot. **Next: (name)** at the top takes you to the next person without a spot, Confirmed first, then anyone who hasn't responded. Tap **Not placed** to take someone out of a spot.
-
-You can also tap a person in Spots to pick their spot; the sheet just closes after the pick.
-
-Good to know:
-
-- Each tap saves right away. "Saved" shows with an **Undo** button for a few seconds, until your next tap. After that, just tap the person again and pick a different spot.
-- You can place people who haven't responded yet too. They'll show in that spot, and you'll see it if they decline.
-- If you pick a lower spot while a Must Fill spot is still short, the page asks "Fill (spot) first?" You can place them there instead, or tap "(spot) Anyway".
-- A spot's own notes from staff show at the top when you open it.
-- When the usher sections list A to J, Next still leads you through them in the order staff want them filled.
-
-**The app places some people for you.** You'll see why next to their name, and you can always change it:
-
-- **Usual spot:** someone who serves the same spot most weeks. They're placed there every weekend they confirm, unless you place them by hand that weekend.
-- **Rock leader:** your team's leader in Rock goes in the Leader spot once they confirm.
-- **Only spot:** on a team with just one spot, everyone who confirms goes there.
-
-**Setting a usual spot** takes one tap, three ways:
-
-- tap the star next to someone placed in a spot,
-- tick "(spot) is (name)'s usual spot" on their person sheet, or
-- pick it under Usual Spot on Whole Team (below).
-
-**First time serving.** When someone is serving for the first time, tap them and tick **First time serving** on their person sheet. "First time serving" then shows by their name for everyone who opens your team, then "2nd time serving" and "3rd time serving" on their next two weekends, and after that it goes away by itself. Untick it if you marked the wrong person. Nothing marks people on its own: Rock's history can't tell a true first-timer from a name it spells differently, so it's up to whoever meets them.
-
-**The app also suggests people.** When you open a spot, the list is grouped: who's Here, who Serves With Someone Here, the Rock Leader (on a Leader spot), who's Usually Here, who was Here the Last Few Times, then Confirmed, Not Placed, No Response Yet, and Placed Somewhere Else. Someone who usually serves a spot but hasn't answered yet shows under that spot as "Usually here, no response yet".
-
-## Who Else Could Fill This?
-
-For people on your team who aren't serving this service. Open a spot that still needs someone and tap **Who Else Could Fill This?** (it's the big button when a Must Fill spot has nobody left to place), or tap an Unfilled row.
-
-- People on your team who are serving another service that day come first, under **Serving another service today**, with which service ("Serving 8:30 AM"). They're already in the building, so they're the easiest ask. On the day, from a spot, tap one and then **Mark Here** once they agree to stay (they still check in again at the Host Team computers for a new name tag).
-- Then people who usually serve that service (or that spot), with when they last served.
-- Pick someone, add a note for staff if you want, and tap **Send to Staff**. Staff add them in Rock.
-- Someone you've already asked about shows "Waiting on staff".
-
-## Asking staff for a change
-
-Coaches and leaders can't change Rock themselves, so the app sends your request to Host Team staff:
-
-- **Add someone:** use Who Else Could Fill This? (above).
-- **Move someone** to another service: tap the person, then **Move** under "Ask staff" at the bottom. Pick the service, add a note if you want, and tap **Send to Staff**.
-- **Take someone off this weekend:** tap the person, then **Remove from This Weekend**.
-- **Change something for good** (their service or team, taking them off Host Team, leading, usher training, span of care): use Whole Team (below).
-
-Your requests show as **waiting on staff** until we've done them in Rock. Open **Whole Team** and tap the "waiting on staff" button at the top to see them. **Take Back** cancels one you sent (it asks "Yes, Take Back" first). When staff finish, it shows Done, or Can't Do with a reason.
-
-## Whole Team
-
-**Whole Team**, the last part of the switch at the top of a team, starts with your **Requests to Staff** (a "1 waiting on staff" button that opens them). Under that it lists everyone who's ever been scheduled on that team at your service, not just this weekend, with how many weekends each has been scheduled. Tap a name to:
-
-- **Usual Spot:** pick their usual spot, or None.
-- **Serves With:** pick someone they like to serve with (spouses, best friends). When one is placed, the other is suggested for the same spot. It's never placed on its own.
-- **Ask Staff to Change in Rock:** for changes that last, not just one weekend. Tap one, fill it in, and tap **Send to Staff**:
-  - **Change Service or Team:** pick the service and team they're moving to, and when they start (next weekend, or pick a date).
-  - **Off Host Team:** they're done serving. Say why; staff see this note. Staff take them off the schedule, out of their groups and BAND, and close their span of care card.
-  - **Ready to Lead** (coaches): staff start leader onboarding. On a leader it's **Step Down as Leader** instead.
-  - **Needs Usher Training:** staff send them the Volunteer Usher Learning Path.
-  - **Span of Care:** add them to it, or take them out.
-
-  Each one shows "Waiting on staff" on their name until it's done, and you can **Take Back** one you sent. When staff finish, it shows Done, or Can't Do with a reason, for two weeks. Which of these you see is set by staff on Setup, Request Types (Who Can Ask).
-
-### Span of Care (when staff turn it on)
-
-Above everyone on the team, **Span of Care** shows the people whose Span of Care card you hold, as **Your People**. Coaches see each leader's list. Each person has one next step:
-
-- **Stopped Serving:** they've served here often and not for six weeks. Reach out first.
-- **Check In:** their follow-up is due or overdue.
-- **New:** they're new on this team.
-- **All Good:** nothing due.
-
-Under each name is where the card stands in Rock and its next follow-up date. Log the follow-up in the app as you do now; the hub only shows who's due. Tap a name for their usual spot, serves with and Ask Staff, as below.
-
-## Maps
-
-Some teams have a **map** near the top of the team page (the usher sections, for example). Tap it to open it, pinch to zoom, and tap again to close it. Once it's loaded it opens even with no signal.
-
-Your whole team can see the maps too, with no personal link. **Assignment Maps** under your initials opens that page; ask me for the link to send them.
-
-## Marking who's here at the service
-
-These boxes are **not** check-in. Every volunteer still checks in at the Host Team check-in computers and gets a printed name tag for every service they serve. That's a security measure. They also wear their Host Team name badge and lanyard: that's our team uniform. The boxes on your page are only for you to see your coverage.
-
-On the day of your service, Spots turns into one row per place: the name on top, the spot under it, and a circle on the left. When someone is here and in their spot, tap their name. The circle turns into a green check.
-
-- A **gray circle** means they're placed but not here yet. Once the service has started, a Must Fill spot's circle turns red and says **Not here**.
-- A **dashed circle** with **Open** means nobody is placed there. It's red when it's a Must Fill spot nobody is coming to. Tap it to fill the spot.
-- A spot that takes more than one person has a small heading with its count, like "1 of 2 here". Tap the heading to open the spot.
-- Tap **⋯** beside a name to open their sheet and move them to another spot.
-
-- Before the first tick, the page reads like it does all week. After the first tick on a team, the line at the top changes from who's placed to who's **here**, like "7 here · 2 Confirmed not here yet · 1 Must Fill not covered". Red means a Must Fill spot nobody here is covering yet. On a coach's team list the same line shows in bold.
-- Someone who usually serves a spot but didn't respond gets a row in that spot too, marked No Response. Tapping it marks them here and places them there.
-- **Someone here without a spot** (they didn't respond, or they declined and came anyway): tick the box beside their name in the list, then pick the spot they're in. That places them and marks them here together.
-- **Someone who isn't on the schedule at all:** send them to the check-in area first for their name tag, badge and lanyard. Then tap an Open row (or the spot's heading), then **Someone Else Is Here**. Pick them from your team, or type their name and tap **Mark Here**. They show under Walk-ups. Staff see them after the weekend so they can fix Rock.
-- **Marked the wrong person?** Tap **Undo**, or tap their name again.
-- If you mark someone here who never checked in at the computers, staff see it after the weekend as "Marked here by a coach, no check-in". That means they served without a name tag, so remind them to check in every service.
-
-## My Spot: each volunteer's own page
-
-Your volunteers can see their own spot, whether they've confirmed, who their team leader and coach are, the huddle time, and the team map with their spot on it. Send them either link:
-
-- **Their own link:** tap the person, then **Copy Link** under their My Spot Link, and text it to them. It stays the same every weekend. Only this link has **Something wrong with my schedule?** at the bottom: wrong service time, wrong team, wanting to move, back and ready to serve, or something else, with a note only staff see. It goes to staff, and their page says "Waiting on staff" until we've done it. Links you copied before this button came out still open their page, without it; copy a fresh one.
-- **The everyone link** (**My Spot** under your initials opens it, or ask me for the link): they type their name and pick it. Their phone remembers them after that.
-
-Once you've put someone in a spot, it shows on their page right away.
-
-## Weekday crew leads
-
-If you lead a weekday crew, your Crew link opens your crew's page:
-
-- **The dates** across the top are your crew's next four. Pick one to mark ahead.
-- **Coming** or **Can't** for each person. Tap it again to clear it. "They said on My Spot" means they answered themselves.
-- **Add a Fill-In** when someone who isn't on the crew covers one week.
-- **Tap a name** to make them a lead, copy their My Spot link (text it to them so they can answer themselves), or take them off the crew.
-- **The list** is this week's tasks. Tick each one when it's done; it starts fresh next week.
-- **Add to Crew** when someone joins. For a new day, time or task, ask me.
-
-Everyone still checks in at the Host Team computers for a name tag.
-
-## Students
-
-- You'll see students by first name, with **Student** under it. Their last names stay with Host Team staff. Two students with the same first name on your team get their last initial.
-- Students can only go in spots that are open to students. Other spots say "Not open to students".
-- Students don't have a My Spot link you can copy, and they never show up when someone searches My Spot.
-
-## Good to know
-
-- When someone declines or is away, tap them to see the reason Rock has. Only coaches and leaders see it, so please keep those reasons to yourself.
-- **Renewal due** next to a name means their background check needs renewing soon. A friendly reminder in person helps. Staff handle the rest.
-- The page refreshes every few minutes on its own. If the roster is more than a day old, the top line says "Roster from" and the time it came from Rock.
-- If your signal drops, the page shows the last copy it had and says how old it is. If a tap doesn't save, the row says "Didn't save. Check your signal." Tap **Try Again** once you have signal. Unsaved taps stay on your phone until then.
+- **Add someone:** Who Else Could Fill This?
+- **Move someone, or take them off this weekend:** tap the person, then **Move** or **Remove from This Weekend**.
+- **Change something for good** (their service or team, leaving Host Team, ready to lead): open **Whole Team**, tap their name, then **Ask Staff to Change in Rock**.
 
 ## Report a Problem
 
-Something broken, leaking, out or dirty, or someone hurt or a safety concern? Tap your initials at the top right, then **Report a Problem**:
+Something broken, leaking or out, or someone hurt? Tap your initials, then **Report a Problem**. Say where and what happened, then tap **Send to Staff**. For anything urgent, tell staff on site too. Running low on supplies? **Something's Low** is right there.
 
-1. Pick **Facilities** or **Incident**.
-2. Say **where** (like "North lobby restroom").
-3. Pick **Today** or **This week**. For anything urgent, tell staff on site too: the report doesn't replace that.
-4. Say **what happened**. Leave out names, phone numbers and health details; staff follow up with you for those.
-5. Tap **Send to Staff**.
+## Good to know
 
-Staff see it on To Do, file the FMX ticket or the Global Incident Report, and let you know when it's in.
-
-## When something looks wrong
-
-- **Someone's missing, or on the wrong team or service:** the page shows what Rock says. Ask staff with Who Else Could Fill This?, Move, or Remove, or text me.
-- **"Someone else changed placements on (team), so that didn't save":** another coach or leader changed it at the same time. The page shows the latest. Look it over and tap again if you still need to.
-- **"Someone else is saving right now":** wait a few seconds and tap again.
-- **"This link isn't active" or "This page needs your personal link":** your link was turned off or replaced, or it got cut off when you copied it. Text me for a new one.
-- **Anything else:** text me.
+- **Your volunteers' own page:** tap someone, then **Copy Link** under My Spot, and text it to them. It shows their spot, status and map.
+- **Declines:** tap someone who declined to see Rock's reason. Please keep those to yourself.
+- **Students** show by first name only.
+- **No signal:** the page shows the last copy it had. If a tap doesn't save, it says so. Tap **Try Again** once you have signal.
+- **"This link isn't active":** your link was replaced or got cut off. Text me for a new one.
+- **Anything else, or something looks wrong:** text me.
 
 Thanks for loving our guests and our team well!
 
